@@ -27,7 +27,7 @@ if(! mk >$t/mk.log >[2=1]){
 	grep -v '^warning' $t/mk.log | tail -20 | awk '{print substr($0, 1, 300)}'
 	exit mk
 }
-echo mk: `{grep -c '^6[cl] ' $t/mk.log} compiler commands
+echo mk: `{grep -c '^6[cl] ' tu.log freetype.log | awk -F: '{n += $2} END {print n}'} compiler commands
 date
 ./6.openttd -h >[2=1] | sed 1q
 

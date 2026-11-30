@@ -336,10 +336,82 @@ tsetname(char *name)
 	if(strncmp(name, "ottd:", 5) == 0)
 		name += 5;
 
+	/* as libthread's threadsetname: the NUL with it, not inherited by an exec */
 	snprint(buf, sizeof buf, "/proc/%d/args", getpid());
-	fd = open(buf, OWRITE);
+	fd = open(buf, OWRITE|OCEXEC);
 	if(fd < 0)
 		return;
-	write(fd, name, strlen(name));
+	write(fd, name, strlen(name)+1);
 	close(fd);
+}
+
+/*
+ * Name processes others forked for us: libdraw's event readers, which
+ * it makes with rfork and keeps to itself.  children lists this
+ * process's children (9front's /proc/n/ppid; on 9legacy there is
+ * none, and nothing is named); p9namechildren names, in the order they
+ * were made, those not in old.
+ */
+int
+p9children(int *pid, int max)
+{
+	Dir *d;
+	char buf[32];
+	int fd, n, i, k, me, p;
+
+	me = getpid();
+	fd = open("/proc", OREAD);
+	if(fd < 0)
+		return 0;
+	n = dirreadall(fd, &d);
+	close(fd);
+	k = 0;
+	for(i = 0; i < n && k < max; i++){
+		p = atoi(d[i].name);
+		if(p <= 0)
+			continue;
+		snprint(buf, sizeof buf, "/proc/%d/ppid", p);
+		fd = open(buf, OREAD);
+		if(fd < 0)
+			continue;
+		memset(buf, 0, sizeof buf);
+		read(fd, buf, sizeof buf - 1);
+		close(fd);
+		if(atoi(buf) == me)
+			pid[k++] = p;
+	}
+	free(d);
+	return k;
+}
+
+void
+p9namechildren(int *old, int nold, char **name, int nname)
+{
+	int now[64], n, i, j, k, p;
+	char buf[32];
+
+	n = p9children(now, nelem(now));
+	k = 0;
+	for(;;){
+		/* the oldest child not named yet */
+		p = 0;
+		for(i = 0; i < n; i++){
+			for(j = 0; j < nold; j++)
+				if(old[j] == now[i])
+					break;
+			if(j == nold && now[i] > 0 && (p == 0 || now[i] < p))
+				p = now[i];
+		}
+		if(p == 0 || k == nname)
+			break;
+		snprint(buf, sizeof buf, "/proc/%d/args", p);
+		if((i = open(buf, OWRITE|OCEXEC)) >= 0){
+			write(i, name[k], strlen(name[k])+1);
+			close(i);
+		}
+		k++;
+		for(i = 0; i < n; i++)
+			if(now[i] == p)
+				now[i] = -1;
+	}
 }

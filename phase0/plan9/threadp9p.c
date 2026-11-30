@@ -141,3 +141,21 @@ tsetname(char *name)
 	buf[sizeof buf - 1] = 0;
 	pthread_setname_np(pthread_self(), buf);
 }
+
+/* libdraw's event processes are threads here, and named by glibc: nothing to do */
+int
+p9children(int *pid, int max)
+{
+	(void)pid;
+	(void)max;
+	return 0;
+}
+
+void
+p9namechildren(int *old, int nold, char **name, int nname)
+{
+	(void)old;
+	(void)nold;
+	(void)name;
+	(void)nname;
+}

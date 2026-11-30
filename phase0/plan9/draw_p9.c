@@ -81,11 +81,23 @@ shotinit(void)
 int
 p9draw_init(char *label, int *w, int *h)
 {
+	static char *ev[] = {"mouse", "kbd"};
+	static char *kb[] = {"kbd"};
+	static char *wc[] = {"wctl"};
+	int old[64], n;
+
 	if(initdraw(nil, nil, label) < 0)
 		return -1;
+	/* libdraw's event readers, named in ps -a after what they read */
+	n = p9children(old, nelem(old));
 	einit(Emouse | kbdevents());
+	p9namechildren(old, n, ev, kbdevents() ? 2 : 1);
+	n = p9children(old, nelem(old));
 	kbdinit();
+	p9namechildren(old, n, kb, 1);
+	n = p9children(old, nelem(old));
 	wininit();
+	p9namechildren(old, n, wc, 1);
 	esetcursor(&blank);
 	if(newimage() < 0)
 		return -1;

@@ -60,7 +60,9 @@ Build and install it
 	mk
 
 builds FreeType, then the game (a few minutes; the link is the
-longest step), and leaves 6.openttd here, next to its data: run it
+longest step), each stage's commands in its log (freetype.log,
+tu.log; shown if it fails), and leaves 6.openttd here, next to its
+data: run it
 as ./6.openttd from a rio window or on the bare screen.  The system
 is found from libc.h (9front has atomic(2)); mk SYS=9front or
 SYS=9legacy says it.  Then

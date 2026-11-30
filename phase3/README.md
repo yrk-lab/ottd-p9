@@ -224,6 +224,9 @@ the work runs inline, as before).
   through `pthread_setname_np`); `tsetname` gives the name to the system. On 9front it is the process's args
   (`/proc/n/args`, as libthread's threadsetname), which `ps -a` shows after the program's name in brackets, without
   OpenTTD's prefix: `6.openttd [savegame]`; the shim's helpers name themselves `[audio]`, `[music]`, `[net]`.
+  libdraw's event readers run only libdraw's code, so cannot name themselves: the draw shim finds them as its new
+  children right after starting each (9front's `/proc/n/ppid`) and names them `[mouse]`, `[kbd]`, `[wctl]`; on
+  9legacy (no ppid) they stay unnamed. Names are written as libthread's threadsetname does (OCEXEC, with the NUL).
   With plan9port it is glibc's thread name (`ottd:savegame` in `/proc/pid/task/*/comm`).
 
 ## Web links (issue #13)

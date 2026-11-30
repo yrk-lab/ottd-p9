@@ -36,6 +36,10 @@ ulong	kbdevents(void);	/* einit's keyboard bit, if the events have it */
 void	kbdinit(void);
 int	kbdevent(P9Event*);
 
+/* thread9f.c, threadp9p.c: this process's children; name the new ones, oldest first */
+int	p9children(int *pid, int max);
+void	p9namechildren(int *old, int nold, char **name, int nname);
+
 /* win9f.c, winp9p.c: the window's state, where the system tells it */
 void	wininit(void);
 int	winevent(P9Event*);
