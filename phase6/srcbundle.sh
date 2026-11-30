@@ -76,17 +76,7 @@ done
 # the licences: OpenTTD's and its third-party code's, and of what was
 # translated with it (libc++, libc++abi, zlib, liblzma) or is linked
 # (FreeType)
-cp "$ref/COPYING.md" "$d/doc/COPYING.md"
-for l in fmt/LICENSE.rst nlohmann/LICENSE.MIT; do
-	cp "$ref/src/3rdparty/$l" "$d/doc/3rdparty-$(dirname "$l")-$(basename "$l")"
-done
-llvm=$repo/phase0/work/llvm-src
-cp "$llvm/libcxx/LICENSE.TXT" "$d/doc/libcxx-LICENSE.TXT"
-cp "$llvm/libcxxabi/LICENSE.TXT" "$d/doc/libcxxabi-LICENSE.TXT"
-cp "$zlib/LICENSE" "$d/doc/zlib-LICENSE"
-cp "$xz/COPYING" "$d/doc/xz-COPYING"
-cp "$xz/COPYING.0BSD" "$d/doc/xz-COPYING.0BSD"
-cp "$freetype/docs/FTL.TXT" "$d/doc/FreeType-FTL.TXT"
+"$repo/phase3/licences.sh" "$d/doc"
 cp "$ref/README.md" "$d/README.md"
 
 # the mkfile, and README.Plan9 with what it was made from

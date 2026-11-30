@@ -1,6 +1,6 @@
 OpenTTD for @SYSTEM@ (amd64)
 
-OpenTTD 15.3, translated from C++ to C and compiled with @SYSTEM@'s
+OpenTTD @VERSION@, translated from C++ to C and compiled with @SYSTEM@'s
 own compilers (https://github.com/yrk-lab/ottd-p9).  This directory
 has the game (6.openttd: a Plan 9 binary, before it is installed),
 the data it needs (lang, ai, game, media, bin, baseset, with the
@@ -72,6 +72,27 @@ Notes
   no web access here, nothing is ever sent; answer No.
 - Saves of other OpenTTD 15.x games load, compressed or not.
 
+Source
+
+This binary is built from source you can have, read and rebuild:
+
+- openttd-@VERSION@-src.tgz, distributed with this bundle: the C
+  this binary was compiled from, generated from OpenTTD's C++ by an
+  automated pipeline, with the hand-written runtime, FreeType's
+  source and an mkfile that builds it with 9front's or 9legacy's own
+  compilers.  Its README.Plan9 says how the C was made.
+- The pipeline and the runtime: https://github.com/yrk-lab/ottd-p9,
+  commit @COMMIT@.
+- OpenTTD's own source, C++, which the C was made from:
+  https://github.com/OpenTTD/OpenTTD, tag @VERSION@
+  (@OTTDHASH@).
+
+Licences
+
 OpenTTD is free software under the GNU General Public License,
-version 2 (doc/COPYING.md); the base sets carry their own licences
-(baseset/*/license.txt).  FreeType is under the FreeType licence.
+version 2 (doc/COPYING.md), with its third-party code's licences
+(doc/3rdparty-*).  Compiled into the binary as well: libc++ and
+libc++abi (Apache 2.0 with LLVM exceptions: doc/libcxx-*,
+doc/libcxxabi-*), zlib (doc/zlib-LICENSE), liblzma
+(doc/xz-COPYING*) and FreeType (doc/FreeType-FTL.TXT).  The base
+sets carry their own licences (baseset/*/license.txt).

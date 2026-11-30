@@ -8,9 +8,9 @@
 #	openttd/ with the binary as Plan 9 names it before it
 #	is installed (6.openttd), the data the game finds next to it (lang,
 #	ai, game, media, bin, baseset with OpenGFX, OpenSFX and OpenMSX),
-#	the licences (OpenTTD's, and FreeType's: it is linked in), OpenTTD's
-#	README.md, README.Plan9 (bundle.README.Plan9, the system named:
-#	how to run and install it) and an mkfile that installs it
+#	the licences of all that is in the binary (licences.sh), OpenTTD's
+#	README.md, README.Plan9 (bundle.README.Plan9, the system named: how
+#	to run and install it, and where its source is) and an mkfile that installs it
 #	(bundle.mkfile: mk install, BIN as usual).  The binary is the one
 #	../phase2/run9front.sh built on 9front (work/tu/obj.9front), or
 #	../phase5/run9legacy.sh on 9legacy (obj.9legacy): run that first.
@@ -44,10 +44,12 @@ done
 for s in opengfx opensfx openmsx; do
 	cp -rL "$data/openttd/baseset/$s" "$b/openttd/baseset/$s"
 done
-mkdir -p "$b/openttd/doc"
-cp "$ref/COPYING.md" "$b/openttd/doc/COPYING.md"
-cp "$freetype/docs/FTL.TXT" "$b/openttd/doc/FreeType-FTL.TXT"
-sed "s/@SYSTEM@/$title/g" "$here/bundle.README.Plan9" >"$b/openttd/README.Plan9"
+"$here/licences.sh" "$b/openttd/doc"
+commit=$(git -C "$here/.." rev-parse --short=12 HEAD)
+git -C "$here/.." diff --quiet HEAD -- || commit="$commit (with uncommitted changes)"
+ottdhash=$(cut -f4 "$work/ottdrev")
+sed -e "s/@SYSTEM@/$title/g" -e "s/@VERSION@/$version/g" -e "s/@COMMIT@/$commit/g" -e "s/@OTTDHASH@/$ottdhash/g" \
+	"$here/bundle.README.Plan9" >"$b/openttd/README.Plan9"
 cp "$here/bundle.mkfile" "$b/openttd/mkfile"
 cp "$ref/README.md" "$b/openttd/README.md"
 # Plan 9's tar reads ustar; owner and times as in a release

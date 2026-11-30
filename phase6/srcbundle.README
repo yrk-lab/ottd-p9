@@ -84,6 +84,12 @@ games/opl3, keys going down and up (/dev/kbd).  9legacy: sound where
 there is a device (not on amd64), no MIDI player (no music), keys as
 characters (a held arrow does not scroll).
 
+OpenTTD's own source
+
+The C++ the C in tu was made from: https://github.com/OpenTTD/OpenTTD,
+tag @VERSION@ (@OTTDHASH@), with the repository's patches
+(phase1/patches) applied.
+
 Translating it again
 
 The repository (https://github.com/yrk-lab/ottd-p9) has the
