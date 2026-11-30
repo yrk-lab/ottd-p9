@@ -4,8 +4,9 @@ OpenTTD's own video driver for Plan 9, `src/video/plan9_v.cpp` (in `../phase1/pa
 translated with the rest of the game. It draws with the 32 bpp blitter into a buffer and talks to a small
 hand-written C shim on libdraw through ints and pointers only (`../phase0/plan9/p9draw.h`):
 
-- `draw_p9.c`: the window, flushing the dirty rectangle (whole rows, `loadimage` into an XRGB32 image, `draw`
-  onto the screen), the mouse, resizes, the hidden Plan 9 cursor (the game draws its own);
+- `draw_p9.c`: the window, showing the dirty rectangles (each with its own pixels: `loadimage` straight into the
+  window when its pixels are XRGB32, as the game's, else into an image `draw`n onto it), the mouse, resizes, the
+  hidden Plan 9 cursor (the game draws its own);
 - the keyboard, a system part: `kbd9f.c` on 9front reads `/dev/kbd` (keys down and up, so held keys and
   modifiers work), `kbdp9p.c` with plan9port takes event(2)'s characters only;
 - the window's state, a system part: `win9f.c` follows rio's `/dev/wctl` (each read after the first waits for a
@@ -287,3 +288,32 @@ Checked on 9front: the title screen in TrueType (`screens/9front-truetype.png`),
 The tests have the sprite font (`prefer_sprite_font = true` in every configuration they write: the GUI tests'
 positions are measured with it); `fonts=truetype ../phase2/run9front.sh` gives the GUI test FreeType's fonts. In
 the game, Game Options → Graphics → "Use traditional sprite font" switches between them.
+
+## Video speed (issue #24)
+
+The driver keeps the dirty rectangles as the game makes them (`MakeDirty`), merging only near neighbours, and the
+shim loads each with its own pixels, straight into the window when its pixels are XRGB32 (the game's). Before,
+one rectangle a frame, the union, was loaded at the full width of every row it touched. `perf9f.input` shows the
+console's `fps` (its "Video output" time is the driver's) on the title screen and after scrolling a new game:
+
+	ticks=100 gui=1 guitime=135 guishots="55 104 111 126 129" \
+		guiinput=../phase3/perf9f.input ../phase2/run9front.sh
+
+Measured 2026-11-30 on 9front (QEMU), shim time per frame (load and draw, medians), before and after (ranges
+compared by their middles), with per-second timings in the shim that are gone since (`$p9drawstats` in commit
+d0e59b8):
+
+| | bare screen 1024x768 | rio window 800x600 |
+|---|---|---|
+| title screen | 2.02 → 1.00 ms (−50%) | 0.89 → 0.51 ms (−43%) |
+| a game, idle | 1.50 → 1.13 ms (−25%) | 0.94 → 0.58 ms (−38%) |
+| a game, scrolling | 1.6–2.0 → 1.55–1.67 ms (−11%) | 0.86–1.02 → 0.80–0.84 ms (−13%) |
+
+The frame rates do not change: the game is at its caps (37 ticks a second; drawing 30 frames a second, 60 while
+scrolling); what is saved is CPU time. In a game the whole screen is still dirty every frame, likely the 32bpp-anim
+blitter's palette animation (water, lights), which marks all of it (`Blitter_32bppAnim::PaletteAnimate`); not checked yet.
+
+Scrolling on the window itself (moving a scrolled viewport's pixels with a draw of the window onto itself, loading
+only what it uncovers) needs a hook in OpenTTD's `GfxScroll`, so it is kept apart (issue #40): it halves the bytes
+loaded while scrolling (−49%) and saves another 0.3–0.45 ms a frame on the bare screen (−23%), but in rio it is
+slower than without it (1.12–1.18 ms, +40%).

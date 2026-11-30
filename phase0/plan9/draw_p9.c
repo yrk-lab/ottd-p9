@@ -1,6 +1,7 @@
 /*
  * The draw shim under OpenTTD's Plan 9 video driver: the window,
- * flushing the game's 32 bpp screen into it, the mouse, resizes, and
+ * showing the game's 32 bpp screen in it (the rectangles that changed),
+ * the mouse, resizes, and
  * the cursor (Plan 9's is hidden: the game draws its own).  The game's
  * pixels are little-endian B G R x words, which is XRGB32.  The
  * keyboard is a system part: kbd9f.c on 9front, kbdp9p.c on
@@ -26,7 +27,9 @@ enum
 	Nshot	= 16,
 };
 
-static Image	*img;		/* the game's screen, window-sized */
+static Image	*img;		/* the game's screen, window-sized, if the window's pixels are not as the game's */
+static uchar	*pack;		/* a rectangle's rows, together */
+static int	npack;
 static int	resized;
 static int	gone;
 static Cursor	blank;
@@ -51,6 +54,10 @@ newimage(void)
 {
 	if(img != nil)
 		freeimage(img);
+	img = nil;
+	/* the game's pixels go straight to the window when they are its own */
+	if(screen->chan == XRGB32)
+		return 0;
 	img = allocimage(display, Rect(0, 0, Dx(screen->r), Dy(screen->r)), XRGB32, 0, DBlack);
 	return img != nil ? 0 : -1;
 }
@@ -114,6 +121,9 @@ p9draw_exit(void)
 	if(img != nil)
 		freeimage(img);
 	img = nil;
+	free(pack);
+	pack = nil;
+	npack = 0;
 }
 
 /* the window as shown, as a PPM */
@@ -163,20 +173,49 @@ writeshot(int at)
 
 /*
  * Show the rectangle x y w h of the game's screen (pitch pixels a
- * row).  Whole rows are loaded, as they lie in buf.
+ * row): its pixels only, its rows put together unless they are whole.
+ * Into the window if its pixels are the game's, else into img and
+ * drawn from there.  Shown at the next p9draw_flush.
  */
 void
-p9draw_flush(u32int *buf, int pitch, int x, int y, int w, int h)
+p9draw_rect(u32int *buf, int pitch, int x, int y, int w, int h)
 {
 	Rectangle r;
+	uchar *p;
+	int i, n;
 
-	if(img == nil || pitch != Dx(img->r))
+	if(pitch != Dx(screen->r) || w <= 0 || h <= 0)
 		return;
-	r = Rect(0, y, pitch, y + h);
-	if(loadimage(img, r, (uchar*)(buf + y*pitch), h*pitch*4) < 0)
-		return;
+	n = w*h*4;
+	p = (uchar*)(buf + y*pitch + x);
+	if(w != pitch){
+		if(n > npack){
+			free(pack);
+			npack = 0;
+			pack = malloc(n);
+			if(pack == nil)
+				return;
+			npack = n;
+		}
+		for(i = 0; i < h; i++)
+			memmove(pack + i*w*4, buf + (y+i)*pitch + x, w*4);
+		p = pack;
+	}
 	r = Rect(x, y, x + w, y + h);
-	draw(screen, rectaddpt(r, screen->r.min), img, nil, r.min);
+	if(img == nil){
+		if(loadimage(screen, rectaddpt(r, screen->r.min), p, n) < 0)
+			return;
+	}else{
+		if(loadimage(img, r, p, n) < 0)
+			return;
+		draw(screen, rectaddpt(r, screen->r.min), img, nil, r.min);
+	}
+}
+
+/* show what was loaded and drawn since the last flush */
+void
+p9draw_flush(void)
+{
 	flushimage(display, 1);
 	if(shot != nil && shotnext < nshot && nsec() - t0 >= shotat[shotnext]*1000000000LL)
 		writeshot(shotat[shotnext++]);

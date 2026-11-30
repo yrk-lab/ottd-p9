@@ -1,6 +1,6 @@
---- src-ref/src/video/plan9_v.cpp	1970-01-01 01:00:00.000000000 +0100
-+++ src-p9/src/video/plan9_v.cpp	1970-01-01 01:00:00.000000000 +0100
-@@ -0,0 +1,392 @@
+--- src-ref/src/video/plan9_v.cpp	1970-01-01 00:00:00.000000000 +0000
++++ src-p9/src/video/plan9_v.cpp	2026-11-30 18:39:50.538167642 +0000
+@@ -0,0 +1,447 @@
 +/*
 + * This file is part of OpenTTD.
 + * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
@@ -13,8 +13,10 @@
 + *
 + * The game draws with a 32bpp blitter into a buffer here; Paint hands
 + * the dirty rectangles to a small Plan 9 C shim (p9draw_*), which loads
-+ * them into an image and draws it on the window, and which reports the
-+ * mouse, the keyboard and resizes.  The shim's interface has only ints,
++ * them into the draw device and draws them on the window, and which
++ * reports the mouse, the keyboard and resizes.  The rectangles are kept
++ * as the game makes them dirty, near neighbours merged, so that only
++ * what changed is loaded.  The shim's interface has only ints,
 + * pointers and Plan 9 runes, so it means the same on both sides.
 + * No game thread: the main loop runs the game and draws.
 + */
@@ -46,7 +48,8 @@
 +
 +	int p9draw_init(const char *label, int *w, int *h);
 +	void p9draw_exit(void);
-+	void p9draw_flush(const uint32_t *buf, int pitch, int x, int y, int w, int h);
++	void p9draw_rect(const uint32_t *buf, int pitch, int x, int y, int w, int h);
++	void p9draw_flush(void);
 +	int p9draw_event(P9Event *e);
 +	void p9draw_warp(int x, int y);
 +}
@@ -88,41 +91,91 @@
 +static FVideoDriver_Plan9 iFVideoDriver_Plan9;
 +
 +static std::vector<uint32_t> _p9_buffer; ///< The screen, 32 bpp.
-+static Rect _p9_dirty;                   ///< Union of the dirty rectangles.
-+static bool _p9_has_dirty;
++
++static std::vector<Rect> _p9_dirty;      ///< The dirty rectangles, none overlapping much.
++
++/** More dirty rectangles are merged into those there. */
++static const size_t P9_MAX_DIRTY = 64;
++/** Two rectangles are merged when their bounding box has at most this many pixels more than the two: one rectangle's cost, about. */
++static const int P9_MERGE_SLACK = 64 * 64;
 +static Palette _p9_palette;
 +
 +/* Keys held, as the key events tell: modifiers and the direction keys. */
 +static bool _p9_shift, _p9_ctrl, _p9_alt, _p9_tab;
 +static uint _p9_dirkeys;
 +
-+void VideoDriver_Plan9::MakeDirty(int left, int top, int width, int height)
++/* Rectangles here are half-open: right and bottom are outside. */
++static int Area(const Rect &r)
 +{
-+	Rect r = { left, top, left + width, top + height };
-+	if (!_p9_has_dirty) {
-+		_p9_dirty = r;
-+		_p9_has_dirty = true;
++	return (r.right - r.left) * (r.bottom - r.top);
++}
++
++static Rect Bounds(const Rect &a, const Rect &b)
++{
++	return { std::min(a.left, b.left), std::min(a.top, b.top), std::max(a.right, b.right), std::max(a.bottom, b.bottom) };
++}
++
++/** a clipped to b; false if nothing is left. */
++static bool Clip(Rect &a, const Rect &b)
++{
++	a.left = std::max(a.left, b.left);
++	a.top = std::max(a.top, b.top);
++	a.right = std::min(a.right, b.right);
++	a.bottom = std::min(a.bottom, b.bottom);
++	return a.left < a.right && a.top < a.bottom;
++}
++
++/** Add a dirty rectangle, merged with any near enough, and with the nearest when there are too many. */
++static void AddDirty(Rect r)
++{
++	Rect screen = { 0, 0, _screen.width, _screen.height };
++	if (!Clip(r, screen)) return;
++
++	for (size_t i = 0; i < _p9_dirty.size();) {
++		Rect u = Bounds(_p9_dirty[i], r);
++		if (Area(u) <= Area(_p9_dirty[i]) + Area(r) + P9_MERGE_SLACK) {
++			/* The bigger one may now reach others: look again from the start. */
++			r = u;
++			_p9_dirty.erase(_p9_dirty.begin() + i);
++			i = 0;
++		} else {
++			i++;
++		}
++	}
++	if (_p9_dirty.size() >= P9_MAX_DIRTY) {
++		size_t best = 0;
++		int growth = INT_MAX;
++		for (size_t i = 0; i < _p9_dirty.size(); i++) {
++			int g = Area(Bounds(_p9_dirty[i], r)) - Area(_p9_dirty[i]);
++			if (g < growth) {
++				growth = g;
++				best = i;
++			}
++		}
++		r = Bounds(_p9_dirty[best], r);
++		_p9_dirty.erase(_p9_dirty.begin() + best);
++		AddDirty(r);
 +		return;
 +	}
-+	_p9_dirty.left = std::min(_p9_dirty.left, r.left);
-+	_p9_dirty.top = std::min(_p9_dirty.top, r.top);
-+	_p9_dirty.right = std::max(_p9_dirty.right, r.right);
-+	_p9_dirty.bottom = std::max(_p9_dirty.bottom, r.bottom);
++	_p9_dirty.push_back(r);
++}
++
++void VideoDriver_Plan9::MakeDirty(int left, int top, int width, int height)
++{
++	AddDirty({ left, top, left + width, top + height });
 +}
 +
 +void VideoDriver_Plan9::Paint()
 +{
 +	PerformanceMeasurer framerate(PFE_VIDEO);
 +
-+	if (!_p9_has_dirty) return;
-+	_p9_has_dirty = false;
++	if (_p9_dirty.empty()) return;
 +
-+	int left = Clamp(_p9_dirty.left, 0, _screen.width);
-+	int top = Clamp(_p9_dirty.top, 0, _screen.height);
-+	int right = Clamp(_p9_dirty.right, 0, _screen.width);
-+	int bottom = Clamp(_p9_dirty.bottom, 0, _screen.height);
-+	if (left >= right || top >= bottom) return;
-+	p9draw_flush(_p9_buffer.data(), _screen.pitch, left, top, right - left, bottom - top);
++	for (const Rect &r : _p9_dirty) {
++		p9draw_rect(_p9_buffer.data(), _screen.pitch, r.left, r.top, r.right - r.left, r.bottom - r.top);
++	}
++	p9draw_flush();
++	_p9_dirty.clear();
 +}
 +
 +void VideoDriver_Plan9::CheckPaletteAnim()
@@ -153,6 +206,8 @@
 +
 +	_screen.width = w;
 +	_screen.height = h;
++	/* The whole screen is drawn anew. */
++	_p9_dirty.clear();
 +	_screen.pitch = w;
 +	_p9_buffer.assign(static_cast<size_t>(w) * h, 0);
 +	_screen.dst_ptr = _p9_buffer.data();
@@ -393,8 +448,8 @@
 +{
 +	return true;
 +}
---- src-ref/src/video/plan9_v.h	1970-01-01 01:00:00.000000000 +0100
-+++ src-p9/src/video/plan9_v.h	1970-01-01 01:00:00.000000000 +0100
+--- src-ref/src/video/plan9_v.h	1970-01-01 00:00:00.000000000 +0000
++++ src-p9/src/video/plan9_v.h	2026-11-30 18:39:50.538334310 +0000
 @@ -0,0 +1,53 @@
 +/*
 + * This file is part of OpenTTD.
@@ -449,8 +504,8 @@
 +};
 +
 +#endif /* VIDEO_PLAN9_H */
---- src-ref/src/video/CMakeLists.txt	2026-04-04 16:16:04.000000000 +0100
-+++ src-p9/src/video/CMakeLists.txt	2026-11-27 17:11:07.596688621 +0000
+--- src-ref/src/video/CMakeLists.txt	2026-11-30 16:45:44.932855135 +0000
++++ src-p9/src/video/CMakeLists.txt	2026-11-30 16:45:45.069863976 +0000
 @@ -32,6 +32,12 @@
          win32_v.h
          CONDITION WIN32
@@ -464,8 +519,8 @@
  endif()
  
  add_files(
---- src-ref/CMakeLists.txt	2026-04-04 16:16:04.000000000 +0100
-+++ src-p9/CMakeLists.txt	2026-11-27 17:11:07.596846021 +0000
+--- src-ref/CMakeLists.txt	2026-11-30 16:45:44.623537588 +0000
++++ src-p9/CMakeLists.txt	2026-11-30 16:45:45.069957894 +0000
 @@ -182,7 +182,7 @@
  show_options()
  

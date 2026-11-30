@@ -1,0 +1,31 @@
+# 9front, bare screen 1024x768 (#24): the video driver's speed.  The
+# console's fps on the title screen, then a new game from the console,
+# the map scrolled right and left with the held arrows, and fps again
+# (its averages cover the last few seconds; the held left arrow
+# scrolls until about 120 s; Shift+Up shows the lines the toolbar
+# hides).  Late: the title may take 50 s.  Run with
+#	ticks=100 gui=1 guitime=135 guishots="55 104 111 126 129" \
+#		guiinput=../phase3/perf9f.input ../phase2/run9front.sh
+50.0 sendkey grave_accent
+51.0 sendkey f
+51.3 sendkey p
+51.6 sendkey s
+52.0 sendkey ret
+56.0 sendkey grave_accent
+58.0 sendkey grave_accent
+59.0 sendkey n
+59.3 sendkey e
+59.6 sendkey w
+59.9 sendkey g
+60.2 sendkey a
+60.5 sendkey m
+60.8 sendkey e
+61.1 sendkey ret
+100.0 sendkey right 6000
+107.0 sendkey left 6000
+122.0 sendkey grave_accent
+122.5 sendkey f
+122.8 sendkey p
+123.1 sendkey s
+123.5 sendkey ret
+126.5 sendkey shift-up
