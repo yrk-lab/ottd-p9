@@ -13,11 +13,7 @@
  * For tests: with $p9drawshot set to a path prefix, the shim writes
  * prefix.ready when the window is up, and the window as shown, read
  * back, as prefix.t.ppm at each t of $p9drawshotat (seconds after
- * that, a list; default 20).  With $p9drawstats set to a file, the
- * shim writes there, each second, what the flushes took: frames,
- * rectangles, kilobytes loaded, and the milliseconds spent loading
- * them (loadimage) and drawing them on the window (draw and
- * flushimage).
+ * that, a list; default 20).
  */
 #include <u.h>
 #include <libc.h>
@@ -42,13 +38,6 @@ static int	shotat[Nshot];	/* $p9drawshotat, ascending */
 static int	nshot;
 static int	shotnext;
 static vlong	t0;		/* when the window was up */
-static int	statfd = -1;	/* $p9drawstats */
-static vlong	statt0;		/* this second's start */
-static vlong	statload;	/* ns in loadimage */
-static vlong	statdraw;	/* ns in draw and flushimage */
-static vlong	statbytes;
-static int	statframes;
-static int	statrects;
 
 void
 eresized(int new)
@@ -96,40 +85,6 @@ shotinit(void)
 		close(fd);
 }
 
-static void
-statsinit(void)
-{
-	char *s;
-
-	s = getenv("p9drawstats");
-	if(s == nil)
-		return;
-	statfd = create(s, OWRITE, 0644);
-	free(s);
-	statt0 = nsec();
-}
-
-/* a frame was shown: each second, a line */
-static void
-stats(void)
-{
-	vlong t;
-
-	statframes++;
-	t = nsec();
-	if(t - statt0 < 1000000000LL)
-		return;
-	fprint(statfd, "%lld ms: %d frames, %d rects, %lld KB, load %lld ms, draw %lld ms\n",
-		(t - statt0)/1000000, statframes, statrects, statbytes/1024,
-		statload/1000000, statdraw/1000000);
-	statt0 = t;
-	statframes = 0;
-	statrects = 0;
-	statbytes = 0;
-	statload = 0;
-	statdraw = 0;
-}
-
 int
 p9draw_init(char *label, int *w, int *h)
 {
@@ -154,7 +109,6 @@ p9draw_init(char *label, int *w, int *h)
 	if(newimage() < 0)
 		return -1;
 	shotinit();
-	statsinit();
 	*w = Dx(screen->r);
 	*h = Dy(screen->r);
 	return 0;
@@ -229,13 +183,11 @@ p9draw_rect(u32int *buf, int pitch, int x, int y, int w, int h)
 	Rectangle r;
 	uchar *p;
 	int i, n;
-	vlong t;
 
 	if(pitch != Dx(screen->r) || w <= 0 || h <= 0)
 		return;
 	n = w*h*4;
 	p = (uchar*)(buf + y*pitch + x);
-	t = nsec();
 	if(w != pitch){
 		if(n > npack){
 			free(pack);
@@ -258,22 +210,13 @@ p9draw_rect(u32int *buf, int pitch, int x, int y, int w, int h)
 			return;
 		draw(screen, rectaddpt(r, screen->r.min), img, nil, r.min);
 	}
-	statload += nsec() - t;
-	statbytes += n;
-	statrects++;
 }
 
 /* show what was loaded and drawn since the last flush */
 void
 p9draw_flush(void)
 {
-	vlong t;
-
-	t = nsec();
 	flushimage(display, 1);
-	statdraw += nsec() - t;
-	if(statfd >= 0)
-		stats();
 	if(shot != nil && shotnext < nshot && nsec() - t0 >= shotat[shotnext]*1000000000LL)
 		writeshot(shotat[shotnext++]);
 }

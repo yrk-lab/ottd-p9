@@ -212,7 +212,7 @@ if(test -f $out/gui/openttd.cfg){
 		{
 			echo '#!/bin/rc'
 			# quoted: a word with = in it is an assignment or an error to rc
-			echo 'home='$d' p9drawshot=/tmp/shot p9drawshotat=100000 p9drawstats='$d/stats \
+			echo 'home='$d' p9drawshot=/tmp/shot p9drawshotat=100000' \
 				$o/6.openttd -x -c $d/openttd.cfg -v plan9 $audio -d '''driver=3''' '>'$d/log '>[2=1]'
 		} >/tmp/game
 		{
@@ -254,7 +254,7 @@ if(test -f $out/gui/openttd.cfg){
 		}
 	}
 	if not{
-		home=$d p9drawshot=/tmp/shot p9drawshotat=100000 p9drawstats=$d/stats \
+		home=$d p9drawshot=/tmp/shot p9drawshotat=100000 \
 			$cmd >$d/log >[2=1] &
 		pid=$apid
 	}

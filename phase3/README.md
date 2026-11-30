@@ -293,16 +293,15 @@ the game, Game Options → Graphics → "Use traditional sprite font" switches b
 
 The driver keeps the dirty rectangles as the game makes them (`MakeDirty`), merging only near neighbours, and the
 shim loads each with its own pixels, straight into the window when its pixels are XRGB32 (the game's). Before,
-one rectangle a frame, the union, was loaded at the full width of every row it touched. With `p9drawstats=file`
-the shim writes each second the frames, rectangles, kilobytes loaded and the milliseconds in `loadimage` and in
-`draw`/`flushimage`; build.rc's GUI stage sets it (`work/9f/gui/stats`). `perf9f.input` shows the console's `fps`
-on the title screen and after scrolling a new game:
+one rectangle a frame, the union, was loaded at the full width of every row it touched. `perf9f.input` shows the
+console's `fps` (its "Video output" time is the driver's) on the title screen and after scrolling a new game:
 
 	ticks=100 gui=1 guitime=135 guishots="55 104 111 126 129" \
 		guiinput=../phase3/perf9f.input ../phase2/run9front.sh
 
 Measured 2026-11-30 on 9front (QEMU), shim time per frame (load and draw, medians), before and after (ranges
-compared by their middles):
+compared by their middles), with per-second timings in the shim that are gone since (`$p9drawstats` in commit
+d0e59b8):
 
 | | bare screen 1024x768 | rio window 800x600 |
 |---|---|---|

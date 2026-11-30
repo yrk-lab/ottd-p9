@@ -3,8 +3,7 @@
 # the map scrolled right and left with the held arrows, and fps again
 # (its averages cover the last few seconds; the held left arrow
 # scrolls until about 120 s; Shift+Up shows the lines the toolbar
-# hides).  With p9drawstats, the shim's per-second timings are in
-# work/9f/gui/stats.  Late: the title may take 50 s.  Run with
+# hides).  Late: the title may take 50 s.  Run with
 #	ticks=100 gui=1 guitime=135 guishots="55 104 111 126 129" \
 #		guiinput=../phase3/perf9f.input ../phase2/run9front.sh
 50.0 sendkey grave_accent
