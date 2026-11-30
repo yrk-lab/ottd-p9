@@ -320,11 +320,64 @@ fdatasync(int)
 	return 0;
 }
 
-int
-statvfs(char*, void*)
+/*
+ * glibc's x86-64 struct statvfs.  9P has no call for a file server's
+ * free space (fossil, cwfs, hjfs and gefs tell it only on their own
+ * consoles), so statvfs answers with fixed sane values, as
+ * Emscripten's does (OpenTTD's web build): 4 KB blocks, 2 GB free of
+ * 4 GB.  OpenTTD's load/save dialog shows the free space under the
+ * path, and "Unable to read drive" when statvfs fails (issue #38).
+ */
+typedef struct Statvfs Statvfs;
+struct Statvfs
 {
-	seterr(Enosys);
-	return -1;
+	uvlong	bsize;
+	uvlong	frsize;
+	uvlong	blocks;
+	uvlong	bfree;
+	uvlong	bavail;
+	uvlong	files;
+	uvlong	ffree;
+	uvlong	favail;
+	uvlong	fsid;
+	uvlong	flag;
+	uvlong	namemax;
+	int	spare[6];
+};
+
+enum
+{
+	Vfsbsize	= 4096,
+	Vfsblocks	= 1024*1024,	/* 4 GB */
+	Vfsfree		= 512*1024,	/* 2 GB */
+	Vfsfiles	= 1000000,
+	Vfsnamemax	= 255,
+};
+
+int
+statvfs(char *path, void *v)
+{
+	Statvfs *s;
+	Dir *d;
+
+	d = dirstat(path);
+	if(d == nil){
+		c_seterrno();
+		return -1;
+	}
+	free(d);
+	s = v;
+	memset(s, 0, sizeof *s);
+	s->bsize = Vfsbsize;
+	s->frsize = Vfsbsize;
+	s->blocks = Vfsblocks;
+	s->bfree = Vfsfree;
+	s->bavail = Vfsfree;
+	s->files = Vfsfiles;
+	s->ffree = Vfsfiles/2;
+	s->favail = Vfsfiles/2;
+	s->namemax = Vfsnamemax;
+	return 0;
 }
 
 /* a terminal is the console */

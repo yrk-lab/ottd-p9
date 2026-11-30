@@ -1,0 +1,11 @@
+# 9front, bare screen 1024x768 (issue #38): no survey, Load Game; the
+# line under the path shows the free space; into autosave/ and back
+# up through "..".
+18 at 437 437
+19 click
+22 at 491 310
+23 click
+32 at 200 277
+33 click
+40 at 200 262
+41 click
