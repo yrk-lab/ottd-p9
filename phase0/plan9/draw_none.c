@@ -19,7 +19,12 @@ p9draw_exit(void)
 }
 
 void
-p9draw_flush(void *buf, int pitch, int x, int y, int w, int h)
+p9draw_rect(void *buf, int pitch, int x, int y, int w, int h)
+{
+}
+
+void
+p9draw_flush(void)
 {
 }
 

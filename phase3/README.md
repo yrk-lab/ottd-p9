@@ -4,8 +4,9 @@ OpenTTD's own video driver for Plan 9, `src/video/plan9_v.cpp` (in `../phase1/pa
 translated with the rest of the game. It draws with the 32 bpp blitter into a buffer and talks to a small
 hand-written C shim on libdraw through ints and pointers only (`../phase0/plan9/p9draw.h`):
 
-- `draw_p9.c`: the window, flushing the dirty rectangle (whole rows, `loadimage` into an XRGB32 image, `draw`
-  onto the screen), the mouse, resizes, the hidden Plan 9 cursor (the game draws its own);
+- `draw_p9.c`: the window, showing the dirty rectangles (each with its own pixels: `loadimage` straight into the
+  window when its pixels are XRGB32, as the game's, else into an image `draw`n onto it), the mouse, resizes, the
+  hidden Plan 9 cursor (the game draws its own);
 - the keyboard, a system part: `kbd9f.c` on 9front reads `/dev/kbd` (keys down and up, so held keys and
   modifiers work), `kbdp9p.c` with plan9port takes event(2)'s characters only;
 - the window's state, a system part: `win9f.c` follows rio's `/dev/wctl` (each read after the first waits for a
