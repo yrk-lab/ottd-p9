@@ -288,3 +288,33 @@ Checked on 9front: the title screen in TrueType (`screens/9front-truetype.png`),
 The tests have the sprite font (`prefer_sprite_font = true` in every configuration they write: the GUI tests'
 positions are measured with it); `fonts=truetype ../phase2/run9front.sh` gives the GUI test FreeType's fonts. In
 the game, Game Options → Graphics → "Use traditional sprite font" switches between them.
+
+## Video speed (issue #24)
+
+The driver keeps the dirty rectangles as the game makes them (`MakeDirty`), merging only near neighbours, and the
+shim loads each with its own pixels, straight into the window when its pixels are XRGB32 (the game's). Before,
+one rectangle a frame, the union, was loaded at the full width of every row it touched. With `p9drawstats=file`
+the shim writes each second the frames, rectangles, kilobytes loaded and the milliseconds in `loadimage` and in
+`draw`/`flushimage`; build.rc's GUI stage sets it (`work/9f/gui/stats`). `perf9f.input` shows the console's `fps`
+on the title screen and after scrolling a new game:
+
+	ticks=100 gui=1 guitime=135 guishots="55 104 111 126 129" \
+		guiinput=../phase3/perf9f.input ../phase2/run9front.sh
+
+Measured 2026-11-30 on 9front (QEMU), shim time per frame (load and draw, medians), before and after (ranges
+compared by their middles):
+
+| | bare screen 1024x768 | rio window 800x600 |
+|---|---|---|
+| title screen | 2.02 → 1.00 ms (−50%) | 0.89 → 0.51 ms (−43%) |
+| a game, idle | 1.50 → 1.13 ms (−25%) | 0.94 → 0.58 ms (−38%) |
+| a game, scrolling | 1.6–2.0 → 1.55–1.67 ms (−11%) | 0.86–1.02 → 0.80–0.84 ms (−13%) |
+
+The frame rates do not change: the game is at its caps (37 ticks a second; drawing 30 frames a second, 60 while
+scrolling); what is saved is CPU time. In a game the whole screen is still dirty every frame, likely the 32bpp-anim
+blitter's palette animation (water, lights), which marks all of it (`Blitter_32bppAnim::PaletteAnimate`); not checked yet.
+
+Scrolling on the window itself (moving a scrolled viewport's pixels with a draw of the window onto itself, loading
+only what it uncovers) needs a hook in OpenTTD's `GfxScroll`, so it is kept apart (issue #40): it halves the bytes
+loaded while scrolling (−49%) and saves another 0.3–0.45 ms a frame on the bare screen (−23%), but in rio it is
+slower than without it (1.12–1.18 ms, +40%).
