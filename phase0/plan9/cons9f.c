@@ -99,7 +99,12 @@ reader(void*)
 	unlock(&lk);
 }
 
-/* like read(0, ...): what the ring has, waiting for some; 0 at the end */
+/*
+ * like read(0, ...), a line at a time: the ring's next line, waiting
+ * for one; 0 at the end.  One line, so that what select says stays
+ * true: cin's buffer never holds a line the ring no longer counts
+ * (two lines written at once would leave the second there unseen)
+ */
 static long
 ringread(void *a, long n)
 {
@@ -114,10 +119,12 @@ ringread(void *a, long n)
 		unlock(&lk);
 		sleep(10);
 	}
-	for(m = 0; m < n && cnt > 0; m++){
+	for(m = 0; m < n && cnt > 0; ){
 		p[m] = ring[r];
 		r = (r + 1) % Nring;
 		cnt--;
+		if(p[m++] == '\n')
+			break;
 	}
 	unlock(&lk);
 	return m;
