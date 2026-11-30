@@ -1,0 +1,33 @@
+--- src-ref/src/console.cpp	2026-11-30 16:42:20.964106141 +0000
++++ src-p9/src/console.cpp	2026-11-30 18:36:48.879944518 +0000
+@@ -17,6 +17,7 @@
+ #include "debug.h"
+ #include "console_func.h"
+ #include "settings_type.h"
++#include "video/video_driver.hpp"
+ 
+ #include "safeguards.h"
+ 
+@@ -116,6 +117,7 @@
+ 
+ 	IConsoleWriteToLogFile(str);
+ 	IConsoleGUIPrint(colour_code, str);
++	if (VideoDriver::GetInstance() != nullptr) VideoDriver::GetInstance()->ConsolePrint(str);
+ }
+ 
+ /**
+--- src-ref/src/video/video_driver.hpp	2026-11-30 16:42:21.086698925 +0000
++++ src-p9/src/video/video_driver.hpp	2026-11-30 18:36:48.766977255 +0000
+@@ -158,6 +158,12 @@
+ 	virtual void EditBoxGainedFocus() {}
+ 
+ 	/**
++	 * The console printed a line (in a game with a GUI): a driver may show it elsewhere too.
++	 * @param str The line, made valid, with no colour.
++	 */
++	virtual void ConsolePrint([[maybe_unused]] const std::string &str) {}
++
++	/**
+ 	 * Get a list of refresh rates of each available monitor.
+ 	 * @return A vector of the refresh rates of all available monitors.
+ 	 */
