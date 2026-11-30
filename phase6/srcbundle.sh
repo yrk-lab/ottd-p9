@@ -83,6 +83,7 @@ cp "$ref/README.md" "$d/README.md"
 cp "$here/srcbundle.mkfile" "$d/mkfile"
 cp "$here/srcbundle.build" "$d/build"
 clangv=$(clang-17 --version | sed 1q)
+llvm=$repo/phase0/work/llvm-src
 llvmv=$(git -C "$llvm" describe --tags 2>/dev/null || git -C "$llvm" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 cbev=$(git -C "$repo/phase0/work/llvm-cbe" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
 sed -e "s|@VERSION@|$version|g" -e "s|@OTTDHASH@|$ottdhash|g" \
