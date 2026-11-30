@@ -15,7 +15,8 @@
 #	keep), and a fixed target.
 #	Units already compiled with the same command and newer than their
 #	source are skipped (the command is kept in outdir/<path>.cmd), unless
-#	the translator's flags changed (outdir/flags.txt).
+#	the translator's flags changed (outdir/flags.txt), or the stamp
+#	outdir/hfiles is newer (ir.mk: a header the patches change did).
 #	Only the openttd executable's units: not the unit tests
 #	(openttd_test, which has its own main).  The list of units is
 #	written to outdir/units.txt.
@@ -76,6 +77,8 @@ def main():
 	os.makedirs(outdir, exist_ok=True)
 	flagfile = os.path.join(outdir, "flags.txt")
 	same = os.path.exists(flagfile) and open(flagfile).read() == " ".join(extra)
+	hfiles = os.path.join(outdir, "hfiles")
+	htime = os.path.getmtime(hfiles) if os.path.exists(hfiles) else 0
 	work = []
 	units = []
 	for e in entries:
@@ -91,7 +94,7 @@ def main():
 		cmd = convert(e, out, outdir)	# here: header() copies files, not in parallel
 		cmdfile = out[:-3] + ".cmd"
 		text = " ".join(cmd)
-		if same and os.path.exists(out) and os.path.getmtime(out) > os.path.getmtime(f) and \
+		if same and os.path.exists(out) and os.path.getmtime(out) > max(os.path.getmtime(f), htime) and \
 		   os.path.exists(cmdfile) and open(cmdfile).read() == text:
 			continue
 		work.append((e, cmd, cmdfile, text))

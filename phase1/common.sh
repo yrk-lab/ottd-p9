@@ -26,6 +26,15 @@ freetype=$work/freetype		# built natively on 9front; its headers in 6c's model f
 
 PATH=/usr/lib/llvm-17/bin:$PATH
 
+# the files the patches in patches/series change, relative to the source root
+patched()
+{
+	[ -f "$top/patches/series" ] || return 0
+	grep -v '^#' "$top/patches/series" | while read -r p; do
+		[ -n "$p" ] && sed -n 's,^+++ src-p9/\([^[:space:]]*\).*,\1,p' "$top/patches/$p"
+	done | sort -u
+}
+
 fatal()
 {
 	echo "$(basename "$0"): $*" >&2
