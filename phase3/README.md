@@ -69,6 +69,20 @@ filled from it. Console commands typed in the server's window, or piped in (`{ec
 6.openttd -D`), run as on Unix. Checked on 9front: two `save` commands and `quit` through a pipe, the saves made
 and nothing left behind.
 
+The game's console is also posted in `/srv` (issue #26), as file servers post their command files (cwfs's
+`/srv/cwfs.cmd`): `echo save x >>/srv/ottd.cmd` runs a command, and `con -C /srv/ottd.cmd` in another rio window
+gives a session with rio's editing, snarf and scrollback. Use `>>`: rc's `>` creates, and /srv refuses to create
+an existing name. One end of a pipe is posted (`../phase0/plan9/cmd9f.c`); `[cmd]` reads whole lines into a
+ring and `[cmdout]` writes the console's output back, so the game never waits for a client (with nobody reading,
+the pipe and then the ring fill and the rest is dropped). The name is `/srv/ottd.cmd`, or
+`/srv/ottd.$user.$pid.cmd` when that is taken; the file is created with ORCLOSE and its descriptor kept, so the
+kernel removes it however the program ends. The dedicated server takes the lines beside standard input
+(`cons9f.c`: both add whole lines to its ring, and cin gets a line at a time so `select` stays true; with the
+console posted, the end of standard input is not the end, so a background server with `</dev/null` still
+listens), and its standard output is copied back (`libc_p9.c`). The GUI game takes them in the video driver's
+`PollEvent`, where the game state is locked, and its console output comes back through
+`VideoDriver::ConsolePrint` (`plan9-console.patch`). goken, plan9port and the native builds have `cmd_none.c`.
+
 Esc, for example, is rune 0x1B,
 `WKC_ESC`: in the game it cancels the tool in hand (the main toolbar's "reset_object_to_place" hotkey), in a query
 or a text box it cancels, and it closes the load/save dialog and the high scores; it does not close other windows
