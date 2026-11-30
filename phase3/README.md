@@ -240,6 +240,17 @@ libthread, whose main would be the program's); goken and the native builds have 
 build.rc's GUI stage starts a plumber and keeps what reaches the web port in `work/9f/gui/plumbed`: both got
 `https://www.openttd.org/` from the Help window's OpenTTD link.
 
+## Free space in the load/save dialog (issue #38)
+
+The load and save dialogs show the free space of the directory's drive under the path, from statvfs, and "Unable to
+read drive" when it fails, as the runtime's statvfs did (ENOSYS). 9P has no call for a file server's free space
+(fossil, cwfs, hjfs and gefs tell it only on their own consoles), so `../phase0/plan9/os_p9.c` answers as Emscripten's
+libc does for OpenTTD's web build: fixed sane values (4 KB blocks, 2 GB free of 4 GB) for any path that exists,
+and the path's error otherwise. No OpenTTD patch. Checked on 9front with `load9f.input` (Load Game, into autosave/
+and back up): the dialog shows "2.00 GiB free" in both directories:
+
+	ticks=100 guitime=55 guishots="30 37 45" guiinput=../phase3/load9f.input gui=1 ../phase2/run9front.sh
+
 ## The survey's memory size (issue #18)
 
 OpenTTD's survey (its preview: the title screen's question, "Preview survey result") reports the machine's

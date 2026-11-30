@@ -633,3 +633,4 @@ Next steps now (replace section 10's first two items):
   true everywhere (fonts=truetype for FreeType tests); GUI test cfg autosave_on_exit = true (in a game the
   interrupt otherwise asks, and stop kills it). LESSON: never pipe translate.sh into head (SIGPIPE kills it before
   zlib/liblzma: goken link then misses inflate/lzma_*).
+- FREE SPACE (#38, 2026-11-30): Load Game "Unable to read drive" = fios_gui when FiosGetDiskFreeSpace (unix.cpp statvfs, HAS_STATVFS via __GLIBC__) is nullopt; os_p9.c statvfs was ENOSYS. User: no patch, return a number. Now fixed values as Emscripten FS.statfs (4096 x 1M blocks, 512K free = 2 GiB), dirstat checks the path. Struct = glibc x86-64 statvfs (112 bytes, checked against gcc).
