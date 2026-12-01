@@ -40,15 +40,6 @@ do_ir()
 	local f
 	[ -f "$work/build-p9/compile_commands.json" ] || fatal "no compile_commands.json: run build_p9.sh"
 	[ -d "$zlib" ] || fatal "no $zlib: run setup.sh"
-	# the headers the patches change, as HFILES: ir.mk's stamp
-	mkdir -p "$tr/ir"
-	h=$(patched | { grep -E '\.(h|hpp|hxx)$' || true; } | sed "s,^,$p9/," | tr '\n' ' ')
-	echo "HFILES=$h" >"$tr/ir/hfiles.mk"
-	if [ -n "$h" ]; then
-		"${PLAN9:-$HOME/plan9}/bin/mk" -f "$top/ir.mk" IR="$tr/ir" >/dev/null || return 1
-	else
-		rm -f "$tr/ir/hfiles"
-	fi
 	python3 "$top/ir.py" "$work/build-p9/compile_commands.json" "$tr/ir" || return 1
 	mkdir -p "$tr/ir/zlib"
 	for f in $zlibsrcs; do

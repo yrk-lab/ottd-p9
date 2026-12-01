@@ -15,8 +15,10 @@
 #	keep), and a fixed target.
 #	Units already compiled with the same command and newer than their
 #	source are skipped (the command is kept in outdir/<path>.cmd), unless
-#	the translator's flags changed (outdir/flags.txt), or the stamp
-#	outdir/hfiles is newer (ir.mk: a header the patches change did).
+#	the translator's flags changed (outdir/flags.txt), or a header of the
+#	source tree is newer: its includers are not known, so all are
+#	compiled again, as mk does the objects that depend on $HFILES
+#	(prep.sh leaves a header's time alone unless its text changed).
 #	Only the openttd executable's units: not the unit tests
 #	(openttd_test, which has its own main).  The list of units is
 #	written to outdir/units.txt.
@@ -68,6 +70,15 @@ def convert(entry, out, outdir):
 		i += 1
 	return cmd + extra + ["-c", "-emit-llvm", "-o", out, entry["file"]]
 
+# the time of the newest header in the source tree (the directory all units are in)
+def newestheader(entries):
+	t = 0
+	for d, _, files in os.walk(os.path.commonpath([e["file"] for e in entries if not e["file"].endswith(".hxx.cxx")])):
+		for f in files:
+			if f.endswith((".h", ".hpp")):
+				t = max(t, os.path.getmtime(os.path.join(d, f)))
+	return t
+
 def main():
 	if len(sys.argv) < 3:
 		sys.exit("usage: ir compile_commands.json outdir [jobs]")
@@ -77,8 +88,7 @@ def main():
 	os.makedirs(outdir, exist_ok=True)
 	flagfile = os.path.join(outdir, "flags.txt")
 	same = os.path.exists(flagfile) and open(flagfile).read() == " ".join(extra)
-	hfiles = os.path.join(outdir, "hfiles")
-	htime = os.path.getmtime(hfiles) if os.path.exists(hfiles) else 0
+	htime = newestheader(entries)
 	work = []
 	units = []
 	for e in entries:
