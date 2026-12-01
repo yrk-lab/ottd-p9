@@ -1,34 +1,8 @@
 /*
- * The game's console.
- *
- * The dedicated server's, on standard input (#22): OpenTTD polls it
- * with select and then reads a line through std::cin.  A read of
- * fd 0 would block the game, and Plan 9 cannot ask whether one
- * would: as for the sockets, a helper process (thread9f.c's p9proc,
- * [cons], ended with the program) reads it into a ring in shared
- * memory, from the first time select is asked about it on.  Then
- * select's answer is the ring's (stdinready, net_p9.c), and stdin's
- * buffer is filled from the ring (c_stdinread, libc_p9.c's cgetc), a
- * line at a time, so that what select says stays true.
- *
- * The console in /srv (#26), as hjfs and gefs post their command
- * files: `echo save x >>/srv/ottd.cmd`, or `con -C /srv/ottd.cmd`.
- * One end of a pipe is posted (ORCLOSE, its descriptor kept: the
- * kernel removes the file however the program ends), as
- * /srv/ottd.cmd, or /srv/ottd.$user.$pid.cmd when that is taken.
- * [cmd] reads the other end a line at a time and hands each line to
- * the game, which runs it in its own thread (OpenTTD's console is not
- * thread-safe): p9cmdtake, then p9cmddone.  What the console prints
- * in between (p9cmdout) is the answer, which [cmd] writes back.
- * While a line is with the game [cmd] reads no further: the pipe
- * holds the rest, and the game never waits for a client.  The GUI
- * game posts it and runs the lines from the Plan 9 video driver; the
- * dedicated server posts it with the first select on standard input,
- * takes its line as cin's next, and its standard output (where it
- * prints its console) is the answer (c_stdoutcopy, libc_p9.c's
- * cflush); the line has run when the loop asks again.  With the
- * console posted, the end of standard input is not the end (a
- * background server's </dev/null).
+ * The game's console: standard input (the dedicated server's, read
+ * ahead by [cons] so select can answer), and /srv/ottd.cmd, as hjfs
+ * posts its own: [cmd] hands the game a line at a time and writes
+ * back what the console printed while it ran.
  */
 #include <u.h>
 #include <libc.h>
