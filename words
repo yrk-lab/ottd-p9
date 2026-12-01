@@ -635,13 +635,14 @@ Next steps now (replace section 10's first two items):
   zlib/liblzma: goken link then misses inflate/lzma_*).
 - FREE SPACE (#38, 2026-11-30): Load Game "Unable to read drive" = fios_gui when FiosGetDiskFreeSpace (unix.cpp statvfs, HAS_STATVFS via __GLIBC__) is nullopt; os_p9.c statvfs was ENOSYS. User: no patch, return a number. Now fixed values as Emscripten FS.statfs (4096 x 1M blocks, 512K free = 2 GiB), dirstat checks the path. Struct = glibc x86-64 statvfs (112 bytes, checked against gcc).
 - CONSOLE IN /SRV (#26, 2026-11-30): cmd9f.c posts one end of a pipe as /srv/ottd.cmd (taken -> ottd.$user.$pid.cmd;
-  create OEXCL|ORCLOSE|OCEXEC, fd kept: kernel removes it however we end). [cmd] reads whole lines into a ring,
-  [cmdout] writes output back from a ring (drops when full: the game never waits). Dedicated: cons9f.c stdinready
-  posts it, both sources add whole lines to the cons ring, ringread hands cin ONE line (else a 2nd line sits in cin's
-  buffer and select says no), stdin EOF ignored once posted (</dev/null servers); stdout copied back (libc_p9 cflush
-  c_stdoutcopy). GUI: plan9_v.cpp Start posts, PollEvent (game state locked) runs p9cmdline lines, output through new
-  VideoDriver::ConsolePrint (plan9-console.patch: video_driver.hpp virtual + console.cpp call). cmd_none.c: goken,
-  p9p, native. Use >> (rc's > = create: "file already exists", as cwfs.cmd). Checked on 9front (main 1acafa4): GUI
+  create OEXCL|ORCLOSE|OCEXEC, fd kept: kernel removes it), as hjfs/gefs do. [cmd] Brdstr's a line, hands it over
+  (p9cmdtake), waits on a semaphore for p9cmddone, writes back what the console printed meanwhile (p9cmdout, only
+  while a line runs: answers, as gefs). The pipe is the queue: no rings. Dedicated: cons9f.c stdinready posts it,
+  takes the line as cin's next (ringread gives cin one line at a time, so select stays true), done at the next
+  stdinready; stdin EOF ignored once posted; stdout -> p9cmdout (libc_p9 cflush c_stdoutcopy). GUI: plan9_v.cpp
+  Start posts, PollEvent (game state locked) takes/runs/done; output via new VideoDriver::ConsolePrint
+  (plan9-console.patch). cmd_none.c: goken, p9p, native. Owner (2026-12-01): first version's ring helpers were too
+  complicated; read 9front's own (hjfs cons.c, gefs main.c, cwfs main.c) before inventing. Use >> (rc's > = create: "file already exists", as cwfs.cmd). Checked on 9front (main 1acafa4): GUI
   save + cat output, dedicated save/answers/3 lines at once/second server/quit/kill notepg -> file gone. Stock
   quirk: a piped first line runs before IConsoleInit ("Command 'save' not found", Linux ref build too).
   LESSON: ir.py rebuilds a unit only when its .cpp is newer: after a header change in the patches touch every

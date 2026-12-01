@@ -1,108 +1,54 @@
 /*
- * The game's console in /srv, as a file server posts its command
- * file (cwfs's /srv/cwfs.cmd): `echo save x >>/srv/ottd.cmd`, or
- * `con -C /srv/ottd.cmd` for a session, from any window or machine
- * that sees the game's /srv.
+ * The game's console in /srv, as hjfs and gefs post their command
+ * files: `echo save x >>/srv/ottd.cmd`, or `con -C /srv/ottd.cmd`.
  *
- * One end of a pipe is posted; the other is the game's.  A helper
- * process (thread9f.c's p9proc, [cmd], ended with the program) reads
- * what the clients write into a ring of whole lines, which the game's
- * loop takes as console commands in its own thread (p9cmdline): the
- * dedicated server beside standard input (cons9f.c), the GUI game
- * from the Plan 9 video driver's loop.  The console's output comes
- * back (p9cmdout) through a second helper ([cmdout]), so the game
- * never waits for a client: with nobody reading, the pipe and then
- * the ring fill, and what does not fit is dropped.
+ * One end of a pipe is posted (ORCLOSE, its descriptor kept: the
+ * kernel removes the file however the program ends).  A process
+ * ([cmd]) reads the other end a line at a time and hands each line to
+ * the game, which runs it in its own thread (OpenTTD's console is not
+ * thread-safe): p9cmdtake, then p9cmddone.  What the console prints
+ * in between is the answer, which [cmd] writes back down the pipe.
+ * While a line is with the game [cmd] reads no further: the pipe
+ * holds the rest, and the game never waits for a client.
  *
- * The name is /srv/ottd.cmd, or /srv/ottd.$user.$pid.cmd when that is
- * taken (another game).  The file is made with ORCLOSE and its
- * descriptor kept: when the program's processes are gone, however
- * they ended, the kernel removes it.
+ * The name is /srv/ottd.cmd, or /srv/ottd.$user.$pid.cmd when that
+ * is taken (another game).
  */
 #include <u.h>
 #include <libc.h>
-
-enum
-{
-	Nline	= 1024,		/* a console line, as OpenTTD's (ICON_CMDLN_SIZE) */
-	Nin	= 8192,
-	Nout	= 64*1024,
-};
+#include <bio.h>
 
 int	p9proc(void (*)(void*), void*);	/* thread9f.c */
 void	tsetname(char*);
 
-static Lock	lk;
-static int	posted;		/* 1 posted, -1 could not */
 static int	fd = -1;	/* the game's end */
+static Biobuf	bin;
 static char	name[64];
 
-static char	in[Nin];	/* whole lines, each with its newline */
-static int	inr, incnt;
-
-static char	out[Nout];
-static int	outr, outcnt;
-static long	outsem;		/* bytes waiting, for the writer */
+static Lock	lk;
+static char	*line;		/* read, not yet taken by the game */
+static int	taken;		/* the game is running it */
+static long	ran;		/* semaphore: it has run */
+static char	*out;		/* its answer */
+static long	nout;
 
 static void
-reader(void*)
+cmdproc(void*)
 {
-	char buf[512], line[Nline];
-	int n, i, j, len, put;
+	char *s;
 
 	tsetname("cmd");
-	len = 0;
-	for(;;){
-		n = read(fd, buf, sizeof buf);
-		if(n <= 0)
-			break;
-		for(i = 0; i < n; i++){
-			if(buf[i] != '\n'){
-				if(len < Nline-1)
-					line[len++] = buf[i];
-				continue;
-			}
-			line[len++] = '\n';
-			for(;;){
-				lock(&lk);
-				put = Nin - incnt >= len;
-				if(put){
-					for(j = 0; j < len; j++)
-						in[(inr + incnt + j) % Nin] = line[j];
-					incnt += len;
-				}
-				unlock(&lk);
-				if(put)
-					break;
-				sleep(10);	/* full: the game takes a line a tick */
-			}
-			len = 0;
-		}
-	}
-}
-
-static void
-writer(void*)
-{
-	char buf[1024];
-	int n;
-
-	tsetname("cmdout");
-	for(;;){
-		semacquire(&outsem, 1);
-		for(;;){
-			lock(&lk);
-			for(n = 0; n < sizeof buf && outcnt > 0; n++){
-				buf[n] = out[outr];
-				outr = (outr + 1) % Nout;
-				outcnt--;
-			}
-			unlock(&lk);
-			if(n == 0)
-				break;
-			if(write(fd, buf, n) != n)
-				return;
-		}
+	while((s = Brdstr(&bin, '\n', 1)) != nil){
+		lock(&lk);
+		line = s;
+		unlock(&lk);
+		semacquire(&ran, 1);
+		free(s);
+		if(nout > 0)
+			write(fd, out, nout);
+		free(out);
+		out = nil;
+		nout = 0;
 	}
 }
 
@@ -121,15 +67,12 @@ post(char *srv, int end)
 	return f;	/* kept open: the file goes with the program */
 }
 
-/* post the console in /srv, once; its name, or nil */
+/* post the console in /srv; its name, or nil */
 char*
 p9cmdpost(void)
 {
 	int p[2];
 
-	if(posted)
-		return posted > 0 ? name : nil;
-	posted = -1;
 	if(pipe(p) < 0)
 		return nil;
 	strcpy(name, "/srv/ottd.cmd");
@@ -143,55 +86,54 @@ p9cmdpost(void)
 	}
 	close(p[1]);
 	fd = p[0];
-	if(p9proc(reader, nil) < 0 || p9proc(writer, nil) < 0)
-		return nil;	/* the file stays, and is removed at exit */
-	posted = 1;
+	Binit(&bin, fd, OREAD);
+	if(p9proc(cmdproc, nil) < 0)
+		return nil;
 	return name;
 }
 
-/* a line written to the console, with no newline: its length, or -1 if none waits */
-int
-p9cmdline(char *buf, int n)
+/* the line a client wrote, for the game to run; nil if none waits */
+char*
+p9cmdtake(void)
 {
-	int m;
-	char c;
+	char *s;
 
-	if(posted <= 0)
-		return -1;
 	lock(&lk);
-	if(incnt == 0){
-		unlock(&lk);
-		return -1;
-	}
-	m = 0;
-	for(;;){
-		c = in[inr];
-		inr = (inr + 1) % Nin;
-		incnt--;
-		if(c == '\n')
-			break;
-		if(m < n-1)
-			buf[m++] = c;
+	s = nil;
+	if(line != nil && !taken){
+		s = line;
+		taken = 1;
 	}
 	unlock(&lk);
-	buf[m] = 0;
-	return m;
+	return s;
 }
 
-/* the console's output, back to the clients; what does not fit is dropped */
+/* the game has run the line it took; what it printed goes back */
+void
+p9cmddone(void)
+{
+	lock(&lk);
+	if(!taken){
+		unlock(&lk);
+		return;
+	}
+	taken = 0;
+	line = nil;
+	unlock(&lk);
+	semrelease(&ran, 1);
+}
+
+/* the console's output: while a line runs, part of its answer */
 void
 p9cmdout(char *s, long n)
 {
-	long i;
+	char *p;
 
-	if(posted <= 0 || n <= 0)
-		return;
 	lock(&lk);
-	for(i = 0; i < n && outcnt < Nout; i++){
-		out[(outr + outcnt) % Nout] = s[i];
-		outcnt++;
+	if(taken && (p = realloc(out, nout+n)) != nil){
+		memmove(p+nout, s, n);
+		out = p;
+		nout += n;
 	}
 	unlock(&lk);
-	if(i > 0)
-		semrelease(&outsem, 1);
 }

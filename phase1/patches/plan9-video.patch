@@ -1,6 +1,6 @@
 --- src-ref/src/video/plan9_v.cpp	1970-01-01 00:00:00.000000000 +0000
-+++ src-p9/src/video/plan9_v.cpp	2026-11-30 21:13:27.005984927 +0000
-@@ -0,0 +1,472 @@
++++ src-p9/src/video/plan9_v.cpp	2026-12-01 00:38:57.354766998 +0000
+@@ -0,0 +1,473 @@
 +/*
 + * This file is part of OpenTTD.
 + * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
@@ -58,7 +58,8 @@
 +
 +	/* The console posted in /srv (phase0/plan9/cmd9f.c; cmd_none.c where there is none). */
 +	char *p9cmdpost(void);
-+	int p9cmdline(char *buf, int n);
++	char *p9cmdtake(void);
++	void p9cmddone(void);
 +	void p9cmdout(char *s, long n);
 +}
 +
@@ -267,7 +268,7 @@
 +	return std::nullopt;
 +}
 +
-+/** The console's lines go back to the clients of the console in /srv too. */
++/** While a line from the console in /srv runs, what the console prints is its answer. */
 +void VideoDriver_Plan9::ConsolePrint(const std::string &str)
 +{
 +	std::string line = str + "\n";
@@ -368,9 +369,9 @@
 +		HandleExitGameRequest();
 +	}
 +	/* A line written to the console in /srv: run here, where the game state is locked (the console is not thread-safe). */
-+	char line[1024];
-+	if (p9cmdline(line, sizeof(line)) >= 0) {
++	if (const char *line = p9cmdtake(); line != nullptr) {
 +		IConsoleCmdExec(StrMakeValid(std::string_view(line)));
++		p9cmddone();
 +		return true;
 +	}
 +	if (p9draw_event(&e) == 0) return false;
@@ -474,7 +475,7 @@
 +	return true;
 +}
 --- src-ref/src/video/plan9_v.h	1970-01-01 00:00:00.000000000 +0000
-+++ src-p9/src/video/plan9_v.h	2026-11-30 21:13:27.005878806 +0000
++++ src-p9/src/video/plan9_v.h	2026-12-01 00:38:57.336255150 +0000
 @@ -0,0 +1,55 @@
 +/*
 + * This file is part of OpenTTD.
@@ -532,7 +533,7 @@
 +
 +#endif /* VIDEO_PLAN9_H */
 --- src-ref/src/video/CMakeLists.txt	2026-11-30 16:42:21.081142780 +0000
-+++ src-p9/src/video/CMakeLists.txt	2026-11-30 21:13:18.924995333 +0000
++++ src-p9/src/video/CMakeLists.txt	2026-12-01 00:38:57.336332948 +0000
 @@ -32,6 +32,12 @@
          win32_v.h
          CONDITION WIN32
@@ -547,7 +548,7 @@
  
  add_files(
 --- src-ref/CMakeLists.txt	2026-11-30 16:42:20.920814931 +0000
-+++ src-p9/CMakeLists.txt	2026-11-30 21:13:18.925228790 +0000
++++ src-p9/CMakeLists.txt	2026-12-01 00:38:57.336466400 +0000
 @@ -182,7 +182,7 @@
  show_options()
  
