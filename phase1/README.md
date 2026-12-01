@@ -49,3 +49,11 @@ no __int128 in libc++ and fmt, no precompiled header), links them with what they
 scenarios give byte-identical saves with stock; 100000 ticks take 13 s (stock -O3: 4 s). `externals.txt` lists what
 the program needs from the C library and zlib/liblzma: the Plan 9 runtime's to-do list for Phase 2.
 The same IR compiled directly by clang (no cbe) is identical too, which is how the cbe bugs were isolated.
+
+Rebuilding (issue #40's lesson): ir.py compiles a unit again when its source is newer than its bitcode, and every
+unit when one of the program's headers is newer than it, as mk does the objects that depend on `$HFILES` (it does not
+know which units include which header). The headers are the ones OpenTTD's CMakeLists name with the sources
+(`add_files`): `hfiles.cmake`, given to CMake by build_p9.sh, writes those of `openttd_lib` to `build-p9/hfiles`. Of the files the patches change, now or in the last run
+(`work/src-p9.files`), prep.sh keeps a file's old time while its text is the same and gives a new one to any file
+whose text changed (one a dropped patch puts back to stock too), so a series applied again rebuilds
+nothing and a header edit rebuilds all units.

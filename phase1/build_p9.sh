@@ -52,6 +52,7 @@ cmake -S "$p9" -B "$b" -G Ninja -Wno-dev \
 	-DCMAKE_EXE_LINKER_FLAGS="-stdlib=libc++ $work/nothreads.o $work/draw_none.o $work/audio_none.o $work/plumb_none.o $work/cons_none.o" \
 	-DOPTION_DEDICATED=OFF \
 	-DOPTION_PLAN9=ON \
+	-DCMAKE_PROJECT_openttd_INCLUDE="$top/hfiles.cmake" \
 	-DPERSONAL_DIR=lib/openttd \
 	-DGLOBAL_DIR=/sys/lib/openttd \
 	-DCMAKE_DISABLE_FIND_PACKAGE_Freetype=OFF \
