@@ -114,7 +114,7 @@ p9cmdpost(void)
 	Binit(&bin, cmdfd, OREAD);
 	if(p9proc(cmdproc, nil) < 0)
 		return nil;
-	return name;
+	return cmdname;
 }
 
 /* the line a client wrote, for the game to run; nil if none waits */
