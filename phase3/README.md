@@ -76,10 +76,12 @@ an existing name. As hjfs and gefs post theirs, one end of a pipe is posted (`..
 with ORCLOSE and its descriptor kept, so the kernel removes the file however the program ends; the name is
 `/srv/ottd.cmd`, or `/srv/ottd.$user.$pid.cmd` when that is taken. `[cmd]` reads the other end a line at a time
 and hands each line to the game (`p9cmdtake`), which runs it in its own thread and says when it has
-(`p9cmddone`); what the console printed in between is the answer, which `[cmd]` writes back. While a line is
-with the game `[cmd]` reads no further: the pipe holds the rest, and the game never waits for a client. The
+(`p9cmddone`). While a line is with the game `[cmd]` reads no further: the pipe holds the rest. Everything the
+console prints, answers and the game's own messages alike, goes to `p9cmdout`, a 16 KB buffer that `[cmdout]`
+writes down the pipe; with nobody reading, the pipe and then the buffer fill and the rest is dropped, so the
+game never waits for a client. The
 dedicated server takes the line as cin's next (`cons9f.c`, which now gives cin a line at a time so that `select`
-stays true; the line has run when the loop asks again), and its standard output is the answer (`libc_p9.c`);
+stays true; the line has run when the loop asks again), and its standard output is its console (`libc_p9.c`);
 with the console posted, the end of standard input is not the end, so a background server with `</dev/null`
 still listens. The GUI game runs the line in the video driver's `PollEvent`, where the game state is locked,
 and its console output reaches `p9cmdout` through `VideoDriver::ConsolePrint` (`plan9-console.patch`). goken, plan9port and the native builds have `cons_none.c`.
