@@ -6,8 +6,8 @@
 #	../phase1/work/freetype; 9front builds in a copy, freetype9f), then work/tu
 #	with mk SYS=9legacy
 #	(objects in work/tu/obj.9legacy), then openttd -h and the gate's
-#	scenarios (world, regression) for $ticks ticks (default 100), their
-#	saves in ../phase5/work/out (run9legacy.sh compares them).  Output: what each step says.
+#	scenarios (world, regression) for $ticks ticks (default 100000, as
+#	the reference's), their saves in ../phase5/work/out (run9legacy.sh compares them).  Output: what each step says.
 rfork en
 r=/n/ottd
 tu=$r/phase2/work/tu
@@ -15,7 +15,7 @@ o=$tu/obj.9legacy
 out=$r/phase5/work/out
 data=$r/phase1/work
 if(~ $#ticks 0)
-	ticks=100
+	ticks=100000
 mkdir -p $out
 date
 
