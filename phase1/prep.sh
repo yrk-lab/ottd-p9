@@ -21,7 +21,7 @@ patches()
 # the files the patches change, as their +++ lines name them
 patched()
 {
-	for p in $(patches); do
+	patches | while read -r p; do
 		sed -n 's,^+++ src-p9/\([^[:space:]]*\).*,\1,p' "$top/patches/$p"
 	done | sort -u
 }
@@ -45,16 +45,14 @@ if [ -d "$p9" ]; then
 fi
 
 cp -a "$ref" "$p9"
-n=0
-for p in $(patches); do
+patches | while read -r p; do
 	patch -s -d "$p9" -p1 <"$top/patches/$p" || fatal "patch $p failed"
-	n=$((n+1))
 done
 
 patched >"$list.new"
 if [ -d "$old" ]; then
 	touch "$list"
-	for f in $(sort -u "$list.new" "$list"); do
+	sort -u "$list.new" "$list" | while read -r f; do
 		if [ -e "$p9/$f" ]; then
 			retime "$f"
 		fi
@@ -62,4 +60,4 @@ if [ -d "$old" ]; then
 	rm -rf "$old"
 fi
 mv "$list.new" "$list"
-echo "$p9: $n patches"
+echo "$p9: $(patches | wc -l) patches"
