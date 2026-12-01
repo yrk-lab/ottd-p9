@@ -23,10 +23,19 @@ if [ -f "$top/patches/series" ]; then
 		n=$((n+1))
 	done <"$top/patches/series"
 fi
-# a file as it was keeps its old time, a changed one is new: only a
-# change makes the builds redo anything
+# the files the patches change, as the patches name them; kept in
+# $p9.files, so that the next run knows those of this series too
+patched=$({ grep -v '^#' "$top/patches/series" 2>/dev/null || true; } | while read -r p; do
+	if [ -n "$p" ]; then
+		sed -n 's,^+++ src-p9/\([^[:space:]]*\).*,\1,p' "$top/patches/$p"
+	fi
+done | sort -u)
+# of those, now or before: a file as it was keeps its old time, a
+# changed one (one a dropped patch put back to stock too) is new, so
+# that only a change makes the builds redo anything
 if [ -d "$old" ]; then
-	(cd "$p9" && find . -type f) | while read -r f; do
+	{ echo "$patched"; cat "$p9.files" 2>/dev/null || true; } | sort -u | while read -r f; do
+		[ -n "$f" ] && [ -e "$p9/$f" ] || continue
 		if cmp -s "$p9/$f" "$old/$f"; then
 			touch -r "$old/$f" "$p9/$f"
 		elif [ -e "$old/$f" ]; then
@@ -35,4 +44,5 @@ if [ -d "$old" ]; then
 	done
 	rm -rf "$old"
 fi
+echo "$patched" >"$p9.files"
 echo "$p9: $n patches"
