@@ -85,6 +85,9 @@ CFile	*c_stdin = &cin;
 CFile	*c_stdout = &cout;
 CFile	*c_stderr = &cerr;
 
+/* a copy of what stdout writes, where the console is posted too (cons9f.c); nil: none */
+void	(*c_stdoutcopy)(char*, long);
+
 static int
 cflush(CFile *f)
 {
@@ -94,6 +97,8 @@ cflush(CFile *f)
 		return 0;
 	n = f->n;
 	f->n = 0;
+	if(f == &cout && c_stdoutcopy != nil)
+		c_stdoutcopy((char*)f->buf, n);
 	if(write(f->fd, f->buf, n) != n){
 		f->err = 1;
 		return -1;

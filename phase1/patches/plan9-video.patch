@@ -1,6 +1,6 @@
 --- src-ref/src/video/plan9_v.cpp	1970-01-01 00:00:00.000000000 +0000
-+++ src-p9/src/video/plan9_v.cpp	2026-11-30 18:39:50.538167642 +0000
-@@ -0,0 +1,447 @@
++++ src-p9/src/video/plan9_v.cpp	2026-12-01 00:41:21.546381230 +0000
+@@ -0,0 +1,473 @@
 +/*
 + * This file is part of OpenTTD.
 + * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
@@ -29,6 +29,9 @@
 +#include "../core/math_func.hpp"
 +#include "../framerate_type.h"
 +#include "../window_func.h"
++#include "../console_func.h"
++#include "../string_func.h"
++#include "../debug.h"
 +#include "plan9_v.h"
 +
 +#include <csignal>
@@ -52,6 +55,12 @@
 +	void p9draw_flush(void);
 +	int p9draw_event(P9Event *e);
 +	void p9draw_warp(int x, int y);
++
++	/* The console posted in /srv (phase0/plan9/cons9f.c; cons_none.c where there is none). */
++	char *p9cmdpost(void);
++	char *p9cmdtake(void);
++	void p9cmddone(void);
++	void p9cmdout(char *s, long n);
 +}
 +
 +enum {
@@ -252,7 +261,18 @@
 +	/* The game loop in a thread of its own (ottd:game), as SDL's: painting does not hold it back (fast forward). */
 +	this->is_game_threaded = !GetDriverParamBool(param, "no_threads") && !GetDriverParamBool(param, "no_thread");
 +	std::signal(SIGINT, P9Interrupt);
++
++	/* The console in /srv: `echo save x >>/srv/ottd.cmd`, or `con -C /srv/ottd.cmd` from another window. */
++	const char *cmd = p9cmdpost();
++	if (cmd != nullptr) Debug(driver, 1, "plan9: console in {}", cmd);
 +	return std::nullopt;
++}
++
++/** While a line from the console in /srv runs, what the console prints is its answer. */
++void VideoDriver_Plan9::ConsolePrint(const std::string &str)
++{
++	std::string line = str + "\n";
++	p9cmdout(line.data(), static_cast<long>(line.size()));
 +}
 +
 +void VideoDriver_Plan9::Stop()
@@ -347,6 +367,12 @@
 +	if (_p9_interrupted) {
 +		_p9_interrupted = 0;
 +		HandleExitGameRequest();
++	}
++	/* A line written to the console in /srv: run here, where the game state is locked (the console is not thread-safe). */
++	if (const char *line = p9cmdtake(); line != nullptr) {
++		IConsoleCmdExec(StrMakeValid(std::string_view(line)));
++		p9cmddone();
++		return true;
 +	}
 +	if (p9draw_event(&e) == 0) return false;
 +
@@ -449,8 +475,8 @@
 +	return true;
 +}
 --- src-ref/src/video/plan9_v.h	1970-01-01 00:00:00.000000000 +0000
-+++ src-p9/src/video/plan9_v.h	2026-11-30 18:39:50.538334310 +0000
-@@ -0,0 +1,53 @@
++++ src-p9/src/video/plan9_v.h	2026-12-01 00:38:57.336255150 +0000
+@@ -0,0 +1,55 @@
 +/*
 + * This file is part of OpenTTD.
 + * OpenTTD is free software; you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, version 2.
@@ -484,6 +510,8 @@
 +
 +	bool ClaimMousePointer() override;
 +
++	void ConsolePrint(const std::string &str) override;
++
 +	std::string_view GetName() const override { return "plan9"; }
 +
 +protected:
@@ -504,8 +532,8 @@
 +};
 +
 +#endif /* VIDEO_PLAN9_H */
---- src-ref/src/video/CMakeLists.txt	2026-11-30 16:45:44.932855135 +0000
-+++ src-p9/src/video/CMakeLists.txt	2026-11-30 16:45:45.069863976 +0000
+--- src-ref/src/video/CMakeLists.txt	2026-11-30 16:42:21.081142780 +0000
++++ src-p9/src/video/CMakeLists.txt	2026-12-01 00:38:57.336332948 +0000
 @@ -32,6 +32,12 @@
          win32_v.h
          CONDITION WIN32
@@ -519,8 +547,8 @@
  endif()
  
  add_files(
---- src-ref/CMakeLists.txt	2026-11-30 16:45:44.623537588 +0000
-+++ src-p9/CMakeLists.txt	2026-11-30 16:45:45.069957894 +0000
+--- src-ref/CMakeLists.txt	2026-11-30 16:42:20.920814931 +0000
++++ src-p9/CMakeLists.txt	2026-12-01 00:38:57.336466400 +0000
 @@ -182,7 +182,7 @@
  show_options()
  

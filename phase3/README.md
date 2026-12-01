@@ -69,6 +69,21 @@ filled from it. Console commands typed in the server's window, or piped in (`{ec
 6.openttd -D`), run as on Unix. Checked on 9front: two `save` commands and `quit` through a pipe, the saves made
 and nothing left behind.
 
+The game's console is also posted in `/srv` (issue #26), as file servers post their command files (cwfs's
+`/srv/cwfs.cmd`): `echo save x >>/srv/ottd.cmd` runs a command, and `con -C /srv/ottd.cmd` in another rio window
+gives a session with rio's editing, snarf and scrollback. Use `>>`: rc's `>` creates, and /srv refuses to create
+an existing name. As hjfs and gefs post theirs, one end of a pipe is posted (`../phase0/plan9/cons9f.c`, with the stdin console), created
+with ORCLOSE and its descriptor kept, so the kernel removes the file however the program ends; the name is
+`/srv/ottd.cmd`, or `/srv/ottd.$user.$pid.cmd` when that is taken. `[cmd]` reads the other end a line at a time
+and hands each line to the game (`p9cmdtake`), which runs it in its own thread and says when it has
+(`p9cmddone`); what the console printed in between is the answer, which `[cmd]` writes back. While a line is
+with the game `[cmd]` reads no further: the pipe holds the rest, and the game never waits for a client. The
+dedicated server takes the line as cin's next (`cons9f.c`, which now gives cin a line at a time so that `select`
+stays true; the line has run when the loop asks again), and its standard output is the answer (`libc_p9.c`);
+with the console posted, the end of standard input is not the end, so a background server with `</dev/null`
+still listens. The GUI game runs the line in the video driver's `PollEvent`, where the game state is locked,
+and its console output reaches `p9cmdout` through `VideoDriver::ConsolePrint` (`plan9-console.patch`). goken, plan9port and the native builds have `cons_none.c`.
+
 Esc, for example, is rune 0x1B,
 `WKC_ESC`: in the game it cancels the tool in hand (the main toolbar's "reset_object_to_place" hotkey), in a query
 or a text box it cancels, and it closes the load/save dialog and the high scores; it does not close other windows

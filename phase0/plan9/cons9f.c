@@ -1,15 +1,12 @@
 /*
- * The dedicated server's console on 9front: OpenTTD polls standard
- * input with select and then reads a line through std::cin.  A read
- * of fd 0 would block the game, and Plan 9 cannot ask whether one
- * would: as for the sockets, a helper process (thread9f.c's p9proc,
- * ended with the program) reads it into a ring in shared memory, from
- * the first time select is asked about it on.  Then select's answer
- * is the ring's (stdinready, net_p9.c), and stdin's buffer is filled
- * from the ring (c_stdinread, libc_p9.c's cgetc), not from fd 0.
+ * The game's console: standard input (the dedicated server's, read
+ * ahead by [cons] so select can answer), and /srv/ottd.cmd, as hjfs
+ * posts its own: [cmd] hands the game a line at a time and writes
+ * back what the console printed while it ran.
  */
 #include <u.h>
 #include <libc.h>
+#include <bio.h>
 
 enum
 {
@@ -19,12 +16,137 @@ enum
 int	p9proc(void (*)(void*), void*);	/* thread9f.c */
 void	tsetname(char*);
 extern long	(*c_stdinread)(void*, long);	/* libc_p9.c */
+extern void	(*c_stdoutcopy)(char*, long);
+
+/* the console in /srv */
+
+static int	cmdfd = -1;	/* the game's end */
+static Biobuf	bin;
+static char	cmdname[64];
+
+static Lock	cmdlk;
+static char	*line;		/* read, not yet taken by the game */
+static int	taken;		/* the game is running it */
+static long	ran;		/* semaphore: it has run */
+static char	*out;		/* its answer */
+static long	nout;
+
+static void
+cmdproc(void*)
+{
+	char *s;
+
+	tsetname("cmd");
+	while((s = Brdstr(&bin, '\n', 1)) != nil){
+		lock(&cmdlk);
+		line = s;
+		unlock(&cmdlk);
+		semacquire(&ran, 1);
+		free(s);
+		if(nout > 0)
+			write(cmdfd, out, nout);
+		free(out);
+		out = nil;
+		nout = 0;
+	}
+}
+
+static int
+post(char *srv, int end)
+{
+	int f;
+
+	f = create(srv, OWRITE|OEXCL|ORCLOSE|OCEXEC, 0600);
+	if(f < 0)
+		return -1;
+	if(fprint(f, "%d", end) < 0){
+		close(f);
+		return -1;
+	}
+	return f;	/* kept open: the file goes with the program */
+}
+
+/* post the console in /srv; its name, or nil */
+char*
+p9cmdpost(void)
+{
+	int p[2];
+
+	if(pipe(p) < 0)
+		return nil;
+	strcpy(cmdname, "/srv/ottd.cmd");
+	if(post(cmdname, p[1]) < 0){
+		snprint(cmdname, sizeof cmdname, "/srv/ottd.%s.%d.cmd", getuser(), getpid());
+		if(post(cmdname, p[1]) < 0){
+			close(p[0]);
+			close(p[1]);
+			return nil;
+		}
+	}
+	close(p[1]);
+	cmdfd = p[0];
+	Binit(&bin, cmdfd, OREAD);
+	if(p9proc(cmdproc, nil) < 0)
+		return nil;
+	return cmdname;
+}
+
+/* the line a client wrote, for the game to run; nil if none waits */
+char*
+p9cmdtake(void)
+{
+	char *s;
+
+	lock(&cmdlk);
+	s = nil;
+	if(line != nil && !taken){
+		s = line;
+		taken = 1;
+	}
+	unlock(&cmdlk);
+	return s;
+}
+
+/* the game has run the line it took; what it printed goes back */
+void
+p9cmddone(void)
+{
+	lock(&cmdlk);
+	if(!taken){
+		unlock(&cmdlk);
+		return;
+	}
+	taken = 0;
+	line = nil;
+	unlock(&cmdlk);
+	semrelease(&ran, 1);
+}
+
+/* the console's output: while a line runs, part of its answer */
+void
+p9cmdout(char *s, long n)
+{
+	char *p;
+
+	lock(&cmdlk);
+	if(taken && (p = realloc(out, nout+n)) != nil){
+		memmove(p+nout, s, n);
+		out = p;
+		nout += n;
+	}
+	unlock(&cmdlk);
+}
+
+/* standard input */
 
 static Lock	lk;
 static uchar	ring[Nring];
 static int	r, cnt;
 static int	eof;
 static int	started;
+static char	*cmd;		/* the console's name in /srv, or nil */
+static char	*srvline;	/* its line, taken for cin */
+static int	srvgiven;	/* in cin: it runs before the next ask */
 
 static void
 reader(void*)
@@ -50,12 +172,14 @@ reader(void*)
 				sleep(10);	/* full: the game takes it a line a tick */
 		}
 	}
+	if(cmd != nil)
+		return;		/* the console in /srv goes on */
 	lock(&lk);
 	eof = 1;
 	unlock(&lk);
 }
 
-/* like read(0, ...): what the ring has, waiting for some; 0 at the end */
+/* like read(0, ...), a line at a time: the console's line, else the ring's; 0 at the end */
 static long
 ringread(void *a, long n)
 {
@@ -63,6 +187,12 @@ ringread(void *a, long n)
 	long m;
 
 	p = a;
+	if(srvline != nil){
+		m = snprint(a, n, "%s\n", srvline);
+		srvline = nil;
+		srvgiven = 1;
+		return m;
+	}
 	for(;;){
 		lock(&lk);
 		if(cnt > 0 || eof)
@@ -70,10 +200,12 @@ ringread(void *a, long n)
 		unlock(&lk);
 		sleep(10);
 	}
-	for(m = 0; m < n && cnt > 0; m++){
+	for(m = 0; m < n && cnt > 0; ){
 		p[m] = ring[r];
 		r = (r + 1) % Nring;
 		cnt--;
+		if(p[m++] == '\n')
+			break;
 	}
 	unlock(&lk);
 	return m;
@@ -87,12 +219,25 @@ stdinready(void)
 
 	if(!started){
 		started = 1;
+		cmd = p9cmdpost();
+		if(cmd != nil){
+			fprint(2, "console in %s\n", cmd);
+			c_stdoutcopy = p9cmdout;
+		}
 		c_stdinread = ringread;
 		if(p9proc(reader, nil) < 0){
 			c_stdinread = nil;
 			return 0;
 		}
 	}
+	if(srvgiven){
+		srvgiven = 0;
+		p9cmddone();
+	}
+	if(srvline == nil)
+		srvline = p9cmdtake();
+	if(srvline != nil)
+		return 1;
 	lock(&lk);
 	y = cnt > 0 || eof;
 	unlock(&lk);
