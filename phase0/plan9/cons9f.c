@@ -1,8 +1,9 @@
 /*
  * The game's console: standard input (the dedicated server's, read
  * ahead by [cons] so select can answer), and /srv/ottd.cmd, as hjfs
- * posts its own: [cmd] hands the game a line at a time and writes
- * back what the console printed while it ran.
+ * posts its own: [cmd] hands the game a line at a time, and [cmdout]
+ * writes what the console prints back down the pipe (what does not fit
+ * while nobody reads is dropped: the game never waits).
  */
 #include <u.h>
 #include <libc.h>
@@ -11,6 +12,7 @@
 enum
 {
 	Nring	= 8192,
+	Nout	= 16*1024,
 };
 
 int	p9proc(void (*)(void*), void*);	/* thread9f.c */
@@ -28,8 +30,9 @@ static Lock	cmdlk;
 static char	*line;		/* read, not yet taken by the game */
 static int	taken;		/* the game is running it */
 static long	ran;		/* semaphore: it has run */
-static char	*out;		/* its answer */
-static long	nout;
+static char	out[Nout];	/* the console's output, not yet written */
+static int	nout;
+static long	outsem;		/* semaphore: output waits */
 
 static void
 cmdproc(void*)
@@ -43,11 +46,25 @@ cmdproc(void*)
 		unlock(&cmdlk);
 		semacquire(&ran, 1);
 		free(s);
-		if(nout > 0)
-			write(cmdfd, out, nout);
-		free(out);
-		out = nil;
+	}
+}
+
+static void
+outproc(void*)
+{
+	static char buf[Nout];
+	int n;
+
+	tsetname("cmdout");
+	for(;;){
+		semacquire(&outsem, 1);
+		lock(&cmdlk);
+		n = nout;
+		memmove(buf, out, n);
 		nout = 0;
+		unlock(&cmdlk);
+		if(n > 0 && write(cmdfd, buf, n) != n)
+			return;
 	}
 }
 
@@ -86,7 +103,7 @@ p9cmdpost(void)
 	close(p[1]);
 	cmdfd = p[0];
 	Binit(&bin, cmdfd, OREAD);
-	if(p9proc(cmdproc, nil) < 0)
+	if(p9proc(cmdproc, nil) < 0 || p9proc(outproc, nil) < 0)
 		return nil;
 	return cmdname;
 }
@@ -107,7 +124,7 @@ p9cmdtake(void)
 	return s;
 }
 
-/* the game has run the line it took; what it printed goes back */
+/* the game has run the line it took */
 void
 p9cmddone(void)
 {
@@ -122,16 +139,15 @@ p9cmddone(void)
 	semrelease(&ran, 1);
 }
 
-/* the console's output: while a line runs, part of its answer */
+/* the console's output, back to the clients */
 void
 p9cmdout(char *s, long n)
 {
-	char *p;
-
 	lock(&cmdlk);
-	if(taken && (p = realloc(out, nout+n)) != nil){
-		memmove(p+nout, s, n);
-		out = p;
+	if(cmdfd >= 0 && n <= Nout - nout){
+		memmove(out+nout, s, n);
+		if(nout == 0)
+			semrelease(&outsem, 1);
 		nout += n;
 	}
 	unlock(&cmdlk);

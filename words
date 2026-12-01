@@ -636,8 +636,8 @@ Next steps now (replace section 10's first two items):
 - FREE SPACE (#38, 2026-11-30): Load Game "Unable to read drive" = fios_gui when FiosGetDiskFreeSpace (unix.cpp statvfs, HAS_STATVFS via __GLIBC__) is nullopt; os_p9.c statvfs was ENOSYS. User: no patch, return a number. Now fixed values as Emscripten FS.statfs (4096 x 1M blocks, 512K free = 2 GiB), dirstat checks the path. Struct = glibc x86-64 statvfs (112 bytes, checked against gcc).
 - CONSOLE IN /SRV (#26, 2026-11-30): cons9f.c (beside #22 stdin) posts one end of a pipe as /srv/ottd.cmd (taken -> ottd.$user.$pid.cmd;
   create OEXCL|ORCLOSE|OCEXEC, fd kept: kernel removes it), as hjfs/gefs do. [cmd] Brdstr's a line, hands it over
-  (p9cmdtake), waits on a semaphore for p9cmddone, writes back what the console printed meanwhile (p9cmdout, only
-  while a line runs: answers, as gefs). The pipe is the queue: no rings. Dedicated: cons9f.c stdinready posts it,
+  (p9cmdtake), waits on a semaphore for p9cmddone; the pipe queues the rest. Output: everything the console prints
+  (owner, 2026-12-01: not only answers, as first merged) -> p9cmdout's 16K buffer -> [cmdout] writes it; full -> dropped. Dedicated: cons9f.c stdinready posts it,
   takes the line as cin's next (ringread gives cin one line at a time, so select stays true), done at the next
   stdinready; stdin EOF ignored once posted; stdout -> p9cmdout (libc_p9 cflush c_stdoutcopy). GUI: plan9_v.cpp
   Start posts, PollEvent (game state locked) takes/runs/done; output via new VideoDriver::ConsolePrint
