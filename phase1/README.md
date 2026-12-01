@@ -51,7 +51,8 @@ the program needs from the C library and zlib/liblzma: the Plan 9 runtime's to-d
 The same IR compiled directly by clang (no cbe) is identical too, which is how the cbe bugs were isolated.
 
 Rebuilding (issue #40's lesson): ir.py compiles a unit again when its source is newer than its bitcode, and every
-unit when a header of the source tree is newer than it, as mk does the objects that depend on `$HFILES` (it does not
-know which units include which header). prep.sh keeps a file's old time while its text is the same and gives a new
+unit when one of the program's headers is newer than it, as mk does the objects that depend on `$HFILES` (it does not
+know which units include which header). The headers are the ones OpenTTD's CMakeLists name with the sources
+(`add_files`): `hfiles.cmake`, given to CMake by build_p9.sh, writes those of `openttd_lib` to `build-p9/hfiles`. prep.sh keeps a file's old time while its text is the same and gives a new
 one to any file whose text changed (one a dropped patch puts back to stock too), so a series applied again rebuilds
 nothing and a header edit rebuilds all units.
