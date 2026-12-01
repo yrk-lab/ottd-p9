@@ -81,7 +81,6 @@ cp "$ref/README.md" "$d/README.md"
 
 # the mkfile, and README.Plan9 with what it was made from
 cp "$here/srcbundle.mkfile" "$d/mkfile"
-cp "$here/srcbundle.build" "$d/build"
 clangv=$(clang-17 --version | sed 1q)
 llvm=$repo/phase0/work/llvm-src
 llvmv=$(git -C "$llvm" describe --tags 2>/dev/null || git -C "$llvm" rev-parse --short=12 HEAD 2>/dev/null || echo unknown)
