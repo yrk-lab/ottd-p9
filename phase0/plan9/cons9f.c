@@ -145,8 +145,8 @@ static int	r, cnt;
 static int	eof;
 static int	started;
 static char	*cmd;		/* the console's name in /srv, or nil */
-static char	*cmdline;	/* its line, taken for cin */
-static int	cmdgiven;	/* in cin: it runs before the next ask */
+static char	*srvline;	/* its line, taken for cin */
+static int	srvgiven;	/* in cin: it runs before the next ask */
 
 static void
 reader(void*)
@@ -187,10 +187,10 @@ ringread(void *a, long n)
 	long m;
 
 	p = a;
-	if(cmdline != nil){
-		m = snprint(a, n, "%s\n", cmdline);
-		cmdline = nil;
-		cmdgiven = 1;
+	if(srvline != nil){
+		m = snprint(a, n, "%s\n", srvline);
+		srvline = nil;
+		srvgiven = 1;
 		return m;
 	}
 	for(;;){
@@ -230,13 +230,13 @@ stdinready(void)
 			return 0;
 		}
 	}
-	if(cmdgiven){
-		cmdgiven = 0;
+	if(srvgiven){
+		srvgiven = 0;
 		p9cmddone();
 	}
-	if(cmdline == nil)
-		cmdline = p9cmdtake();
-	if(cmdline != nil)
+	if(srvline == nil)
+		srvline = p9cmdtake();
+	if(srvline != nil)
 		return 1;
 	lock(&lk);
 	y = cnt > 0 || eof;
