@@ -2,47 +2,64 @@
 # prep
 #	Make src-p9: a fresh copy of src-ref with the patches listed in
 #	patches/series applied in order.  Any edits in src-p9 are lost;
-#	save them first with mkpatch.sh.  A file whose text is as it was
-#	keeps its old time, so that the builds (ninja, ir.py) redo only
-#	what a change touches.
+#	save them first with mkpatch.sh.
+#	Of the files the patches change, now or in the last run (the list
+#	is kept in src-p9.files), one whose text is as it was keeps its old
+#	time and one whose text changed (one a dropped patch put back to
+#	stock too) is new, so that the builds (ninja, ir.py) redo only what
+#	a change touches.
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 
+# the patches of patches/series, in order
+patches()
+{
+	[ -f "$top/patches/series" ] || return 0
+	grep -v -e '^#' -e '^$' "$top/patches/series" || true
+}
+
+# the files the patches change, as their +++ lines name them
+patched()
+{
+	for p in $(patches); do
+		sed -n 's,^+++ src-p9/\([^[:space:]]*\).*,\1,p' "$top/patches/$p"
+	done | sort -u
+}
+
+# a file's time: the old tree's if its text is the same, now if it changed
+retime()
+{
+	if cmp -s "$p9/$1" "$old/$1"; then
+		touch -r "$old/$1" "$p9/$1"
+	elif [ -e "$old/$1" ]; then
+		touch "$p9/$1"
+	fi
+}
+
 [ -d "$ref" ] || fatal "no $ref: run setup.sh"
 old=$p9.old
+list=$p9.files
 rm -rf "$old"
-[ -d "$p9" ] && mv "$p9" "$old"
+if [ -d "$p9" ]; then
+	mv "$p9" "$old"
+fi
+
 cp -a "$ref" "$p9"
 n=0
-if [ -f "$top/patches/series" ]; then
-	while read -r p; do
-		case $p in
-		''|'#'*)	continue ;;
-		esac
-		patch -s -d "$p9" -p1 <"$top/patches/$p" || fatal "patch $p failed"
-		n=$((n+1))
-	done <"$top/patches/series"
-fi
-# the files the patches change, as the patches name them; kept in
-# $p9.files, so that the next run knows those of this series too
-patched=$({ grep -v '^#' "$top/patches/series" 2>/dev/null || true; } | while read -r p; do
-	if [ -n "$p" ]; then
-		sed -n 's,^+++ src-p9/\([^[:space:]]*\).*,\1,p' "$top/patches/$p"
-	fi
-done | sort -u)
-# of those, now or before: a file as it was keeps its old time, a
-# changed one (one a dropped patch put back to stock too) is new, so
-# that only a change makes the builds redo anything
+for p in $(patches); do
+	patch -s -d "$p9" -p1 <"$top/patches/$p" || fatal "patch $p failed"
+	n=$((n+1))
+done
+
+patched >"$list.new"
 if [ -d "$old" ]; then
-	{ echo "$patched"; cat "$p9.files" 2>/dev/null || true; } | sort -u | while read -r f; do
-		[ -n "$f" ] && [ -e "$p9/$f" ] || continue
-		if cmp -s "$p9/$f" "$old/$f"; then
-			touch -r "$old/$f" "$p9/$f"
-		elif [ -e "$old/$f" ]; then
-			touch "$p9/$f"
+	touch "$list"
+	for f in $(sort -u "$list.new" "$list"); do
+		if [ -e "$p9/$f" ]; then
+			retime "$f"
 		fi
 	done
 	rm -rf "$old"
 fi
-echo "$patched" >"$p9.files"
+mv "$list.new" "$list"
 echo "$p9: $n patches"
