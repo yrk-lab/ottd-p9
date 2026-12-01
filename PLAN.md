@@ -2,6 +2,8 @@
 
 **Goal:** run OpenTTD on Plan 9 (9front amd64), with upstream updates adopted by re-running a pipeline, not by hand-porting.
 
+How to build, rebuild, test and bundle it by hand: `BUILDING.md`.
+
 ## Findings that shape the plan
 - OpenTTD requires C++20 (since 14.0). cfront (~C++ 2.x/3.0: no full templates, no STL, no lambdas) cannot be extended to that: dead end.
 - No maintained modern C++-to-C source translator exists; C++-to-Go for a code base this size and style is not realistic.
