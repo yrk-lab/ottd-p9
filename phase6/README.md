@@ -17,10 +17,9 @@ nothing from the host.
 - `freetype/`: FreeType's source (2.15.0), with its own Plan 9 mkfile.
 - The data, as the binary bundle's; `doc/`: the licences, OpenTTD's and its third-party code's, and those of what
   was translated with it (libc++, libc++abi, zlib, liblzma) or is linked (FreeType).
-- `mkfile` (`srcbundle.mkfile`) and `build` (`srcbundle.build`, rc): `mk` builds FreeType, then the game (`tu`, with the system's configuration: 9front
-  where libc.h has atomic(2), else 9legacy), and leaves `6.openttd` next to the data; each stage's commands go to
-  its log (`freetype.log`, `tu.log`), shown only if it fails, and the configurations leave out 6c's `-w` (the
-  generated C has many warnings): `mk` prints four lines.  `mk install` as the binary bundle's (BIN as usual).
+- `mkfile` (`srcbundle.mkfile`): `mk` builds FreeType, then the game (`tu`, with the system's configuration: 9front
+  where libc.h has atomic(2), else 9legacy), and leaves `6.openttd` next to the data; the configurations leave out
+  6c's `-w` (the generated C has many warnings).  `mk install` as the binary bundle's (BIN as usual).
 - `README.Plan9` (`srcbundle.README`): that the C is generated, by an automated pipeline, not written by hand, and
   how, step by step; which files are generated (don't edit: translate again) and which are hand-written (the
   runtime); the provenance, filled in by srcbundle.sh: this repository's commit, OpenTTD's version and hash,

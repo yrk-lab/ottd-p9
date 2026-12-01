@@ -18,9 +18,11 @@ DATA=lang ai game media bin baseset
 
 all:V:	6.openttd
 
-# the build is rc's (build): each stage's commands in its own log
 6.openttd:V:
-	rc build $SYS
+	@{cd freetype && mk}
+	mkdir -p tu/obj.$SYS
+	@{cd tu && mk 'SYS='$SYS}
+	cp tu/obj.$SYS/6.openttd 6.openttd
 
 install:V:	6.openttd
 	lib=/sys/lib/openttd
@@ -43,4 +45,4 @@ uninstall:V:
 
 clean:V:
 	@{cd freetype && mk nuke}
-	rm -rf tu/obj.* 6.openttd freetype.log tu.log
+	rm -rf tu/obj.* 6.openttd
