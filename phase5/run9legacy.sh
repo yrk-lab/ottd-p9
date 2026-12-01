@@ -8,8 +8,8 @@
 #	and this repository a second virtio9p device (#9/1), mounted on
 #	/n/ottd by the tree's termrc.local, which then runs $script (rc,
 #	a path in the repository; default: say what the system is; with
-#	$ticks, default 100) and reboots, which ends QEMU; saves the script
-#	leaves in work/out (build.rc: the gate's) are compared with the
+#	$ticks, default 100000, as the reference saves) and reboots,
+#	which ends QEMU; saves the script leaves in work/out (build.rc: the gate's) are compared with the
 #	reference build's.  Its output is work/out.txt; the
 #	console's, work/console.log.
 set -euo pipefail
@@ -36,7 +36,7 @@ ip/ipconfig >[2]/dev/null
 ip/ipconfig loopback /dev/null 127.1
 # a shell for ../phase2/vmsh (host port 17019), as run9front.sh's
 aux/listen1 -t 'tcp!*!17019' /bin/rc &
-ticks=${ticks:-100} gui=${gui:-0} guiaudio=${guiaudio:-0} guirio=${guirio:-0} guifocus=(${guifocus:-}) guitime=${guitime:-60} guishots=(${guishots:-30}) rc /n/ottd/$script >/n/ottd/phase5/work/out.txt >[2=1]
+ticks=${ticks:-100000} gui=${gui:-0} guiaudio=${guiaudio:-0} guirio=${guirio:-0} guifocus=(${guifocus:-}) guitime=${guitime:-60} guishots=(${guishots:-30}) rc /n/ottd/$script >/n/ottd/phase5/work/out.txt >[2=1]
 if(! ~ ${keep:-0} 1)
 	echo reboot >'#c/reboot'
 EOF

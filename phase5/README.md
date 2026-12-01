@@ -13,7 +13,7 @@ matches only the virtio 1.0 id. termrc.local, written by run9legacy.sh, brings t
 after it), starts vmsh's listener, runs `$script` and reboots, which ends QEMU; with `keep=1` the VM stays, and
 `../phase2/vmsh` is a shell in it.
 
-	script=phase5/build.rc ticks=100000 ./run9legacy.sh
+	script=phase5/build.rc ./run9legacy.sh
 	script=phase5/build.rc gui=1 guishots="30 50" ./run9legacy.sh
 	script=phase5/build.rc gui=1 guitime=70 guishots="20 30 45 58 64" guiinput=../phase3/newgame9f.input ./run9legacy.sh
 	script=phase5/build.rc gui=1 guirio=1 guifocus="40 60" guitime=85 guishots="35 52 58 70 78" guiinput=focus-rio.input ./run9legacy.sh
