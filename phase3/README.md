@@ -72,7 +72,7 @@ and nothing left behind.
 The game's console is also posted in `/srv` (issue #26), as file servers post their command files (cwfs's
 `/srv/cwfs.cmd`): `echo save x >>/srv/ottd.cmd` runs a command, and `con -C /srv/ottd.cmd` in another rio window
 gives a session with rio's editing, snarf and scrollback. Use `>>`: rc's `>` creates, and /srv refuses to create
-an existing name. As hjfs and gefs post theirs, one end of a pipe is posted (`../phase0/plan9/cmd9f.c`), created
+an existing name. As hjfs and gefs post theirs, one end of a pipe is posted (`../phase0/plan9/cons9f.c`, with the stdin console), created
 with ORCLOSE and its descriptor kept, so the kernel removes the file however the program ends; the name is
 `/srv/ottd.cmd`, or `/srv/ottd.$user.$pid.cmd` when that is taken. `[cmd]` reads the other end a line at a time
 and hands each line to the game (`p9cmdtake`), which runs it in its own thread and says when it has
@@ -82,7 +82,7 @@ dedicated server takes the line as cin's next (`cons9f.c`, which now gives cin a
 stays true; the line has run when the loop asks again), and its standard output is the answer (`libc_p9.c`);
 with the console posted, the end of standard input is not the end, so a background server with `</dev/null`
 still listens. The GUI game runs the line in the video driver's `PollEvent`, where the game state is locked,
-and its console output reaches `p9cmdout` through `VideoDriver::ConsolePrint` (`plan9-console.patch`). goken, plan9port and the native builds have `cmd_none.c`.
+and its console output reaches `p9cmdout` through `VideoDriver::ConsolePrint` (`plan9-console.patch`). goken, plan9port and the native builds have `cons_none.c`.
 
 Esc, for example, is rune 0x1B,
 `WKC_ESC`: in the game it cancels the tool in hand (the main toolbar's "reset_object_to_place" hotkey), in a query

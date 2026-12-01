@@ -1,5 +1,5 @@
 --- src-ref/src/video/plan9_v.cpp	1970-01-01 00:00:00.000000000 +0000
-+++ src-p9/src/video/plan9_v.cpp	2026-12-01 00:38:57.354766998 +0000
++++ src-p9/src/video/plan9_v.cpp	2026-12-01 00:41:21.546381230 +0000
 @@ -0,0 +1,473 @@
 +/*
 + * This file is part of OpenTTD.
@@ -56,7 +56,7 @@
 +	int p9draw_event(P9Event *e);
 +	void p9draw_warp(int x, int y);
 +
-+	/* The console posted in /srv (phase0/plan9/cmd9f.c; cmd_none.c where there is none). */
++	/* The console posted in /srv (phase0/plan9/cons9f.c; cons_none.c where there is none). */
 +	char *p9cmdpost(void);
 +	char *p9cmdtake(void);
 +	void p9cmddone(void);
