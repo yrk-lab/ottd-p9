@@ -18,7 +18,7 @@ b=$out/p9bundle
 rm -rf "$b"
 mkdir -p "$b/tests/eh" "$b/shim" "$b/Results"
 cp "$top/plan9/rt_p9.c" "$top/plan9/libc_p9.c" "$top/plan9/run9front.rc" "$b"
-cp "$top"/plan9/shim/* "$b/shim"
+cp "$top"/plan9/shim/*.h "$top/plan9/amd64/cabi.h" "$b/shim"
 cp "$top/eh/eh_rt.c" "$b"
 cp "$top/eh/eh_rt.h" "$top/eh/plan9/eh_sys.h" "$b/shim"
 # knucleotide reads its input relative to the current directory

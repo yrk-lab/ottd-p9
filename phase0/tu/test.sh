@@ -7,9 +7,15 @@
 #	glibc's: thread_p9.c, threadp9p.c), run and compared.  The tree is left for 9front, which builds it with
 #	mk SYS=9front: cd /n/ottd/phase0/out/tu/tN; mk SYS=9front;
 #	obj.9front/6.tN (../../phase2/vmsh).
+#	With arch=386 (../common.sh), in out/386/tu/tN, for goken only:
+#	plan9port is amd64's, and gcc's code would not be 386 Plan 9's.
 set -uo pipefail
 . "$(dirname "$0")/../common.sh"
 [ $# -gt 0 ] || set -- $(cd "$top/tests_tu" && ls)
+case $arch in
+amd64)	systems="goken linux"; bins="obj.goken/6 obj.linux/o" ;;
+*)	systems=goken; bins=obj.goken/$O ;;
+esac
 fail=0
 for t in "$@"; do
 	src=$top/tests_tu/$t
@@ -25,10 +31,10 @@ for t in "$@"; do
 	done
 	cmp -s "$d/units.new" "$d/units.list" || mv "$d/units.new" "$d/units.list"
 	rm -f "$d/units.new"
-	sys="goken linux" "$top/tu/build.sh" "$d/units.list" "$d" "$t" >"$d/build.log" 2>&1 || {
+	sys=$systems "$top/tu/build.sh" "$d/units.list" "$d" "$t" >"$d/build.log" 2>&1 || {
 		echo "$t: BUILD FAILED"; tail -5 "$d/build.log"; fail=1; continue
 	}
-	for b in obj.goken/6 obj.linux/o; do
+	for b in $bins; do
 		timeout 120 "$d/$b.$t" >"$d/out" 2>&1
 		if cmp -s "$d/out" "$src/expected"; then
 			echo "$t ($b.$t): PASS"

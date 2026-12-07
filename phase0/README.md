@@ -83,3 +83,24 @@ calling them with the IR signature does not match (mkinvoke.py now drops `sret`)
 specializes them per call site); lower.py renamed identifiers inside string literals ("exit.sav" became "c_exit.sav");
 x86-64 `va_list` is a pointer to a tag (shim/stdarg.h, v*printf take the pointer); goken's libc leaves errstr empty
 for missing files; 9front's preprocessor garbles a string-literal argument of a macro whose body has a string literal.
+
+## 386 (i386, for 9legacy and 9front on 32-bit machines)
+`arch=386` (common.sh; default `amd64`) translates for i386 Linux (`i686-unknown-linux-gnu`, ILP32) with glibc's
+64-bit `off_t` and `time_t` (`-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64`), compiles with 8c and 8l and keeps its output in
+`out/386`. It needs the 32-bit glibc headers (`sudo apt-get install -y libc6-dev-i386`).
+```
+arch=386 ./build_libcxx.sh
+arch=386 tu/test.sh      # t1, t2 through goken 8c: obj.goken/8.tN
+```
+What differs, each in a file of its own that the build picks (no `#ifdef`):
+- `plan9/$arch/cabi.h`: the C ABI the runtime serves: `Csize` (size_t), `Cssize`, `Clong`, `Culong`, `Longbits`, glibc's
+  `struct stat`, `dirent`, `timespec`, `tm`, `statvfs`, FILE and sigaction sizes, how a `va_list` arrives (`cva`).
+  libc_p9.c, os_p9.c, thread_p9.c, thread_none.c, net_p9.c and net_none.c are written in these.
+- `plan9/386/glibc.names`: glibc's names for calls with 64-bit `off_t` or `time_t` (`lseek64`, `__stat64_time64`),
+  which `lower.py --names` maps to the runtime's.
+- `plan9/shim/386/`: `stdint.h`, `stdarg.h`, `setjmp.h` for the translated code, in front of `plan9/shim`.
+- `plan9/rt386.c`: operator new and delete as ILP32 mangles them (`_Znwj`).
+Result 2026-12-07 on goken 8c: tests_tu t1, t2, and 11 of the 12 tests in tests/ (each built as one unit with
+tu/build.sh) give the native (x86-64) build's output and status; p1_pmf
+fails (eh/pmf.py knows only 64-bit member pointers). Not done yet: `eh/pmf.py`, `eh/mkinvoke.py` (8-byte pointers),
+64-bit atomics on 386 (atom_p9.c, atom9.c), thread9f.c's thread stacks, and anything on a real 386 Plan 9.

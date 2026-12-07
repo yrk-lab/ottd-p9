@@ -10,6 +10,7 @@
  */
 #include <u.h>
 #include <libc.h>
+#include "cabi.h"
 #include "eh_rt.h"
 
 static Ehtls	ehstate;
@@ -246,25 +247,25 @@ c_pthread_create(void*, void*, void *(*)(void*), void*)
 }
 
 int
-c_pthread_join(uvlong, void**)
+c_pthread_join(Culong, void**)
 {
 	return 0;
 }
 
 int
-c_pthread_detach(uvlong)
+c_pthread_detach(Culong)
 {
 	return 0;
 }
 
-uvlong
+Culong
 c_pthread_self(void)
 {
 	return 1;
 }
 
 int
-c_pthread_setname_np(uvlong, char*)
+c_pthread_setname_np(Culong, char*)
 {
 	return 0;
 }

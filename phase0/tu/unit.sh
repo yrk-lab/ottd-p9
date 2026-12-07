@@ -2,7 +2,8 @@
 # unit in.bc in.home name dir
 #	Translate one separately compiled unit to Plan 9 C: settle its
 #	shared definitions (localize.py, with homes.py's in.home), lower
-#	its exceptions (lowereh), llvm-cbe, lower.py --libc --unit.  Writes
+#	its exceptions (lowereh), llvm-cbe, lower.py --libc --unit (and
+#	--names: $arch's glibc names, if it has any).  Writes
 #	dir/name.c, its exception wrappers dir/name.inv and its
 #	constructors dir/name.ctors, each only if it changed, so that mk
 #	rebuilds nothing more.  The steps between stay in memory
@@ -25,7 +26,7 @@ llvm-dis-17 -o - "$bc" | python3 "$tu/localize.py" "$home" |
 	opt-17 -passes=elim-avail-extern -S -o "$t/loc.ll" &&
 lowereh "$t/loc.ll" "$t/eh.ll" "$t/inv" &&
 "$cbe" -cbe-explicit-padding "$t/eh.ll" -o "$t/cbe.c" &&
-python3 "$top/plan9/lower.py" --libc "--unit=$name,$t/ctors" <"$t/cbe.c" >"$t/c" ||
+python3 "$top/plan9/lower.py" --libc "--unit=$name,$t/ctors" "--names=$top/plan9/$arch/glibc.names" <"$t/cbe.c" >"$t/c" ||
 	fatal "$bc: translation failed"
 update "$t/c" "$dir/$name.c"
 update "$t/inv" "$dir/$name.inv"

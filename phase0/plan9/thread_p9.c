@@ -23,6 +23,7 @@
  */
 #include <u.h>
 #include <libc.h>
+#include "cabi.h"
 #include "eh_rt.h"
 #include "thread.h"
 
@@ -140,7 +141,7 @@ threadmain(Thread *t)
 }
 
 int
-c_pthread_create(uvlong *id, void*, void *(*fn)(void*), void *arg)
+c_pthread_create(Culong *id, void*, void *(*fn)(void*), void *arg)
 {
 	Thread *t;
 
@@ -153,12 +154,12 @@ c_pthread_create(uvlong *id, void*, void *(*fn)(void*), void *arg)
 		free(t);
 		return Eagain;
 	}
-	*id = (uvlong)t;
+	*id = (Culong)t;
 	return 0;
 }
 
 int
-c_pthread_join(uvlong id, void **ret)
+c_pthread_join(Culong id, void **ret)
 {
 	Thread *t;
 
@@ -171,7 +172,7 @@ c_pthread_join(uvlong id, void **ret)
 }
 
 int
-c_pthread_detach(uvlong id)
+c_pthread_detach(Culong id)
 {
 	Thread *t;
 	int x;
@@ -186,15 +187,15 @@ c_pthread_detach(uvlong id)
 	return 0;
 }
 
-uvlong
+Culong
 c_pthread_self(void)
 {
-	return (uvlong)cur();
+	return (Culong)cur();
 }
 
 /* the program names only itself (SetCurrentThreadName) */
 int
-c_pthread_setname_np(uvlong id, char *name)
+c_pthread_setname_np(Culong id, char *name)
 {
 	if((Thread*)id == cur())
 		tsetname(name);
@@ -435,15 +436,15 @@ c_pthread_cond_wait(Cond *c, Mutex *m)
 
 /* abstime: a glibc struct timespec on the clock (timedwait: CLOCK_REALTIME) */
 int
-c_pthread_cond_timedwait(Cond *c, Mutex *m, vlong *abstime)
+c_pthread_cond_timedwait(Cond *c, Mutex *m, Ctimespec *abstime)
 {
-	return condwait(c, m, 0, abstime[0]*1000000000LL + abstime[1] + 1);
+	return condwait(c, m, 0, abstime->sec*1000000000LL + abstime->nsec + 1);
 }
 
 int
-c_pthread_cond_clockwait(Cond *c, Mutex *m, int clock, vlong *abstime)
+c_pthread_cond_clockwait(Cond *c, Mutex *m, int clock, Ctimespec *abstime)
 {
-	return condwait(c, m, clock, abstime[0]*1000000000LL + abstime[1] + 1);
+	return condwait(c, m, clock, abstime->sec*1000000000LL + abstime->nsec + 1);
 }
 
 /*

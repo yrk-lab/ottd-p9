@@ -4,6 +4,8 @@
 
 #define	NULL	nil
 
+typedef uintptr	Ehsize;	/* size_t: a pointer's size on amd64 and 386 */
+
 /* the type id table is shared by the threads (thread9f.c) */
 #define	eh_lock()	lock(&eh_lk)
 #define	eh_unlock()	unlock(&eh_lk)

@@ -4,18 +4,18 @@
  * information, randomness, sleeping.  Signals, backtraces and dynamic
  * loading are accepted and fail cleanly.  Sockets, and close and
  * ioctl, which take sockets, are in net_p9.c (9front) or net_none.c
- * (goken).  Structures are glibc's x86-64
- * layouts and error numbers Linux's, as the translated code was
- * compiled against.
+ * (goken).  Structures are glibc's (cabi.h: the architecture's) and
+ * error numbers Linux's, as the translated code was compiled against.
  * Names that Plan 9 libc also has, with another meaning or ABI, are
  * renamed by lower.py --libc to c_<name>.
  */
 #include <u.h>
 #include <libc.h>
+#include "cabi.h"
 
 int	*__errno_location(void);	/* libc_p9.c */
 void	c_seterrno(void);
-char	*strerror_r(int, char*, uvlong);
+char	*strerror_r(int, char*, Csize);
 void	netflush(void);		/* net_p9.c, net_none.c */
 
 enum
@@ -107,9 +107,9 @@ random32(void)
 }
 
 /*
- * Files.  Plan 9's read and write return a 32-bit long; these return
- * the LP64 ssize_t.  POSIX open flags are mapped to Plan 9 modes; a new
- * file is made with create.
+ * Files.  Plan 9's read and write return a long; these return the
+ * program's ssize_t (cabi.h: Cssize).  POSIX open flags are mapped to
+ * Plan 9 modes; a new file is made with create.
  */
 
 int
@@ -151,8 +151,8 @@ c_open(char *path, int flags, ...)
 	return fd;
 }
 
-vlong
-c_read(int fd, void *buf, uvlong n)
+Cssize
+c_read(int fd, void *buf, Csize n)
 {
 	long r;
 
@@ -162,8 +162,8 @@ c_read(int fd, void *buf, uvlong n)
 	return r;
 }
 
-vlong
-c_write(int fd, void *buf, uvlong n)
+Cssize
+c_write(int fd, void *buf, Csize n)
 {
 	long r;
 
@@ -268,15 +268,15 @@ symlink(char*, char*)
 }
 
 /* no symbolic links: nothing is one */
-vlong
-readlink(char*, char*, uvlong)
+Cssize
+readlink(char*, char*, Csize)
 {
 	seterr(Einval);
 	return -1;
 }
 
-vlong
-sendfile(int, int, vlong*, uvlong)
+Cssize
+sendfile(int, int, vlong*, Csize)
 {
 	return nosys();
 }
@@ -321,30 +321,13 @@ fdatasync(int)
 }
 
 /*
- * glibc's x86-64 struct statvfs.  9P has no call for a file server's
- * free space (fossil, cwfs, hjfs and gefs tell it only on their own
- * consoles), so statvfs answers with fixed sane values, as
+ * glibc's struct statvfs (cabi.h: Cstatvfs).  9P has no call for a
+ * file server's free space (fossil, cwfs, hjfs and gefs tell it only on
+ * their own consoles), so statvfs answers with fixed sane values, as
  * Emscripten's does (OpenTTD's web build): 4 KB blocks, 2 GB free of
  * 4 GB.  OpenTTD's load/save dialog shows the free space under the
  * path, and "Unable to read drive" when statvfs fails (issue #38).
  */
-typedef struct Statvfs Statvfs;
-struct Statvfs
-{
-	uvlong	bsize;
-	uvlong	frsize;
-	uvlong	blocks;
-	uvlong	bfree;
-	uvlong	bavail;
-	uvlong	files;
-	uvlong	ffree;
-	uvlong	favail;
-	uvlong	fsid;
-	uvlong	flag;
-	uvlong	namemax;
-	int	spare[6];
-};
-
 enum
 {
 	Vfsbsize	= 4096,
@@ -357,7 +340,7 @@ enum
 int
 statvfs(char *path, void *v)
 {
-	Statvfs *s;
+	Cstatvfs *s;
 	Dir *d;
 
 	d = dirstat(path);
@@ -484,7 +467,7 @@ uname(char *u)
 	s = sysnam();
 	strecpy(u + 65, u + 2*65, s);
 	strecpy(u + 2*65, u + 3*65, "9front");
-	strecpy(u + 4*65, u + 5*65, "amd64");
+	strecpy(u + 4*65, u + 5*65, Cmachine);
 	return 0;
 }
 
@@ -530,7 +513,7 @@ mempages(int avail)
 	return mem / Pagesize;
 }
 
-vlong
+Clong
 sysconf(int name)
 {
 	vlong n;
@@ -553,12 +536,12 @@ sysconf(int name)
 	return -1;
 }
 
-vlong
-getrandom(void *buf, uvlong n, uint)
+Cssize
+getrandom(void *buf, Csize n, uint)
 {
 	uchar *p;
 	ulong r;
-	uvlong i;
+	Csize i;
 
 	p = buf;
 	for(i = 0; i < n; i++){
@@ -571,16 +554,9 @@ getrandom(void *buf, uvlong n, uint)
 }
 
 /*
- * Time.  Plan 9's time() returns a 32-bit long: this one is the LP64
- * time_t.
+ * Time.  Plan 9's time() returns a 32-bit long: this one is the
+ * program's time_t, 64 bits (on 386 too: ../common.sh).
  */
-
-typedef struct Ctimespec Ctimespec;
-struct Ctimespec
-{
-	vlong	sec;
-	vlong	nsec;
-};
 
 vlong
 c_time(vlong *t)
@@ -605,24 +581,6 @@ nanosleep(Ctimespec *req, Ctimespec *rem)
 	}
 	return 0;
 }
-
-/* glibc struct tm (libc_p9.c has the same) */
-typedef struct Ctm Ctm;
-struct Ctm
-{
-	int	sec;
-	int	min;
-	int	hour;
-	int	mday;
-	int	mon;
-	int	year;
-	int	wday;
-	int	yday;
-	int	isdst;
-	int	pad;
-	vlong	gmtoff;
-	char	*zone;
-};
 
 static Ctm*
 fromtm(Tm *t, Ctm *c)
@@ -673,7 +631,7 @@ int
 sigaction(int, void*, void *old)
 {
 	if(old != nil)
-		memset(old, 0, 152);	/* glibc struct sigaction */
+		memset(old, 0, Sigactsize);	/* glibc struct sigaction */
 	return 0;
 }
 

@@ -58,6 +58,7 @@ for r in $rt; do
 done
 cp "$repo"/phase0/plan9/{thread.h,net.h,p9audio.h,p9draw.h} "$d/runtime/plan9/"
 cp -r "$repo/phase0/plan9/shim" "$d/runtime/plan9/shim"
+cp -r "$repo/phase0/plan9/amd64" "$d/runtime/plan9/amd64"
 cp "$repo/phase0/eh/eh_rt.h" "$d/runtime/eh/"
 cp -r "$repo/phase0/eh/plan9" "$d/runtime/eh/plan9"
 

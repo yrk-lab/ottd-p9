@@ -5,16 +5,41 @@
 #	cbe	the llvm-cbe binary
 #	goken	goken9cc tree (Plan 9 compilers hosted on Linux)
 #	nine	9front root, kernel and u9fs for run_9front.sh
+#	arch	the Plan 9 architecture, as $objtype names it: amd64
+#		(default) or 386.  It picks the clang target, the
+#		compilers (O=6: 6c, 6l; O=8: 8c, 8l), the runtime's C ABI
+#		header (plan9/$arch/cabi.h); 386 output is kept apart,
+#		in out/386
 #	triple	clang target
 
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ehdir=$top/eh		# the exception runtime (kept when another phase sets top)
 work=${work:-$top/work}
-out=${out:-$top/out}
 cbe=${cbe:-$work/llvm-cbe/build/tools/llvm-cbe/llvm-cbe}
 goken=${goken:-$work/goken9cc}
 nine=${nine:-$HOME/9front}
-triple=${triple:-x86_64-unknown-linux-gnu}	# Phase 2+: a Plan 9 triple
+arch=${arch:-amd64}
+export arch	# unit.sh, which mk runs, translates for it
+case $arch in
+amd64)
+	O=6
+	out=${out:-$top/out}
+	triple=${triple:-x86_64-unknown-linux-gnu}	# Phase 2+: a Plan 9 triple
+	archflags=
+	;;
+386)
+	# ILP32, but with glibc's 64-bit off_t and time_t, as on amd64:
+	# glibc's calls then have names of their own (__stat64_time64,
+	# lseek64), which lower.py maps back (plan9/386/glibc.names)
+	O=8
+	out=${out:-$top/out/386}
+	triple=${triple:-i686-unknown-linux-gnu}
+	archflags="-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64"
+	;;
+*)
+	echo "common.sh: no architecture $arch: amd64 or 386" >&2
+	exit 1
+esac
 
 PATH=/usr/lib/llvm-17/bin:$PATH
 
@@ -28,8 +53,8 @@ PATH=/usr/lib/llvm-17/bin:$PATH
 # Plan 9 binaries are not, and for PIC LLVM turns lookup tables into
 # relative ones (&x - &table), which are no C constant expressions.
 # Programs and the libc++ IR are compiled alike, so the ABI agrees.
-cxxflags="--target=$triple -std=c++20 -stdlib=libc++ -O1 -g0 -mlong-double-64 -fno-pic -fno-pie -D_LIBCPP_DISABLE_EXTERN_TEMPLATE -D_LIBCPP_HAS_NO_INT128"
-cflags="--target=$triple -std=gnu11 -fgnu89-inline -O1 -g0 -w -mlong-double-64 -fno-pic -fno-pie"
+cxxflags="--target=$triple -std=c++20 -stdlib=libc++ -O1 -g0 -mlong-double-64 -fno-pic -fno-pie -D_LIBCPP_DISABLE_EXTERN_TEMPLATE -D_LIBCPP_HAS_NO_INT128 $archflags"
+cflags="--target=$triple -std=gnu11 -fgnu89-inline -O1 -g0 -w -mlong-double-64 -fno-pic -fno-pie $archflags"
 nativeld="-no-pie"	# native reference builds link such objects
 
 # parts of libc++ that are not header-only

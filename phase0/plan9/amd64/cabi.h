@@ -1,0 +1,109 @@
+/*
+ * The C ABI the translated code was compiled for, x86-64 Linux (LP64):
+ * the runtime's names for its integer types and its copies of glibc's
+ * structures.  The runtime (../libc_p9.c, ../os_p9.c, ...) is written
+ * in these, so that it serves every architecture; ../386/cabi.h is
+ * i386's.  The build puts this directory in the include path
+ * (../../tu/build.sh: -I$P0/plan9/$ARCH).
+ */
+
+typedef uvlong	Csize;		/* size_t */
+typedef vlong	Cssize;		/* ssize_t */
+typedef vlong	Clong;		/* long */
+typedef uvlong	Culong;		/* unsigned long; pthread_t */
+
+enum
+{
+	Longbits	= 64,	/* long's */
+	Glibcfile	= 216,	/* sizeof(FILE) */
+	Sigactsize	= 152,	/* sizeof(struct sigaction) */
+};
+
+/* uname's machine */
+static char	Cmachine[] = "amd64";
+
+/*
+ * A va_list as the translated code passes it to vprintf and the like:
+ * x86-64's is a pointer to a 24-byte __va_list_tag, whose first word
+ * the translated va_start (../shim/stdarg.h) makes the Plan 9 va_list.
+ */
+#define	cva(ap)	(*(va_list*)(ap))
+
+typedef struct Ctimespec Ctimespec;
+typedef struct Cstat Cstat;
+typedef struct Cdirent Cdirent;
+typedef struct Ctm Ctm;
+typedef struct Cstatvfs Cstatvfs;
+
+struct Ctimespec
+{
+	vlong	sec;
+	vlong	nsec;
+};
+
+/* glibc struct stat: 144 bytes */
+struct Cstat
+{
+	uvlong	dev;
+	uvlong	ino;
+	uvlong	nlink;
+	uint	mode;
+	uint	uid;
+	uint	gid;
+	int	pad0;
+	uvlong	rdev;
+	vlong	size;
+	vlong	blksize;
+	vlong	blocks;
+	Ctimespec	atim;
+	Ctimespec	mtim;
+	Ctimespec	ctim;
+	vlong	reserved[3];
+};
+
+/* glibc struct dirent: d_name at offset 19, 280 bytes */
+#pragma pack on
+struct Cdirent
+{
+	uvlong	ino;
+	vlong	off;
+	ushort	reclen;
+	uchar	type;
+	char	name[256];
+	uchar	pad[5];
+};
+#pragma pack off
+
+/* glibc struct tm */
+struct Ctm
+{
+	int	sec;
+	int	min;
+	int	hour;
+	int	mday;
+	int	mon;
+	int	year;
+	int	wday;
+	int	yday;
+	int	isdst;
+	int	pad;
+	vlong	gmtoff;
+	char	*zone;
+};
+
+/* glibc struct statvfs */
+struct Cstatvfs
+{
+	uvlong	bsize;
+	uvlong	frsize;
+	uvlong	blocks;
+	uvlong	bfree;
+	uvlong	bavail;
+	uvlong	files;
+	uvlong	ffree;
+	uvlong	favail;
+	uvlong	fsid;
+	uvlong	flag;
+	uvlong	namemax;
+	int	spare[6];
+};
