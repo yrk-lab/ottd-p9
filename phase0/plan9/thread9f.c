@@ -159,14 +159,20 @@ static void
 onstack(uchar *stk, ulong size, void (*f)(void*), void *arg)
 {
 	jmp_buf j;
-	uvlong *tos;
+	uintptr *tos;
 
-	tos = (uvlong*)&stk[size & ~7];
-	*--tos = (uvlong)arg;
-	*--tos = (uvlong)f;
-	*--tos = 0;	/* launcher's first argument, which goes in a register */
-	j[JMPBUFPC] = (uvlong)launcher + JMPBUFDPC;
-	j[JMPBUFSP] = (uvlong)tos - 2*8;
+	/*
+	 * launcher's frame in words of a pointer's size, amd64's and 386's
+	 * alike: its arguments, the first one's word (amd64 passes it in a
+	 * register), and under them the return pc's.  longjmp puts the pc
+	 * at j[JMPBUFSP] and returns to it, a word higher.
+	 */
+	tos = (uintptr*)&stk[size & ~7];
+	*--tos = (uintptr)arg;
+	*--tos = (uintptr)f;
+	*--tos = 0;
+	j[JMPBUFPC] = (uintptr)launcher + JMPBUFDPC;
+	j[JMPBUFSP] = (uintptr)tos - 2*sizeof(uintptr);
 	longjmp(j, 1);
 }
 

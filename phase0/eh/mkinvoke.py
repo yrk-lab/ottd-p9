@@ -29,16 +29,30 @@ import hashlib
 import re
 import sys
 
-scalars = {	# IR type: C type, size and alignment on x86-64
-	"i1": ("unsigned char", 1),
-	"i8": ("unsigned char", 1),
-	"i16": ("unsigned short", 2),
-	"i32": ("unsigned int", 4),
-	"i64": ("unsigned long long", 8),
-	"ptr": ("void*", 8),
-	"float": ("float", 4),
-	"double": ("double", 8),
+scalars = {	# IR type: C type, size, alignment (x86-64's; the module's datalayout: setlayout)
+	"i1": ("unsigned char", 1, 1),
+	"i8": ("unsigned char", 1, 1),
+	"i16": ("unsigned short", 2, 2),
+	"i32": ("unsigned int", 4, 4),
+	"i64": ("unsigned long long", 8, 8),
+	"ptr": ("void*", 8, 8),
+	"float": ("float", 4, 4),
+	"double": ("double", 8, 8),
 }
+
+# the sizes and alignments the module's target datalayout gives
+# pointers, i64 and double (i686: 4-byte pointers, i64 and double
+# aligned to 4); what it leaves out has LLVM's default
+def setlayout(dl):
+	spec = {}
+	for f in dl.split("-"):
+		k, _, v = f.partition(":")
+		if k in ("p", "i64", "f64"):
+			spec[k] = [int(x) // 8 for x in v.split(":")]
+	p = spec.get("p", [8, 8])
+	scalars["ptr"] = ("void*", p[0], p[1])
+	scalars["i64"] = ("unsigned long long", 8, spec.get("i64", [4])[0])
+	scalars["double"] = ("double", 8, spec.get("f64", [8])[0])
 structs = {}	# IR struct type: (C name, size, align)
 named = {}	# %name: its definition, from the module
 decls = []	# C struct definitions, in order
@@ -62,15 +76,14 @@ def ctype(t):
 	if t == "void":
 		return ("void", 0, 1)
 	if t in scalars:
-		c, n = scalars[t]
-		return (c, n, n)
+		return scalars[t]
 	m = re.match(r"i(\d+)$", t)
 	if m and int(m.group(1)) <= 64:
 		# odd widths (i24: a 3-byte struct returned in a register) are
 		# the next standard type, as llvm-cbe prints them
-		for c, n in scalars.values():
+		for c, n, a in scalars.values():
 			if c.startswith("unsigned") and n * 8 >= int(m.group(1)):
-				return (c, n, n)
+				return (c, n, a)
 	if t.startswith("{") and t.endswith("}"):
 		return struct(t)
 	if t.startswith("<{") and t.endswith("}>"):
@@ -192,6 +205,11 @@ def typename(t):
 if len(sys.argv) != 4:
 	sys.exit("usage: mkinvoke lowered.ll fixed.ll invoke.c")
 lines = open(sys.argv[1]).readlines()
+for l in lines:
+	m = re.match(r'target datalayout = "(.*)"', l)
+	if m:
+		setlayout(m.group(1))
+		break
 
 for l in lines:
 	m = re.match(r'(%"[^"]+"|%[-\w.]+) = type (.*?)\s*$', l)

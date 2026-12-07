@@ -100,7 +100,12 @@ What differs, each in a file of its own that the build picks (no `#ifdef`):
   which `lower.py --names` maps to the runtime's.
 - `plan9/shim/386/`: `stdint.h`, `stdarg.h`, `setjmp.h` for the translated code, in front of `plan9/shim`.
 - `plan9/rt386.c`: operator new and delete as ILP32 mangles them (`_Znwj`).
-Result 2026-12-07 on goken 8c: tests_tu t1, t2, and 11 of the 12 tests in tests/ (each built as one unit with
-tu/build.sh) give the native (x86-64) build's output and status; p1_pmf
-fails (eh/pmf.py knows only 64-bit member pointers). Not done yet: `eh/pmf.py`, `eh/mkinvoke.py` (8-byte pointers),
-64-bit atomics on 386 (atom_p9.c, atom9.c), thread9f.c's thread stacks, and anything on a real 386 Plan 9.
+- 64-bit atomics: 9legacy's libc has `cas64` on both (`atom9.c`; 9front has `acasv`, `atom9f.c`); a 64-bit load is
+  two 32-bit ones on 386, so `__atomic_load_8` reads with a compare and swap (`atom_p9.c`).
+- `eh/pmf.py` and `eh/mkinvoke.py` take pointer and `i64`/`double` sizes from the IR's datalayout; on 386 a member
+  pointer is virtual below 0x1000 (Plan 9 386 text starts at 0x1020). `thread9f.c` builds a thread's first frame in
+  pointer-sized words.
+
+Result 2026-12-07 on goken 8c: tests_tu t1, t2, and the 12 tests in tests/ (each built as one unit with tu/build.sh)
+give the native (x86-64) build's output and status. The Plan 9 runtime parts compile with goken 8c and 6c against
+9legacy's headers. Not done yet: anything on a real 386 Plan 9, and OpenTTD itself for 386.
