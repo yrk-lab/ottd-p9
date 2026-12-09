@@ -15,6 +15,8 @@
 #	arch=386 boots the 386 terminal kernel instead (386/9pcf, which
 #	has virtio9p too) in qemu-system-i386; the tree and the rest are
 #	the same, and its compilers are 8c and 8l ($objtype is 386).
+#	vmport moves vmsh's host port (default 17019) when another VM
+#	has it.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
@@ -54,7 +56,7 @@ bind -a '#l0' /net >[2]/dev/null
 ndb/cs -f /lib/ndb/local
 ip/ipconfig >[2]/dev/null
 ip/ipconfig loopback /dev/null 127.1
-# a shell for ../phase2/vmsh (host port 17019), as run9front.sh's
+# a shell for ../phase2/vmsh (host port 17019, or vmport's), as run9front.sh's
 aux/listen1 -t 'tcp!*!17019' /bin/rc &
 ticks=${ticks:-100000} gui=${gui:-0} guiaudio=${guiaudio:-0} guirio=${guirio:-0} guifocus=(${guifocus:-}) guitime=${guitime:-60} guishots=(${guishots:-30}) rc /n/ottd/$script >/n/ottd/phase5/work/out.txt >[2=1]
 if(! ~ ${keep:-0} 1)
@@ -76,7 +78,7 @@ $wrap timeout ${timeout:-600} $qemubin $accel -m $mem -smp 2 -no-reboot \
 	-device virtio-9p-pci,disable-legacy=on,fsdev=root,mount_tag=root \
 	-fsdev local,id=repo,path="$repo",security_model=none \
 	-device virtio-9p-pci,disable-legacy=on,fsdev=repo,mount_tag=ottd \
-	-netdev user,id=net0,hostfwd=tcp:127.0.0.1:13979-:3979,hostfwd=udp:127.0.0.1:13979-:3979,hostfwd=tcp:127.0.0.1:17019-:17019 \
+	-netdev user,id=net0,hostfwd=tcp:127.0.0.1:13979-:3979,hostfwd=udp:127.0.0.1:13979-:3979,hostfwd=tcp:127.0.0.1:${vmport:-17019}-:17019 \
 	-device virtio-net-pci,netdev=net0 \
 	-monitor "unix:$w/qemu.mon,server=on,wait=off" \
 	-display none -serial file:"$w/console.log" &

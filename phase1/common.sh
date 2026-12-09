@@ -18,6 +18,7 @@ amd64)
 	tr=$work/tr		# translate.sh's
 	ft9=$work/ft9		# FreeType's headers in Plan 9's model (ft9.sh)
 	irflags=
+	layoutcc=		# ft9.sh's layout9.c (build_p9.sh's on amd64)
 	;;
 386)
 	out=${out:-$top/out/386}
@@ -26,6 +27,9 @@ amd64)
 	# the native build (build-p9, x86-64) is configured for 64-bit
 	# pointers
 	irflags=-UPOINTER_IS_64BIT
+	# FreeType's structs as clang lays them out for i686 (layout9.c),
+	# which the 386 Plan 9 build compares 8c's with
+	layoutcc="clang-17 --target=i686-unknown-linux-gnu -static"
 	;;
 *)
 	echo "common.sh: no architecture $arch: amd64 or 386" >&2

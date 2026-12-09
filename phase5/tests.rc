@@ -21,6 +21,7 @@ case 386
 }
 out=$r/phase5/work/out
 mkdir -p $out
+fail=0
 date
 
 ft=$r/phase1/work/freetype
@@ -30,8 +31,24 @@ if(! @{cd $ft && mk >$out/ft.$O.log >[2=1]}){
 	exit freetype
 }
 echo freetype: built
+# its structs as the native compiler lays them out, against what the
+# translation was compiled with (../phase1/layout9.c; ../phase1/ft9.sh
+# for 386, build_p9.sh for amd64)
+lay=$r/phase1/work/layout9.clang
+if(~ $objtype 386)
+	lay=$r/phase1/work/386/layout9.clang
+ftflags=(-p -I$ft/builds/plan9 -I$ft/include '-DFT_CONFIG_OPTIONS_H=<p9ftopt.h>' '-DFT_CONFIG_STANDARD_LIBRARY_H=<p9lib.h>')
+$O^c $ftflags -o /tmp/layout9.$O $r/phase1/layout9.c >>$out/ft.$O.log >[2=1] &&
+	$O^l -o /tmp/layout9 /tmp/layout9.$O >>$out/ft.$O.log >[2=1] &&
+	/tmp/layout9 >$out/layout9.$O^c
+if(cmp -s $out/layout9.$O^c $lay)
+	echo freetype: layout same
+if not{
+	echo freetype: layout DIFFERENT
+	diff $lay $out/layout9.$O^c | sed 20q
+	fail=1
+}
 
-fail=0
 # t: test; d: tree; e: expected; ex: append the exit status (tests/)
 fn run {
 	t=$1
