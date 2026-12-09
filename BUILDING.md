@@ -42,9 +42,8 @@ Read "Rebuilding" before editing anything.
 
 ## 1. Once per machine
 
-Needs sudo (apt), about 10 GB of disk, and KVM for the VMs (`/dev/kvm` writable,
-or the user in group `kvm` with passwordless sudo; without KVM QEMU falls back
-to TCG, which is far slower).
+Needs sudo (apt), about 10 GB of disk, and KVM for the VMs (`/dev/kvm` writable;
+without KVM QEMU falls back to TCG, which is far slower).
 
 ```
 # clang/LLVM 17, libc++ 17, llvm-cbe (pinned, patched), libc++ sources
@@ -61,7 +60,10 @@ Also needed, not installed by the scripts:
   on Linux, and its `9p` is used by `phase2/vmfs`.
 - `socat` (QEMU monitor: GUI input), `rsync`, `bc`, `nc` (`phase2/vmsh`);
   `xdotool` for the plan9port GUI loop (`phase3/run_p9p.sh`).
-- For 9legacy: `7z` and its root tree in `phase5/work/root` (see 5.2).
+- p9vm (https://github.com/yrk-lab/p9vm) in `~/p9vm` (or `$p9vm`): it boots
+  the VMs, as its instances `ottdf` (9front, root `~/9front/root`) and
+  `ottdl` (9legacy, root `phase5/work/root`, see 5.2), which the run scripts
+  make the first time.  `git clone https://github.com/yrk-lab/p9vm ~/p9vm`.
 
 ## 2. Once per OpenTTD release
 
@@ -229,7 +231,7 @@ this repository mounted on `/n/ottd`, and runs `build.rc` there, which:
   interrupt and leaves nothing behind.
 
 Results: printed at the end, and in `work/9f/results.txt`; the console in
-`work/9front-console.log`. The default is `ticks=100000`; don't lower it for a
+p9vm's `work/ottdf/console`. The default is `ticks=100000`; don't lower it for a
 gate run (the saves would not match the reference).
 
 Useful settings (more in the script's header):
@@ -253,11 +255,8 @@ runs.
 
 Once: the root tree. `run9legacy.sh` expects 9legacy's CD image unpacked in
 `phase5/work/root`, with the amd64 terminal kernel at
-`phase5/work/root/amd64/9k10f.elf`.
-
-There is no script for this (`run9legacy.sh` mentions a `fetch.sh` that was
-never committed); by hand, with `7z` (`sudo apt install 7zip`, or `p7zip-full`
-on older Ubuntu):
+`phase5/work/root/amd64/9k10f.elf`. p9vm's setup makes it, loop-mounting the
+image (sudo), which keeps the files' modes; u9fs serves them to the VM:
 
 ```
 cd phase5
@@ -267,10 +266,11 @@ curl -fL -o work/dl/9legacy.iso.bz2 http://9legacy.org/download/9legacy.iso.bz2
 sha256sum work/dl/9legacy.iso.bz2
 bunzip2 -k work/dl/9legacy.iso.bz2 && mv work/dl/9legacy.iso work/
 # the whole tree, about 800 MB
-7z x -owork/root work/9legacy.iso
-# the kernel ships in the image as is
-ls work/root/amd64/9k10f.elf
+root=$PWD/work/root iso=$PWD/work/9legacy.iso ~/p9vm/bin/setup 9legacy
 ```
+
+A tree unpacked by 7z has no exec modes, which u9fs needs: make it again
+as above.
 
 Then:
 
@@ -289,7 +289,7 @@ game with 9legacy's 6c (`obj.9legacy`), plays the gate's scenarios (`ticks`,
 default 100000), runs the thread test t2 ten times and a dedicated server that
 the stock client joins; `run9legacy.sh` then compares the saves with the
 reference. Output in `work/out.txt` and printed; the console in
-`work/console.log`. `keep=1` keeps the VM up for `../phase2/vmsh`. GUI runs as
+p9vm's `work/ottdl/console`. `keep=1` keeps the VM up for `vmport=17020 ../phase2/vmsh`. GUI runs as
 in `phase5/README.md` (`gui=1 ...`).
 
 ### 5.3 Smaller tests
@@ -386,4 +386,4 @@ done
   reference is 100000).
 - A GUI run that faults leaves the stack in `phase2/work/9f/gui/stack`.
 - To look inside a running 9front VM: `phase2/vmsh ps`, `phase2/vmfs read
-  /dev/kmesg`, the QEMU monitor at `phase2/work/qemu.mon` (`screendump x.ppm`).
+  /dev/kmesg`, the QEMU monitor at p9vm's `work/ottdf/mon` (`screendump x.ppm`).

@@ -13,6 +13,9 @@
 #	../phase0/out/386).
 rfork en
 r=/n/ottd
+# lists come on the boot line with commas (../phase0/plan9/vm.sh's vars)
+guishots=`{echo $guishots | tr , ' '}
+guifocus=`{echo $guifocus | tr , ' '}
 switch($objtype){
 case amd64
 	O=6

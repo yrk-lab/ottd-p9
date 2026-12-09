@@ -6,12 +6,12 @@ The translated OpenTTD on 9legacy: Plan 9 from Bell Labs, 4th edition, with the 
 
 9legacy's CD image (http://9legacy.org/download/9legacy.iso.bz2, sha256 fb7e5c9e…, 2026-11-26) has 386, amd64
 and arm binaries; its amd64 kernel is 9k's k10: `amd64/9k10f` is a terminal (draw with VESA, mouse, kbd, ether,
-sd, and virtio9p). `run9legacy.sh` boots it directly in QEMU (multiboot, `-kernel amd64/9k10f.elf`), its root
-the CD image's tree on the host (`work/root`) and this repository a second device (`#9/1`, on `/n/ottd`), both
-over virtio9p (`nobootprompt=virtio9p`). QEMU's 9p devices must be modern-only (`disable-legacy=on`): the driver
-matches only the virtio 1.0 id. termrc.local, written by run9legacy.sh, brings the network up (termrc would,
-after it), starts vmsh's listener, runs `$script` and reboots, which ends QEMU; with `keep=1` the VM stays, and
-`../phase2/vmsh` is a shell in it.
+sd, and virtio9p). `run9legacy.sh` boots it directly in QEMU (multiboot, `-kernel amd64/9k10f.elf`) as p9vm's instance `ottdl`:
+its root the CD image's tree on the host (`work/root`), served by u9fs over TCP, and this repository a host dir
+on `/n/ottd` (`../phase0/plan9/vm.sh`). The instance's termrc (`work/root/cfg/ottdl/termrc`) starts vmsh's
+listener, runs `$script` and reboots, which ends QEMU; with `keep=1` the VM stays, and `vmport=17020
+../phase2/vmsh` is a shell in it. (Until 2026-12-09 the root and the repository came over virtio9p, whose
+devices must be modern-only, `disable-legacy=on`, and a termrc.local written by run9legacy.sh ran the script.)
 
 	script=phase5/build.rc ./run9legacy.sh
 	script=phase5/build.rc gui=1 guishots="30 50" ./run9legacy.sh
@@ -71,9 +71,9 @@ takes screenshots (`work/out/screen.t.png`). run9legacy.sh compares the saves wi
 
 ## 386 (issue #30)
 
-The same tree has a 386 terminal kernel, `386/9pcf`, with virtio9p too:
-`arch=386 ./run9legacy.sh` boots it in qemu-system-i386 (2 GB) with the same
-devices, termrc.local and vmsh. `$objtype` is then 386, and the compilers are
+The same tree has a 386 terminal kernel, `386/9pcf`:
+`arch=386 ./run9legacy.sh` boots it (2 GB) as the same instance, with the same
+termrc and vmsh. `$objtype` is then 386, and the compilers are
 8c and 8l.
 
 	arch=386 script=phase5/tests.rc ./run9legacy.sh
