@@ -24,11 +24,13 @@ table just below is the original -fno-exceptions run.
 
 **GATE 0: PASS.** Output byte-identical to the native clang/libc++ build for all three.
 
-## What it took (three llvm-cbe fixes, in `patches/llvm-cbe-phase0.patch`)
+## What it took (three llvm-cbe fixes, now topic branches of the
+llvm-cbe fork, merged on its `openttd` branch; see ../pins)
 1. `llvm.fshl/fshr` (rotates, used by libc++'s string hash) were unsupported: added.
 2. Itanium constructor/destructor *aliases* (C1 -> C2) crashed cbe (alignment query on a function type): guarded.
 3. Early forward declarations of internal functions were emitted without `static`, which gcc rejects: fixed.
-Also: llvm-cbe master now needs LLVM 22; setup pins rev 5341f88 (last before LLVM 19 support), which works with LLVM 17.
+Also: llvm-cbe master now needs LLVM 22; the fork is based on rev 5341f88
+(last before LLVM 19 support), which works with LLVM 17.
 
 ## Data for the later phases (from `audit.py`, t3_stl)
 - GNU-isms are everywhere: `__attribute__`, `__forceinline`, `__builtin_*`, C99 stdint types (3.7k uses), alignment macros.

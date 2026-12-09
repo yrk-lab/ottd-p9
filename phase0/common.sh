@@ -13,6 +13,7 @@
 #	triple	clang target
 
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+. "$top/../pins"
 ehdir=$top/eh		# the exception runtime (kept when another phase sets top)
 work=${work:-$top/work}
 cbe=${cbe:-$work/llvm-cbe/build/tools/llvm-cbe/llvm-cbe}

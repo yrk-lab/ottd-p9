@@ -2,11 +2,10 @@
 # setup_9front
 #	One-time setup for run_9front.sh: the 9front amd64 root tree,
 #	kernel and u9fs, in $nine (default ~/9front).  Needs sudo for
-#	apt and for loop-mounting the ISO.  rel picks the release.
+#	apt and for loop-mounting the ISO.  rel (../../pins) picks the release.
 set -euo pipefail
 . "$(dirname "$0")/../common.sh"
 
-rel=${rel:-11952}
 mkdir -p "$nine"
 cd "$nine"
 

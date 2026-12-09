@@ -7,7 +7,11 @@ set -euo pipefail
 
 sudo apt-get install -y --no-install-recommends bison flex gcc git ca-certificates >/dev/null
 
-[ -d "$goken" ] || git clone --depth 1 https://github.com/aryx/goken9cc.git "$goken"
+if [ ! -d "$goken" ]; then
+	git init -q "$goken"
+	git -C "$goken" fetch -q --depth 1 https://github.com/aryx/goken9cc.git "$gokenrev"
+	git -C "$goken" checkout -q FETCH_HEAD
+fi
 cd "$goken"
 ./configure >/dev/null
 ./scripts/build-mk.sh >/dev/null

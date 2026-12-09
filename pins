@@ -1,0 +1,30 @@
+# pins: every outside version the build uses, in one place.
+# Sourced by phase0/common.sh and phase1/common.sh; each may be set
+# in the environment instead.
+
+# OpenTTD release and its free base sets
+tag=${tag:-15.3}
+opengfx=${opengfx:-7.1}
+opensfx=${opensfx:-1.0.3}
+openmsx=${openmsx:-0.4.2}
+
+# libraries translated with the program: the system's versions, so
+# native and translated builds agree; FreeType 2.15 is the first
+# release with a Plan 9 port (its mkfile)
+zlibtag=${zlibtag:-v1.3.1}
+xztag=${xztag:-v5.8.3}
+fttag=${fttag:-VER-2-15-0}
+
+# llvm-cbe: the fork's openttd branch (its topic branches merged on
+# 5341f88, the last revision that builds with LLVM 17)
+cbegit=${cbegit:-https://github.com/yrk-lab/llvm-cbe}
+cberev=${cberev:-9c7e80e6833f3ef176412d5ef4cedf5fcc5f60cb}
+
+# libc++ sources, translated too
+libcxxtag=${libcxxtag:-llvmorg-17.0.6}
+
+# goken9cc: the Plan 9 compilers hosted on Linux
+gokenrev=${gokenrev:-d2474e56e4d2d5b31076b273966ab3b0e3c597dc}
+
+# 9front release for the VM
+rel=${rel:-11952}
