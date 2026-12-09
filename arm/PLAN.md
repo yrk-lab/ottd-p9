@@ -1,7 +1,7 @@
 # The 32-bit ARM port: plan
 
-Status (2026-12-09): prepared, not started.  The ARM work begins
-after the 386 port (#30), which sets the pattern.  Issues: #31 (the
+Status (2026-12-09): started.  The 386 port (#30, cb24f6d) is
+merged and sets the pattern.  Issues: #31 (the
 parent), #32 (9front), #33 (9legacy).  The emulation findings behind
 the test loop are on #31.
 
@@ -34,7 +34,7 @@ need a check on 9legacy itself.
 
 ## What the port needs
 
-As the 386 commits (13ce16e, 8b8997a, 90b706b, 1e1920a on port-386):
+As the 386 port (cb24f6d) did; paths are under phase0/:
 
 1. phase0/common.sh: an arm case.
    - O=5 (5c/5l), out=$top/out/arm.
@@ -45,7 +45,8 @@ As the 386 commits (13ce16e, 8b8997a, 90b706b, 1e1920a on port-386):
    - cbeflags found by trying: ARM has more registers than 386, so
      -cbe-split-i64 may not be needed; -cbe-fptoi-via-i64 is checked
      with tests/m2_fptoi.cpp under 5e.
-2. plan9/arm/cabi.h and plan9/arm/glibc.names, from the 386 ones,
+2. plan9/arm/cabi.h, plan9/arm/glibc.names and plan9/arm/mkarch
+   (SHIM, RTARCH), from the 386 ones,
    but the layouts differ: ARM EABI aligns 64-bit types to 8 bytes,
    i386 to 4, so glibc's struct offsets and sizes change (FILE,
    struct sigaction, struct stat, struct tm...).  Repeat the 386
@@ -63,7 +64,16 @@ As the 386 commits (13ce16e, 8b8997a, 90b706b, 1e1920a on port-386):
    from eh_rt.c once llvm-cbe has lowered it; perhaps nothing
    arch-specific, as on 386.
 7. Atomics: 9front's arm libc has the 32- and 64-bit ones (aincl,
-   acasl, acasv, aincv); they work under 5e.
+   acasl, acasv, aincv); they work under 5e.  9legacy's arm libc:
+   check for cas64 (atom9.c uses it); 64-bit loads go through a
+   compare and swap on 32-bit targets (atom_p9.c, as 386).
+8. The FPU mode at start (p9archinit in cabi.h): on 9legacy 386 each
+   forked process starts with FPU traps on and thread9f.c copies
+   main's setting; check ARM's VFP control register likewise.
+9. pmf.py and mkinvoke.py take pointer width and alignments from the
+   IR's datalayout: check them on ARM's (i64 and double aligned to 8).
+10. Phase 1: irflags/irtarget for arm in phase1/common.sh; out/arm,
+   work/arm/tr, work/arm/ft9.
 
 ## The harness
 
@@ -82,8 +92,10 @@ As the 386 commits (13ce16e, 8b8997a, 90b706b, 1e1920a on port-386):
 
 ## Order of work, after 386
 
-1. common.sh's arm case, stub cabi/shim/rt files; the phase0 unit
-   tests (tests_tu t1, t2, tests/) built with 5c.
+1. common.sh's arm case, cabi/shim/rt files; the phase0 unit tests
+   (tests_tu t1, t2, tests/, 12) built with goken's 5c, as 386 used
+   goken's 8c.  The tests that caught 386 bugs: tests_tu/t3,
+   m1_double, m2_fptoi.
 2. The 5e loop in the harness (the ARM root, the patched 5e); the
    phase0 tests under 5e.
 3. The struct layout check against 5c; FreeType (phase 1).
