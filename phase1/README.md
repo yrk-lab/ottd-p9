@@ -1,19 +1,19 @@
 # Phase 1: OpenTTD dedicated server under the translator's constraints
 
-Goal: OpenTTD (pinned release, `tag` in `common.sh`, now 15.3) built with clang 17 + libc++, no threads,
-dedicated server only (exceptions and RTTI stay: the translator lowers them, see ../PLAN.md), kept as a patch series in `patches/`
-so that a new upstream tag means rebasing a few topic patches. Gate: the same savegames, run for the
+Goal: OpenTTD (pinned release, `tag` in `../pins`, now 15.3) built with clang 17 + libc++, no threads,
+dedicated server only (exceptions and RTTI stay: the translator lowers them, see ../PLAN.md), kept as topic branches of the OpenTTD fork
+(plan9-video, plan9-audio, plan9-paths, plan9-plumb, plan9-console), merged into plan9-<tag>, so that a new
+upstream tag means rebasing a few topic branches. Gate: the same savegames, run for the
 same number of ticks, give byte-identical saves with the stock build.
 
 ```
-./setup.sh              # once: clone the tag, export src-ref (no .git, shared .ottdrev), OpenGFX
+./setup.sh              # once: clone the fork, export src-ref (no .git, shared .ottdrev), OpenGFX
 ./build_ref.sh          # stock reference build (system gcc, libstdc++): work/build-ref/openttd
-./prep.sh               # src-p9 = src-ref + patches/series
+./prep.sh               # src-p9 = the fork's plan9-<tag>, no .git
 ./build_p9.sh           # clang 17 + libc++, exceptions and RTTI on, no threads: work/build-p9/openttd
 ./gate.sh run work/build-ref/openttd ref
 ./gate.sh run work/build-p9/openttd p9
 ./gate.sh cmp ref p9
-./mkpatch.sh name file...   # save edits in src-p9 as patches/name.patch
 ./translate.sh          # OpenTTD through the translator: work/tr/openttd.c (ir link lower cbe)
 ```
 
@@ -36,7 +36,7 @@ inline. No OpenTTD patch is needed. (`-d misc=1` shows "Can't create thread 'ott
 
 Status 2026-11-26: clang 17 + libc++, exceptions and RTTI on, no threads, gives saves byte-identical to stock gcc +
 libstdc++ with threads (both scenarios). Host tools (strgen, settingsgen) come from the reference build via
-`HOST_BINARY_DIR`. `patches/series` is still empty: std::filesystem needs no patch either (libc++'s implementation is
+`HOST_BINARY_DIR`. At the time no OpenTTD patch was needed: std::filesystem needs none either (libc++'s implementation is
 translated; Plan 9 POSIX shims in ../phase0/plan9/libc_p9.c, tested by ../phase0/tests/f1_filesystem.cpp on 9front).
 
 **Translated build (2026-11-26): gate passed.** `translate.sh` recompiles every unit of build-p9 to LLVM IR
@@ -53,7 +53,6 @@ Plan 9's compilers.
 Rebuilding (issue #40's lesson): ir.py compiles a unit again when its source is newer than its bitcode, and every
 unit when one of the program's headers is newer than it, as mk does the objects that depend on `$HFILES` (it does not
 know which units include which header). The headers are the ones OpenTTD's CMakeLists name with the sources
-(`add_files`): `hfiles.cmake`, given to CMake by build_p9.sh, writes those of `openttd_lib` to `build-p9/hfiles`. Of the files the patches change, now or in the last run
-(`work/src-p9.files`), prep.sh keeps a file's old time while its text is the same and gives a new one to any file
-whose text changed (one a dropped patch puts back to stock too), so a series applied again rebuilds
-nothing and a header edit rebuilds all units.
+(`add_files`): `hfiles.cmake`, given to CMake by build_p9.sh, writes those of `openttd_lib` to `build-p9/hfiles`. prep.sh checks
+plan9-<tag> out with an index of its own (`work/src-p9.index`), so git writes only the files whose text changed and
+the rest keep their times: the same branch checked out again rebuilds nothing and a header edit rebuilds all units.

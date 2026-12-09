@@ -11,7 +11,7 @@ to the native build?*
 ./run_phase0.sh t3_stl
 ```
 Layout: `tests/` tests (t1-t3 language/STL, e1-e5 exceptions), `rt.c` tiny runtime shim (new/delete, pure-virtual, atomics),
-`eh/` the exception runtime, `patches/` fixes to llvm-cbe, `audit.py` dialect/identifier statistics, `out/` per-test logs and artifacts.
+`eh/` the exception runtime, `audit.py` dialect/identifier statistics, `out/` per-test logs and artifacts.
 Since 2026-11-26 every C++ test is built with exceptions and RTTI (see the section on exceptions below); the results
 table just below is the original -fno-exceptions run.
 

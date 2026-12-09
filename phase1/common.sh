@@ -40,9 +40,9 @@ amd64)
 	exit 1
 esac
 
-git=$work/openttd		# clone of the release tag
+git=$work/openttd		# clone of the fork
 ref=$work/src-ref		# stock source, no .git
-p9=$work/src-p9			# with patches/series applied
+p9=$work/src-p9			# the fork's plan9-$tag (prep.sh)
 data=$work/data			# XDG_DATA_HOME for test runs: baseset
 
 zlib=$work/zlib			# its sources, translated with the program

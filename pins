@@ -2,7 +2,9 @@
 # Sourced by phase0/common.sh and phase1/common.sh; each may be set
 # in the environment instead.
 
-# OpenTTD release and its free base sets
+# OpenTTD: the fork (release tags, and plan9-<tag> with the Plan 9
+# topic branches merged), the release, its free base sets
+ottdgit=${ottdgit:-https://github.com/yrk-lab/OpenTTD}
 tag=${tag:-15.3}
 opengfx=${opengfx:-7.1}
 opensfx=${opensfx:-1.0.3}
