@@ -14,9 +14,7 @@ same number of ticks, give byte-identical saves with the stock build.
 ./gate.sh run work/build-p9/openttd p9
 ./gate.sh cmp ref p9
 ./mkpatch.sh name file...   # save edits in src-p9 as patches/name.patch
-./translate.sh          # OpenTTD through the translator: work/tr/openttd (ir link lower cbe cc)
-./gate.sh run work/tr/openttd tr
-./gate.sh cmp ref tr
+./translate.sh          # OpenTTD through the translator: work/tr/openttd.c (ir link lower cbe)
 ```
 
 The gate (`gate.sh`) runs each scenario with the null video driver (one thread, no network, as fast
@@ -49,6 +47,8 @@ no __int128 in libc++ and fmt, no precompiled header), links them with what they
 scenarios give byte-identical saves with stock; 100000 ticks take 13 s (stock -O3: 4 s). `externals.txt` lists what
 the program needs from the C library and zlib/liblzma: the Plan 9 runtime's to-do list for Phase 2.
 The same IR compiled directly by clang (no cbe) is identical too, which is how the cbe bugs were isolated.
+The gcc step (`cc`) was dropped later: it had no FreeType once FreeType went in, and Phase 2 compiles the C with
+Plan 9's compilers.
 
 Rebuilding (issue #40's lesson): ir.py compiles a unit again when its source is newer than its bitcode, and every
 unit when one of the program's headers is newer than it, as mk does the objects that depend on `$HFILES` (it does not
