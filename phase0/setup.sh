@@ -14,7 +14,7 @@ sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommen
 # the fork's branch at the pinned commit (../pins); no patches here
 [ -d "$work/llvm-cbe" ] || git init -q "$work/llvm-cbe"
 git -C "$work/llvm-cbe" fetch -q --depth 1 "$cbegit" "$cberev"
-git -C "$work/llvm-cbe" checkout -q -f FETCH_HEAD
+git -C "$work/llvm-cbe" -c advice.detachedHead=false checkout -q -f FETCH_HEAD
 
 # CMake 4 rejects llvm-cbe's cmake_minimum_required(3.4.3); the
 # policy flag overrides that.  The build directory is wiped so that
@@ -32,7 +32,7 @@ ninja -C "$work/llvm-cbe/build" llvm-cbe
 if [ ! -d "$work/llvm-src" ]; then
 	git clone --depth 1 --branch $libcxxtag --filter=blob:none --sparse \
 		https://github.com/llvm/llvm-project.git "$work/llvm-src"
-	git -C "$work/llvm-src" sparse-checkout set libcxx/src libcxx/include
 fi
+git -C "$work/llvm-src" sparse-checkout set libcxx/src libcxx/include libcxxabi/src libcxxabi/include
 
 echo "setup ok: $cbe"

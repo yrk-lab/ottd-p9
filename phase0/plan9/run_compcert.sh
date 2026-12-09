@@ -1,8 +1,8 @@
 #!/bin/bash
 # run_compcert [prog...]
 #	The CompCert benchmarks from goken9cc (benchs/compcert: ISO C
-#	with reference outputs) through p9check.  Each program's output
-#	must equal both the native build and Results/prog.
+#	with reference outputs) through ../tu/one.sh.  Each program's
+#	output must equal both the native build and Results/prog.
 set -uo pipefail
 . "$(dirname "$0")/../common.sh"
 
@@ -20,7 +20,7 @@ for p in $progs; do
 		x="-include stdint.h -Du64=uint64_t -Du32=uint32_t -Du8=uint8_t" ;;
 	esac
 	n=$((n+1))
-	r=$("$top/plan9/p9check.sh" -x "$x" -e "$dir/Results/$p" "$dir/$p.c")
+	r=$("$top/tu/one.sh" -x "$x" -e "$dir/Results/$p" "$dir/$p.c")
 	echo "$r"
 	case $r in
 	*": PASS")	pass=$((pass+1)) ;;

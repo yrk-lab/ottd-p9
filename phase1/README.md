@@ -14,7 +14,7 @@ same number of ticks, give byte-identical saves with the stock build.
 ./gate.sh run work/build-ref/openttd ref
 ./gate.sh run work/build-p9/openttd p9
 ./gate.sh cmp ref p9
-./translate.sh          # OpenTTD through the translator: work/tr/openttd.c (ir link lower cbe)
+./translate.sh ir       # every unit to LLVM bitcode: work/tr/ir (for ../phase2/buildtu.sh)
 ```
 
 The gate (`gate.sh`) runs each scenario with the null video driver (one thread, no network, as fast

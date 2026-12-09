@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # libunits program.bc... -- library.bc...
 #	The library modules (libc++ in IR) that separately translated
-#	units need, chosen as ../arlink.py chooses them, as a static linker
+#	units need, chosen as a static linker
 #	takes archive members: those that define a symbol still undefined,
 #	repeatedly.  Prints their paths, one a line, in the order chosen.
 #	eh_can_catch is always needed: the exception runtime calls it.

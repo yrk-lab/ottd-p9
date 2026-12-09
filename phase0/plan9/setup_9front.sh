@@ -1,6 +1,6 @@
 #!/bin/bash
 # setup_9front
-#	One-time setup for run_9front.sh: the 9front amd64 root tree,
+#	One-time setup for ../../phase2/run9front.sh: the 9front amd64 root tree,
 #	kernel and u9fs, in $nine (default ~/9front).  Needs sudo for
 #	apt and for loop-mounting the ISO.  rel (../../pins) picks the release.
 set -euo pipefail
@@ -36,7 +36,7 @@ if [ ! -x u9fs ]; then
 fi
 
 # u9fs looks users up in the served tree's own /etc/passwd and
-# /etc/group.  run_9front.sh runs it in a user namespace where id 0,
+# /etc/group.  ../../phase2/run9front.sh runs it in a user namespace where id 0,
 # the only id, stands for the user running it: list that user as 0.
 mkdir -p root/etc
 u=$(id -un)

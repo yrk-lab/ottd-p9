@@ -6,12 +6,15 @@ to the native build?*
 
 ## Run it (WSL2 Ubuntu 24.04 or 26.04)
 ```
-./setup.sh          # apt packages, pinned+patched llvm-cbe, libc++ 17.0.6 sources (~12 MB sparse clone)
-./run_phase0.sh     # builds libc++ IR once, then runs every test through the pipeline
-./run_phase0.sh t3_stl
+./setup.sh          # apt packages, the llvm-cbe fork at its pin (../pins), libc++ 17.0.6 sources (sparse clone)
+plan9/setup_goken.sh  # once: goken9cc (kencc hosted on Linux), ~10 min; build.sh also needs plan9port's mk
+tu/one.sh           # every test, unit by unit, on goken; output must equal the native build
+tu/one.sh tests/t3_stl.cpp
 ```
+The whole-program pipeline this phase began with (link everything with libc++, internalize, globaldce, one cbe file,
+gcc: run_phase0.sh, p9check.sh, arlink.py, audit.py) is gone; the results below are its record.
 Layout: `tests/` tests (t1-t3 language/STL, e1-e5 exceptions), `rt.c` tiny runtime shim (new/delete, pure-virtual, atomics),
-`eh/` the exception runtime, `audit.py` dialect/identifier statistics, `out/` per-test logs and artifacts.
+`eh/` the exception runtime, `out/` per-test logs and artifacts.
 Since 2026-11-26 every C++ test is built with exceptions and RTTI (see the section on exceptions below); the results
 table just below is the original -fno-exceptions run.
 
@@ -48,20 +51,20 @@ Also: llvm-cbe master now needs LLVM 22; the fork is based on rev 5341f88
 ## Phase 0.5 (Plan 9 compiler acceptance)
 ```
 plan9/setup_goken.sh      # once: goken9cc (kencc hosted on Linux) + Plan 9 style libc.a  (~10 min)
-plan9/run_p9.sh           # C++ tests through 6c (fast loop); output must equal the native build
+tu/one.sh                 # C++ tests through 6c (fast loop); output must equal the native build
 plan9/run_compcert.sh     # goken's 24 CompCert benchmarks (ISO C) the same way
-plan9/p9check.sh f.cpp    # one test (.cpp or .c)
+tu/one.sh f.cpp           # one test (.cpp or .c)
 plan9/setup_9front.sh     # once: 9front root, kernel, u9fs in ~/9front (needs sudo)
-plan9/p9bundle.sh         # pack the translated tests: out/p9bundle/
-plan9/run_9front.sh       # boot 9front diskless in QEMU, run the bundle, print results
 ```
+On 9front and 9legacy the trees one.sh and tu/test.sh leave are built with mk SYS=... (../phase5/tests.rc,
+../phase2/vmsh); the bundle for a 9front run (p9bundle.sh, run_9front.sh) went with the whole-program pipeline.
 Settings (`common.sh`) can be overridden from the environment: `work out cbe goken nine triple`.
 Result on the user's WSL (2026-11-26): goken C++ 8/8, CompCert 23/24 (binarytrees: goken's never-freeing malloc);
 **real 9front 32/32**. See ../PLAN.md for what 6c and the Plan 9 libc needed.
 
 ## C++ exceptions through the translator
-Exceptions are not optional: every C++ test goes this way (`run_phase0.sh` on gcc, `plan9/run_p9.sh` on goken 6c,
-`plan9/p9bundle.sh && plan9/run_9front.sh` on real 9front).
+Exceptions are not optional: every C++ test goes this way (`tu/one.sh` on goken 6c, the
+same trees with mk on 9front and 9legacy).
 Exceptions are lowered in the IR (`opt -wasm-lower-em-ehsjlj -enable-emscripten-cxx-exceptions`): every invoke becomes
 a call through an `__invoke_<sig>` wrapper plus a test of `__THREW__`. `eh/mkinvoke.py` generates the wrappers in C
 from the lowered IR; `eh/eh_rt.c` is the `__cxa_*` runtime (setjmp/longjmp; `eh/unix` and `eh/plan9` headers);

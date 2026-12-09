@@ -99,10 +99,6 @@ cd ../phase2
 ./buildtu.sh
 ```
 
-`translate.sh` with no step runs the whole-program pipeline (link, lower, cbe,
-gcc: one 132 MB C file, `work/tr/openttd`). That is the Phase 1 check and is not
-needed for the Plan 9 builds, which use only its `ir` step.
-
 Quick check on Linux, no VM (goken's 6c, Linux ELF; a few minutes):
 
 ```
@@ -299,10 +295,10 @@ in `phase5/README.md` (`gui=1 ...`).
 ### 5.3 Smaller tests
 
 ```
-# the C++ feature tests through the whole-program pipeline (gcc)
-phase0/run_phase0.sh
-# the same through goken's 6c
-phase0/plan9/run_p9.sh
+# the C++ feature tests, each one unit, through goken's 6c
+phase0/tu/one.sh
+# goken's CompCert benchmarks (ISO C) the same way
+phase0/plan9/run_compcert.sh
 # the unit-by-unit tests (t2: threads) on goken and Linux
 phase0/tu/test.sh
 # the socket tests with plan9port
