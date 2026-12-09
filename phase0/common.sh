@@ -24,6 +24,7 @@ arch=${arch:-amd64}
 export arch	# unit.sh, which mk runs, translates for it
 run=
 ld64=-mlong-double-64
+lowerflags=
 case $arch in
 amd64)
 	O=6
@@ -59,6 +60,9 @@ arm)
 	archflags="--sysroot=/usr/arm-linux-gnueabihf -mabi=apcs-gnu -mfloat-abi=hard -fsigned-char -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64"
 	cbeflags=
 	ld64=
+	# ARM faults on a misaligned word: llvm-cbe's under-aligned
+	# loads and stores a byte at a time (plan9/lower.py)
+	lowerflags=--strict-align
 	run=qemu-arm
 	;;
 *)

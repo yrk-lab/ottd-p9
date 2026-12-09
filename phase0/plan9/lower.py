@@ -7,7 +7,11 @@ long-term home for these rules is a dialect switch inside llvm-cbe.
 """
 import re, sys
 s = sys.stdin.read()
-LIBC = "--libc" in sys.argv[1:]	# translated ISO C program: route libc references through libc_p9.c
+LIBC = "--libc" in sys.argv[1:]
+# --strict-align: the architecture faults on a load or store at an
+# address not a multiple of its size (32-bit ARM: 5e, the Pi's kernel);
+# llvm-cbe's under-aligned accesses go a byte at a time (8.)
+ALIGN = "--strict-align" in sys.argv[1:]	# translated ISO C program: route libc references through libc_p9.c
 # --unit=name,ctors: one of separately translated units (../tu); its
 # constructors are exported as __p9_ctors_<name>[_<priority>], listed in
 # the file ctors, for ../tu/mkctors.py's table
@@ -151,6 +155,78 @@ threw = ""
 if UNIT:
 	s = re.sub(r"^extern \w+ __THREW__;\n", "", s, flags=re.M)
 	threw = "extern uint64_t *eh_self(void);\n#define __THREW__ (*eh_self())\n"
+# 8. --strict-align: llvm-cbe's __UNALIGNED_LOAD__(type, align, p), a
+#    load or, followed by "= v", a store, aligned less than 5c's access
+#    of the type needs (2 for 16 bits, 4 for 32 and 64: two words),
+#    become calls of byte-wise accessors, little-endian, defined below
+NATURAL = {"uint8_t": 1, "uint16_t": 2, "uint32_t": 4, "uint64_t": 4}
+def args(s, i):
+	"""s[i] is '(': the top-level comma-separated arguments and the index after ')'"""
+	depth, a, start = 0, [], i + 1
+	for j in range(i, len(s)):
+		c = s[j]
+		if c in "([{":
+			depth += 1
+		elif c in ")]}":
+			depth -= 1
+			if depth == 0:
+				a.append(s[start:j])
+				return a, j + 1
+		elif c == "," and depth == 1:
+			a.append(s[start:j])
+			start = j + 1
+	sys.exit("lower: unbalanced __UNALIGNED_LOAD__")
+def unaligned(s):
+	out, i, used = [], 0, set()
+	pat = re.compile(r"\b__UNALIGNED_LOAD__\s*\(")
+	while True:
+		m = pat.search(s, i)
+		if not m:
+			break
+		a, e = args(s, m.end() - 1)
+		if len(a) != 3 or a[0].strip() == "type":	# the macro's definition
+			out.append(s[i:e])
+			i = e
+			continue
+		t, al = a[0].strip(), a[1].strip()
+		ptr, u = unaligned(a[2])
+		used |= u
+		if t not in NATURAL:
+			sys.exit("lower: unaligned %s: no accessor" % t)
+		n = int(t[4:-2])
+		st = re.match(r"\s*=(?!=)", s[e:])
+		if int(al) >= NATURAL[t]:
+			out.append(s[i:m.start()] + "(*(%s*)(%s))" % (t, ptr))
+			i = e
+			continue
+		used.add(n)
+		if not st:
+			out.append(s[i:m.start()] + "p9uld%d(%s)" % (n, ptr))
+			i = e
+			continue
+		# a store: the value runs to the statement's ';'
+		depth, j = 0, e + st.end()
+		while depth > 0 or s[j] != ";":
+			if s[j] in "([{":
+				depth += 1
+			elif s[j] in ")]}":
+				depth -= 1
+			j += 1
+		v, u = unaligned(s[e + st.end():j])
+		used |= u
+		out.append(s[i:m.start()] + "p9ust%d(%s, %s)" % (n, ptr, v))
+		i = j
+	out.append(s[i:])
+	return "".join(out), used
+accessors = ""
+if ALIGN:
+	s, used = unaligned(s)
+	for n in sorted(used):
+		t = "uint%d_t" % n
+		ld = " | ".join("(%s)b[%d]<<%d" % (t, k, 8*k) for k in range(n // 8))
+		st = " ".join("b[%d] = v>>%d;" % (k, 8*k) for k in range(n // 8))
+		accessors += ("static %s p9uld%d(void *p) { uint8_t *b = p; return %s; }\n"
+			"static void p9ust%d(void *p, %s v) { uint8_t *b = p; %s }\n" % (t, n, ld, n, t, st))
 sys.stdout.write(
 	"#include <stdint.h>\n"
 	"#include <limits.h>\n"
@@ -161,4 +237,4 @@ sys.stdout.write(
 	"#define __UNALIGNED_LOAD__(type, align, op) (*(type*)(op))\n"
 	"void abort(void);\n"
 	"#define __builtin_unreachable() for(;;) abort()\n"
-	"#define __builtin_trap() abort()\n" + threw + s)
+	"#define __builtin_trap() abort()\n" + threw + accessors + s)
