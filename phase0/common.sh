@@ -26,6 +26,7 @@ amd64)
 	out=${out:-$top/out}
 	triple=${triple:-x86_64-unknown-linux-gnu}	# Phase 2+: a Plan 9 triple
 	archflags=
+	cbeflags=
 	;;
 386)
 	# ILP32, but with glibc's 64-bit off_t and time_t, as on amd64:
@@ -35,6 +36,11 @@ amd64)
 	out=${out:-$top/out/386}
 	triple=${triple:-i686-unknown-linux-gnu}
 	archflags="-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64"
+	# a variable for each 64-bit value: 8c has too few registers
+	# for llvm-cbe's deep 64-bit expressions (out of fixed registers);
+	# float to int through int64_t: 8c's float-to-unsigned rounds to
+	# nearest (tests/m2_fptoi.cpp)
+	cbeflags="-cbe-split-i64 -cbe-fptoi-via-i64"
 	;;
 *)
 	echo "common.sh: no architecture $arch: amd64 or 386" >&2

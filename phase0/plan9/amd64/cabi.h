@@ -107,3 +107,6 @@ struct Cstatvfs
 	uvlong	namemax;
 	int	spare[6];
 };
+
+/* what main (libc_p9.c) sets up first for the architecture: nothing */
+#define p9archinit()

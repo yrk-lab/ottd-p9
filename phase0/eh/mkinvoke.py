@@ -112,7 +112,6 @@ def struct(t, packed=False, key=None):
 	if key in structs:
 		return structs[key]
 	fields = [field(f) for f in split(t.strip()[1:-1])]
-	name = "struct eh_s%s" % hashlib.md5(key.encode()).hexdigest()[:12]	# the same in every unit
 	body, off, align = [], 0, 1
 	for i, (c, n, a, sub) in enumerate(fields):
 		if packed:
@@ -127,6 +126,10 @@ def struct(t, packed=False, key=None):
 	if -off % align:
 		body.append("\tunsigned char\tpadtail[%d];\n" % (-off % align))
 		off += -off % align
+	# the same in every unit for the same type, and another for another
+	# layout under the same IR name (units name their own types:
+	# OpenTTD's 8- and 16-bit PoolID are each %struct.PoolID somewhere)
+	name = "struct eh_s%s" % hashlib.md5((key + "\n" + "".join(body)).encode()).hexdigest()[:12]
 	decls.append("/*@ %s */\n%s\n{\n%s};\n" % (name, name, "".join(body)))
 	structs[key] = (name, off, align)
 	return structs[key]
@@ -252,10 +255,16 @@ for i, line in enumerate(lines):
 	ret, name, args, rest = m.groups()
 	args = split(args)
 	params = []
+	sigs = []
 	for a in args:
 		t = byvaltype(a)
 		params.append("ptr byval(%s)" % t if t else argtype(a))
-	sig = "_".join(typename(p) for p in params)
+		# a struct by its layout (ctype's name, a hash of it), not its
+		# IR name: units name different structs alike (OpenTTD's
+		# 8- and 16-bit PoolID are both %struct.PoolID somewhere), and
+		# wrappers of the same name are merged (../tu/mergeinvoke.py)
+		sigs.append("bv" + ctype(t)[0] if t else typename(params[-1]))
+	sig = "_".join(sigs)
 	spec = "%s_bv%s" % (name, hashlib.md5(sig.encode()).hexdigest()[:8])
 	byval[spec] = (ret, params)
 	lines[i] = line[:m.start()] + 'call %s @"%s"(%s)%s\n' % (ret, spec, ", ".join(args), rest.rstrip("\n"))

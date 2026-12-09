@@ -106,3 +106,11 @@ struct Cstatvfs
 };
 
 #pragma pack off
+
+/*
+ * what main (libc_p9.c) sets up first for the architecture: the x87 in
+ * double precision (fpdouble_p9.c, 386/fpdouble_goken.s), so doubles
+ * round as amd64's and every Plan 9's do
+ */
+void	p9fpdouble(void);
+#define p9archinit()	p9fpdouble()

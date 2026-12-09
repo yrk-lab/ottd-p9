@@ -72,8 +72,9 @@ def convert(entry, out, outdir):
 		if x == entry["file"]:
 			i += 1
 			continue
-		if len(incmap) == 2 and x == "-I" + incmap[0]:
-			x = "-I" + incmap[1]
+		# -I dir, or -isystem dir (CMake's for FreeType)
+		if len(incmap) == 2 and x in (incmap[0], "-I" + incmap[0]):
+			x = x[:len(x) - len(incmap[0])] + incmap[1]
 		cmd.append(x)
 		i += 1
 	return cmd + extra + ["-c", "-emit-llvm", "-o", out, entry["file"]]

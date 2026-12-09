@@ -2648,6 +2648,7 @@ runmain(void*)
 void
 main(int argc, char **argv)
 {
+	p9archinit();	/* cabi.h */
 	margc = argc;
 	margv = argv;
 	p9runmain(runmain, nil);

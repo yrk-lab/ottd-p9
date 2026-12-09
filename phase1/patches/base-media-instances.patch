@@ -1,0 +1,30 @@
+--- src-ref/src/sound.cpp	2026-04-04 16:16:04.000000000 +0100
++++ src-p9/src/sound.cpp	2026-12-09 12:31:45.969613510 +0000
+@@ -302,3 +302,6 @@
+ }
+ 
+ template class BaseMedia<SoundsSet>;
++/* Used by network/core/tcp_content.cpp, which sees only its declaration:
++ * an explicit instance, as an implicit one may be inlined everywhere here. */
++template std::optional<std::string_view> TryGetBaseSetFile<SoundsSet>(const ContentInfo &, bool, std::span<const std::unique_ptr<SoundsSet>>);
+--- src-ref/src/music.cpp	2026-04-04 16:16:04.000000000 +0100
++++ src-p9/src/music.cpp	2026-12-09 12:31:45.970400510 +0000
+@@ -112,6 +112,9 @@
+ }
+ 
+ template class BaseMedia<MusicSet>;
++/* Used by network/core/tcp_content.cpp, which sees only its declaration:
++ * an explicit instance, as an implicit one may be inlined everywhere here. */
++template std::optional<std::string_view> TryGetBaseSetFile<MusicSet>(const ContentInfo &, bool, std::span<const std::unique_ptr<MusicSet>>);
+ 
+ bool MusicSet::FillSetDetails(const IniFile &ini, const std::string &path, const std::string &full_filename)
+ {
+--- src-ref/src/gfxinit.cpp	2026-04-04 16:16:04.000000000 +0100
++++ src-p9/src/gfxinit.cpp	2026-12-09 12:31:45.970888610 +0000
+@@ -513,3 +513,6 @@
+ }
+ 
+ template class BaseMedia<GraphicsSet>;
++/* Used by network/core/tcp_content.cpp, which sees only its declaration:
++ * an explicit instance, as an implicit one may be inlined everywhere here. */
++template std::optional<std::string_view> TryGetBaseSetFile<GraphicsSet>(const ContentInfo &, bool, std::span<const std::unique_ptr<GraphicsSet>>);

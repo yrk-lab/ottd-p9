@@ -87,6 +87,25 @@ arch it does the same for amd64 with 6c.
 Checked with 9legacy's own 8c and 8l: tests_tu 2 of 2 and tests/ 12 of 12, the
 same output as the native Linux builds'.
 
+OpenTTD itself is built for 386 on the host with goken's 8c and 8l
+(`arch=386 ./buildtu.sh` in phase 2), and passes phase 1's gate there: world
+and regression saves the same as the reference's.  What 386 needed beyond the
+build wiring:
+
+- llvm-cbe: i386 passes every struct argument byval; a byval argument is cast
+  to its own type where the value's type is another.
+- llvm-cbe `-cbe-split-i64`: a variable for each 64-bit value, as 8c runs out
+  of registers in deep 64-bit expressions.
+- llvm-cbe `-cbe-fptoi-via-i64`: 8c folds `(int)f` used as unsigned into its
+  float-to-unsigned conversion, which rounds to nearest and gives 0 for
+  negative values (`tests/m2_fptoi.cpp`); through int64_t it truncates.
+- The x87 in double precision at start (`cabi.h`'s p9archinit), as Plan 9's
+  kernel starts a process and Linux does not (`tests/m1_double.cpp`).
+- mkinvoke: a byval wrapper is named by its struct's layout, not only its IR
+  name: units give one name to different types (`tests_tu/t3`).
+- OpenTTD: explicit instances of `TryGetBaseSetFile`, which i686 code
+  inlines away (`../phase1/patches/base-media-instances.patch`).
+
 ## The bundle
 
 `sys=9legacy ../phase3/bundle.sh` makes `../phase3/work/openttd-<version>-plan9-amd64.tgz` (9front's is `-9front-amd64`): the binary 9legacy's
