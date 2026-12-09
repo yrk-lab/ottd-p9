@@ -138,4 +138,11 @@ What differs from 386:
 - No FPU setup at start (`p9archinit`): VFP doubles are IEEE doubles.
 
 Result 2026-12-09 on goken 5c with 5l -f under qemu-arm: tests_tu t1, t2, t3 and the 15 tests in tests/ give the
-native (x86-64) build's output and status. Next: the same under 9front's 5e (`../arm/PLAN.md`).
+native (x86-64) build's output and status.
+
+Under 9front's 5e: `../arm/run5e.sh` (with `ftsrc=` naming a checkout's `phase1/work/freetype` if this one has none)
+boots the harness VM and runs `../arm/tests.rc`: the trees above built with 9front's 5c and 5l, run under 5e
+patched for `tsemacquire`.  Two things only 5e showed: on arm, `longjmp` jumps to the saved pc rather than
+returning to it, so a new thread's first frame sits a word lower (`thread9f.c`, cabi.h's `Launchwords`), and
+a misaligned word load or store faults, so `lower.py --strict-align` (common.sh's `$lowerflags`) makes
+llvm-cbe's under-aligned accesses byte-wise.  Result 2026-12-09: t1, t2, t3 and the 15 tests pass under 5e.

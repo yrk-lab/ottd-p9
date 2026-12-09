@@ -1,0 +1,104 @@
+#!/bin/rc
+# tests.rc - phase 0's tests for 32-bit ARM, under 5e on 9front
+#	Run in the amd64 9front VM by run5e.sh, with this repository on
+#	/n/ottd.  Everything it builds stays in arm/work, bound over
+#	/arm/lib and /arm/bin, so the shared 9front tree is not written:
+#	- 9front's libraries for arm (once: 5c, 5l);
+#	- 5e, from 9front's source with 5e-tsemacquire.diff
+#	  (thread9f.c's tsemacquire is no system call to stock 5e);
+#	- FreeType for arm (the 9front configuration links it), in
+#	  ../phase1/work/freetype9f as ../phase2/build.rc builds amd64's;
+#	then the trees ../phase0/tu/test.sh and one.sh left with arch=arm
+#	(../phase0/out/arm), built with mk SYS=9front, run under 5e and
+#	compared with their expected output: tests_tu's and run_phase0.sh's
+#	ref.out (tests/, with the exit status).  Output: a line a test.
+rfork en
+r=/n/ottd
+p0=$r/phase0
+po=$p0/out/arm
+w=$r/arm/work
+mkdir -p $w/lib $w/bin $w/log
+bind -bc $w/lib /arm/lib
+bind -bc $w/bin /arm/bin
+fail=0
+date
+
+# 9front's libraries for arm, once
+if(! test -f /arm/lib/libc.a){
+	for(l in /sys/src/lib*){
+		if(test -f $l/mkfile){
+			n=`{basename $l}
+			if(! @{cd $l && objtype=arm mk install >$w/log/$n.log >[2=1]})
+				echo arm $n: mk FAILED
+		}
+	}
+}
+echo arm libraries: `{ls /arm/lib | wc -l}
+
+# 5e with tsemacquire
+e=$w/5e
+if(! test -x $e/6.out){
+	rm -rf $e
+	mkdir -p $e
+	dircp /sys/src/cmd/5e $e
+	if(! @{cd $e && patch -p5 $r/arm/5e-tsemacquire.diff && objtype=amd64 mk >$w/log/5e.log >[2=1]}){
+		echo 5e: build FAILED
+		tail -5 $w/log/5e.log
+		exit 5e
+	}
+}
+echo 5e: built
+fe=$e/6.out
+
+# FreeType for arm, natively (its own mkfile)
+ft=$r/phase1/work/freetype9f
+if(! @{cd $ft && objtype=arm mk >$w/log/ft.log >[2=1]}){
+	echo freetype mk FAILED
+	grep -v '^warning' $w/log/ft.log | tail -20 | awk '{print substr($0, 1, 300)}'
+	exit freetype
+}
+echo freetype: built
+
+# t: test; d: tree; e: expected; ex: append the exit status (tests/)
+fn run {
+	t=$1
+	d=$2
+	x=$3
+	ex=$4
+	if(! test -f $d/mkfile){
+		echo $t: no tree
+		fail=1
+		return
+	}
+	cd $d
+	mkdir -p obj.9front
+	if(! @{objtype=arm mk 'SYS=9front' >mk.9front.log >[2=1]}){
+		echo $t: BUILD FAILED
+		grep -v '^warning' mk.9front.log | tail -8 | awk '{print substr($0, 1, 300)}'
+		fail=1
+		return
+	}
+	$fe -n ./obj.9front/5.$t >out.5e >[2=1]
+	st=$status
+	if(~ $ex 1){
+		if(~ $st '')
+			echo rc'='0 >>out.5e
+		if not
+			echo rc'='$st >>out.5e
+	}
+	if(cmp -s out.5e $x)
+		echo $t: PASS
+	if not {
+		echo $t: DIFFERENT
+		diff $x out.5e | sed 8q
+		fail=1
+	}
+}
+for(t in `{cd $p0/tests_tu && ls})
+	run $t $po/tu/$t $p0/tests_tu/$t/expected 0
+for(t in `{cd $p0/tests && ls | sed -n 's/\.cpp$//p'})
+	run $t $po/one/$t $p0/out/$t/ref.out 1
+date
+if(! ~ $fail 0)
+	exit fail
+exit ''

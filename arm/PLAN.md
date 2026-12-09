@@ -10,6 +10,18 @@ Step 1 (below) is done: arch=arm translates with the old APCS, whose
 tests/ pass on goken's 5c (5l -f, VFP) under qemu-arm, a quicker loop
 than 5e for translation bugs (../phase0/README.md, "arm").
 
+Step 2 is done: run5e.sh boots the harness VM and runs tests.rc, which
+builds 9front's libraries for arm, 5e with 5e-tsemacquire.diff and
+FreeType into arm/work (bound over /arm/lib and /arm/bin: the shared
+root is not written, apart from termrc.local as by every run), then
+builds the phase0 trees with 9front's 5c and 5l and runs them under
+5e: t1-t3 and the 15 tests/ give the native build's output.  It
+took two fixes, which goken under qemu-arm did not show: a new
+thread's first frame (thread9f.c: arm's longjmp jumps, it does not
+return; cabi.h's Launchwords) and misaligned loads and stores, which
+5e, like the Pi with alignment checks, faults on (lower.py
+--strict-align: llvm-cbe's under-aligned accesses a byte at a time).
+
 ## The test loop: 5e
 
 32-bit ARM builds are tested with 9front's 5e, a user-mode ARM
