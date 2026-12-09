@@ -29,16 +29,30 @@ import hashlib
 import re
 import sys
 
-scalars = {	# IR type: C type, size and alignment on x86-64
-	"i1": ("unsigned char", 1),
-	"i8": ("unsigned char", 1),
-	"i16": ("unsigned short", 2),
-	"i32": ("unsigned int", 4),
-	"i64": ("unsigned long long", 8),
-	"ptr": ("void*", 8),
-	"float": ("float", 4),
-	"double": ("double", 8),
+scalars = {	# IR type: C type, size, alignment (x86-64's; the module's datalayout: setlayout)
+	"i1": ("unsigned char", 1, 1),
+	"i8": ("unsigned char", 1, 1),
+	"i16": ("unsigned short", 2, 2),
+	"i32": ("unsigned int", 4, 4),
+	"i64": ("unsigned long long", 8, 8),
+	"ptr": ("void*", 8, 8),
+	"float": ("float", 4, 4),
+	"double": ("double", 8, 8),
 }
+
+# the sizes and alignments the module's target datalayout gives
+# pointers, i64 and double (i686: 4-byte pointers, i64 and double
+# aligned to 4); what it leaves out has LLVM's default
+def setlayout(dl):
+	spec = {}
+	for f in dl.split("-"):
+		k, _, v = f.partition(":")
+		if k in ("p", "i64", "f64"):
+			spec[k] = [int(x) // 8 for x in v.split(":")]
+	p = spec.get("p", [8, 8])
+	scalars["ptr"] = ("void*", p[0], p[1])
+	scalars["i64"] = ("unsigned long long", 8, spec.get("i64", [4])[0])
+	scalars["double"] = ("double", 8, spec.get("f64", [8])[0])
 structs = {}	# IR struct type: (C name, size, align)
 named = {}	# %name: its definition, from the module
 decls = []	# C struct definitions, in order
@@ -52,9 +66,11 @@ def mangle(name):
 			r += "_" + chr(ord("A") + (ord(c) & 15)) + chr(ord("A") + ((ord(c) >> 4) & 15)) + "_"
 	return r
 
+# (a lookahead, not \b: dereferenceable(n) ends in no word character, and
+# on 386 a parameter's text can begin with it)
 def clean(t):
 	return re.sub(r"\s+(noundef|nonnull|signext|zeroext|noalias|nocapture|readonly|writeonly|"
-		r"returned|dereferenceable(_or_null)?\(\d+\)|align \d+)\b", "", " " + t).strip()
+		r"returned|dereferenceable(_or_null)?\(\d+\)|align \d+)(?!\w)", "", " " + t).strip()
 
 # ctype(t) -> (C type, size, align)
 def ctype(t):
@@ -62,15 +78,14 @@ def ctype(t):
 	if t == "void":
 		return ("void", 0, 1)
 	if t in scalars:
-		c, n = scalars[t]
-		return (c, n, n)
+		return scalars[t]
 	m = re.match(r"i(\d+)$", t)
 	if m and int(m.group(1)) <= 64:
 		# odd widths (i24: a 3-byte struct returned in a register) are
 		# the next standard type, as llvm-cbe prints them
-		for c, n in scalars.values():
+		for c, n, a in scalars.values():
 			if c.startswith("unsigned") and n * 8 >= int(m.group(1)):
-				return (c, n, n)
+				return (c, n, a)
 	if t.startswith("{") and t.endswith("}"):
 		return struct(t)
 	if t.startswith("<{") and t.endswith("}>"):
@@ -97,7 +112,6 @@ def struct(t, packed=False, key=None):
 	if key in structs:
 		return structs[key]
 	fields = [field(f) for f in split(t.strip()[1:-1])]
-	name = "struct eh_s%s" % hashlib.md5(key.encode()).hexdigest()[:12]	# the same in every unit
 	body, off, align = [], 0, 1
 	for i, (c, n, a, sub) in enumerate(fields):
 		if packed:
@@ -112,6 +126,10 @@ def struct(t, packed=False, key=None):
 	if -off % align:
 		body.append("\tunsigned char\tpadtail[%d];\n" % (-off % align))
 		off += -off % align
+	# the same in every unit for the same type, and another for another
+	# layout under the same IR name (units name their own types:
+	# OpenTTD's 8- and 16-bit PoolID are each %struct.PoolID somewhere)
+	name = "struct eh_s%s" % hashlib.md5((key + "\n" + "".join(body)).encode()).hexdigest()[:12]
 	decls.append("/*@ %s */\n%s\n{\n%s};\n" % (name, name, "".join(body)))
 	structs[key] = (name, off, align)
 	return structs[key]
@@ -192,6 +210,11 @@ def typename(t):
 if len(sys.argv) != 4:
 	sys.exit("usage: mkinvoke lowered.ll fixed.ll invoke.c")
 lines = open(sys.argv[1]).readlines()
+for l in lines:
+	m = re.match(r'target datalayout = "(.*)"', l)
+	if m:
+		setlayout(m.group(1))
+		break
 
 for l in lines:
 	m = re.match(r'(%"[^"]+"|%[-\w.]+) = type (.*?)\s*$', l)
@@ -232,10 +255,16 @@ for i, line in enumerate(lines):
 	ret, name, args, rest = m.groups()
 	args = split(args)
 	params = []
+	sigs = []
 	for a in args:
 		t = byvaltype(a)
 		params.append("ptr byval(%s)" % t if t else argtype(a))
-	sig = "_".join(typename(p) for p in params)
+		# a struct by its layout (ctype's name, a hash of it), not its
+		# IR name: units name different structs alike (OpenTTD's
+		# 8- and 16-bit PoolID are both %struct.PoolID somewhere), and
+		# wrappers of the same name are merged (../tu/mergeinvoke.py)
+		sigs.append("bv" + ctype(t)[0] if t else typename(params[-1]))
+	sig = "_".join(sigs)
 	spec = "%s_bv%s" % (name, hashlib.md5(sig.encode()).hexdigest()[:8])
 	byval[spec] = (ret, params)
 	lines[i] = line[:m.start()] + 'call %s @"%s"(%s)%s\n' % (ret, spec, ", ".join(args), rest.rstrip("\n"))

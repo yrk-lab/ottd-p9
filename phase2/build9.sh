@@ -21,7 +21,7 @@ mkdir -p "$p9"
 
 [ -f "$tr/eh.ll" ] || fatal "no $tr/eh.ll: run phase1/translate.sh ir link lower"
 inc="-I$goken/include -I$goken/include/ALL -I$goken/include/arch/amd64"
-ehinc="-I$p0/eh -I$p0/eh/plan9"
+ehinc="-I$p0/eh -I$p0/eh/plan9 -I$p0/plan9/amd64"	# and the runtime's C ABI (cabi.h)
 
 echo "== cbe, lower, split"
 "$cbe" -cbe-explicit-padding "$tr/eh.ll" -o "$p9/openttd_pad.c" || fatal "cbe failed"

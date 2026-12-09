@@ -1,0 +1,94 @@
+#!/bin/rc
+# tests.rc - the runtime and phase 0's tests with 9legacy's compilers
+#	Run by run9legacy.sh (script=phase5/tests.rc; arch=386 for 8c),
+#	with this repository on /n/ottd: FreeType with its own mkfile (the
+#	9legacy configuration links it), then the trees the host left,
+#	built with mk SYS=9legacy: ../phase0/tu/test.sh's (tests_tu, compared
+#	with their expected) and ../phase0/tu/one.sh's (tests/, compared
+#	with run_phase0.sh's ref.out).  For 386 they are in
+#	../phase0/out/386 (arch=386 on the host).  Output: a line a test.
+rfork en
+r=/n/ottd
+p0=$r/phase0
+po=$p0/out
+if(~ $objtype 386)
+	po=$p0/out/386
+switch($objtype){
+case amd64
+	O=6
+case 386
+	O=8
+}
+out=$r/phase5/work/out
+mkdir -p $out
+fail=0
+date
+
+ft=$r/phase1/work/freetype
+if(! @{cd $ft && mk >$out/ft.$O.log >[2=1]}){
+	echo freetype mk FAILED
+	grep -v '^warning' $out/ft.$O.log | tail -20 | awk '{print substr($0, 1, 300)}'
+	exit freetype
+}
+echo freetype: built
+# its structs as the native compiler lays them out, against what the
+# translation was compiled with (../phase1/layout9.c; ../phase1/ft9.sh
+# for 386, build_p9.sh for amd64)
+lay=$r/phase1/work/layout9.clang
+if(~ $objtype 386)
+	lay=$r/phase1/work/386/layout9.clang
+ftflags=(-p -I$ft/builds/plan9 -I$ft/include '-DFT_CONFIG_OPTIONS_H=<p9ftopt.h>' '-DFT_CONFIG_STANDARD_LIBRARY_H=<p9lib.h>')
+$O^c $ftflags -o /tmp/layout9.$O $r/phase1/layout9.c >>$out/ft.$O.log >[2=1] &&
+	$O^l -o /tmp/layout9 /tmp/layout9.$O >>$out/ft.$O.log >[2=1] &&
+	/tmp/layout9 >$out/layout9.$O^c
+if(cmp -s $out/layout9.$O^c $lay)
+	echo freetype: layout same
+if not{
+	echo freetype: layout DIFFERENT
+	diff $lay $out/layout9.$O^c | sed 20q
+	fail=1
+}
+
+# t: test; d: tree; e: expected; ex: append the exit status (tests/)
+fn run {
+	t=$1
+	d=$2
+	e=$3
+	ex=$4
+	if(! test -f $d/mkfile){
+		echo $t: no tree
+		fail=1
+		return
+	}
+	cd $d
+	mkdir -p obj.9legacy
+	if(! mk 'SYS=9legacy' >mk.9legacy.log >[2=1]){
+		echo $t: BUILD FAILED
+		grep -v '^warning' mk.9legacy.log | tail -8 | awk '{print substr($0, 1, 300)}'
+		fail=1
+		return
+	}
+	obj.9legacy/$O.$t >out.9legacy >[2=1]
+	st=$status
+	if(~ $ex 1){
+		if(~ $st '')
+			echo rc'='0 >>out.9legacy
+		if not
+			echo rc'='$st >>out.9legacy
+	}
+	if(cmp -s out.9legacy $e)
+		echo $t: PASS
+	if not {
+		echo $t: DIFFERENT
+		diff $e out.9legacy | sed 8q
+		fail=1
+	}
+}
+for(t in `{cd $p0/tests_tu && ls})
+	run $t $po/tu/$t $p0/tests_tu/$t/expected 0
+for(t in `{cd $p0/tests && ls | sed -n 's/\.cpp$//p'})
+	run $t $po/one/$t $p0/out/$t/ref.out 1
+date
+if(! ~ $fail 0)
+	exit fail
+exit ''

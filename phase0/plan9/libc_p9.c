@@ -1,9 +1,14 @@
 /*
  * ISO C library calls for translated C programs, on top of Plan 9 libc.
  *
- * The programs were compiled by clang for x86_64 Linux, so they expect
- * the LP64 C ABI: long and size_t are 64 bits.  On Plan 9 amd64 long is
- * 32 bits, and there is no printf or FILE.  lower.py --libc renames the
+ * The programs were compiled by clang for x86_64 Linux (LP64: long and
+ * size_t are 64 bits) or i386 Linux (ILP32), and expect that C ABI.
+ * Its long and size_t are pointer-sized on both, as u.h's intptr and
+ * uintptr are, so the runtime uses those for them (usize will not do:
+ * it is 32 bits on 9legacy's amd64, and goken has none); cabi.h
+ * describes the rest for the architecture (amd64/cabi.h, 386/cabi.h):
+ * glibc's structures.  On Plan 9 long is 32 bits on both, and
+ * there is no printf or FILE.  lower.py --libc renames the
  * affected names (its RENAMED list) to c_name, and this file provides
  * them, using only calls found in both 9front's and goken's libc.
  *
@@ -14,9 +19,16 @@
  */
 #include <u.h>
 #include <libc.h>
+#include "cabi.h"
 
 typedef struct CFile CFile;
 typedef struct Spec Spec;
+
+/* the translated code's long: pointer-sized, as uintptr */
+enum
+{
+	Longbits	= 8*sizeof(uintptr),
+};
 
 enum
 {
@@ -28,12 +40,12 @@ enum
  * With optimization, glibc's headers inline putc_unlocked and friends,
  * so translated code reads a FILE's _IO_write_ptr and _IO_write_end
  * directly and calls __overflow only when they meet.  A CFile starts with
- * the 216 bytes of a glibc FILE, all zero: the inline code always takes
- * the out-of-line path, which is ours.
+ * the bytes of a glibc FILE (cabi.h's Glibcfile), all zero: the inline
+ * code always takes the out-of-line path, which is ours.
  */
 struct CFile
 {
-	uchar	glibc[216];
+	uchar	glibc[Glibcfile];
 	int	fd;
 	int	wr;		/* opened for writing */
 	int	eof;
@@ -62,7 +74,8 @@ enum
 	Sint,
 	Sshort,		/* h */
 	Schar,		/* hh */
-	Svlong,		/* l ll z j t q: 64 bits under LP64 */
+	Slong,		/* l z t: a long (intptr) */
+	Svlong,		/* ll j q: 64 bits */
 };
 
 struct Spec
@@ -275,9 +288,13 @@ parsespec(char *fmt, Spec *sp, va_list *arg)
 				sp->size = Sshort;
 			continue;
 		case 'l':
+			sp->size = sp->size == Slong ? Svlong : Slong;
+			continue;
 		case 'z':
-		case 'j':
 		case 't':
+			sp->size = Slong;
+			continue;
+		case 'j':
 		case 'q':
 			sp->size = Svlong;
 			continue;
@@ -323,6 +340,8 @@ fmtsigned(CFile *f, Spec *sp, va_list *arg)
 
 	if(sp->size == Svlong)
 		v = va_arg(*arg, vlong);
+	else if(sp->size == Slong)
+		v = va_arg(*arg, intptr);
 	else
 		v = va_arg(*arg, int);
 	if(sp->size == Sshort)
@@ -351,6 +370,8 @@ fmtunsigned(CFile *f, Spec *sp, va_list *arg)
 
 	if(sp->size == Svlong)
 		u = va_arg(*arg, uvlong);
+	else if(sp->size == Slong)
+		u = va_arg(*arg, uintptr);
 	else
 		u = va_arg(*arg, uint);
 	if(sp->size == Sshort)
@@ -536,25 +557,24 @@ c_fprintf(CFile *f, char *fmt, ...)
 }
 
 /*
- * The v*printf functions are called by translated code, where a va_list
- * is the x86-64 ABI's: a pointer to a 24-byte __va_list_tag.  Translated
- * va_start (shim/stdarg.h) keeps the Plan 9 va_list in its first word.
+ * The v*printf functions are called by translated code, with a va_list
+ * as the architecture passes it, which cabi.h's cva makes Plan 9's.
  */
 
 int
 c_vprintf(char *fmt, void *ap)
 {
-	return cvfprintf(c_stdout, fmt, *(va_list*)ap);
+	return cvfprintf(c_stdout, fmt, cva(ap));
 }
 
 int
 c_vfprintf(CFile *f, char *fmt, void *ap)
 {
-	return cvfprintf(f, fmt, *(va_list*)ap);
+	return cvfprintf(f, fmt, cva(ap));
 }
 
 static int
-cvsnprintf(char *buf, uvlong size, char *fmt, va_list arg)
+cvsnprintf(char *buf, uintptr size, char *fmt, va_list arg)
 {
 	CFile f;
 	char dummy;
@@ -575,13 +595,13 @@ cvsnprintf(char *buf, uvlong size, char *fmt, va_list arg)
 }
 
 int
-c_vsnprintf(char *buf, uvlong size, char *fmt, void *ap)
+c_vsnprintf(char *buf, uintptr size, char *fmt, void *ap)
 {
-	return cvsnprintf(buf, size, fmt, *(va_list*)ap);
+	return cvsnprintf(buf, size, fmt, cva(ap));
 }
 
 int
-c_snprintf(char *buf, uvlong size, char *fmt, ...)
+c_snprintf(char *buf, uintptr size, char *fmt, ...)
 {
 	va_list arg;
 	int n;
@@ -632,8 +652,8 @@ c_puts(char *s)
 	return c_putc('\n', c_stdout);
 }
 
-uvlong
-c_fwrite(void *p, uvlong size, uvlong n, CFile *f)
+uintptr
+c_fwrite(void *p, uintptr size, uintptr n, CFile *f)
 {
 	if(cwrite(f, p, size*n) < 0)
 		return 0;
@@ -743,8 +763,8 @@ c_perror(char *s)
  * out-of-line halves of its inline macros.
  */
 
-uvlong
-c_fread(void *v, uvlong size, uvlong n, CFile *f)
+uintptr
+c_fread(void *v, uintptr size, uintptr n, CFile *f)
 {
 	uchar *p;
 	uvlong want, got;
@@ -787,7 +807,7 @@ c_ftello(CFile *f)
 	return pos - (f->n - f->p);
 }
 
-vlong
+intptr
 c_ftell(CFile *f)
 {
 	return c_ftello(f);
@@ -811,7 +831,7 @@ c_fseeko(CFile *f, vlong off, int whence)
 }
 
 int
-c_fseek(CFile *f, vlong off, int whence)
+c_fseek(CFile *f, intptr off, int whence)
 {
 	return c_fseeko(f, off, whence);
 }
@@ -910,7 +930,7 @@ c_vasprintf(char **out, char *fmt, void *ap)
 	va_list a, b;
 	int n;
 
-	a = *(va_list*)ap;
+	a = cva(ap);
 	b = a;
 	n = cvsnprintf(nil, 0, fmt, a);
 	*out = malloc(n + 1);
@@ -1000,13 +1020,14 @@ cstrtou(char *s, char **e, int base, uvlong max, int *neg)
 	return n;
 }
 
+/* a signed integer of bits bits */
 static vlong
-cstrtoll(char *s, char **e, int base)
+cstrtos(char *s, char **e, int base, int bits)
 {
 	uvlong n, max;
 	int neg;
 
-	max = (uvlong)1 << 63;	/* the magnitude of the most negative value */
+	max = (uvlong)1 << (bits - 1);	/* the magnitude of the most negative value */
 	n = cstrtou(s, e, base, max, &neg);
 	if(!neg && n == max){
 		cerrno = Erange;
@@ -1017,69 +1038,70 @@ cstrtoll(char *s, char **e, int base)
 	return n;
 }
 
+/* an unsigned integer of bits bits */
 static uvlong
-cstrtoull(char *s, char **e, int base)
+cstrtoun(char *s, char **e, int base, int bits)
 {
 	uvlong n;
 	int neg;
 
-	n = cstrtou(s, e, base, ~(uvlong)0, &neg);
+	n = cstrtou(s, e, base, ~(uvlong)0 >> (64 - bits), &neg);
 	if(neg)
 		return -n;
 	return n;
 }
 
-vlong
+intptr
 c_strtol(char *s, char **e, int base)
 {
-	return cstrtoll(s, e, base);
+	return cstrtos(s, e, base, Longbits);
 }
 
-uvlong
+uintptr
 c_strtoul(char *s, char **e, int base)
 {
-	return cstrtoull(s, e, base);
+	return cstrtoun(s, e, base, Longbits);
 }
 
-vlong
+intptr
 c_atol(char *s)
 {
-	return cstrtoll(s, nil, 10);
+	return cstrtos(s, nil, 10, Longbits);
 }
 
-vlong
+intptr
 __isoc23_strtol(char *s, char **e, int base)
 {
-	return cstrtoll(s, e, base);
+	return cstrtos(s, e, base, Longbits);
 }
 
 vlong
 __isoc23_strtoll(char *s, char **e, int base)
 {
-	return cstrtoll(s, e, base);
+	return cstrtos(s, e, base, 64);
 }
 
-uvlong
+uintptr
 __isoc23_strtoul(char *s, char **e, int base)
 {
-	return cstrtoull(s, e, base);
+	return cstrtoun(s, e, base, Longbits);
 }
 
 uvlong
 __isoc23_strtoull(char *s, char **e, int base)
 {
-	return cstrtoull(s, e, base);
+	return cstrtoun(s, e, base, 64);
 }
 
-vlong
-c_labs(vlong v)
+intptr
+c_labs(intptr v)
 {
 	if(v < 0)
 		return -v;
 	return v;
 }
 
-uvlong
+uintptr
 c_strlen(char *s)
 {
 	return strlen(s);
@@ -1088,8 +1110,8 @@ c_strlen(char *s)
 /*
  * POSIX file system calls used by libc++'s std::filesystem, on Plan 9's
  * dirstat, dirread, dirwstat, create and remove.  The structures are
- * glibc's x86-64 layouts and errno values are Linux's, since that is
- * what the translated code was compiled against.  Plan 9 has no
+ * glibc's (cabi.h) and errno values are Linux's, since that is what the
+ * translated code was compiled against.  Plan 9 has no
  * symbolic links: lstat is stat.
  */
 
@@ -1113,49 +1135,7 @@ enum
 	Pathmax		= 4096,
 };
 
-typedef struct Ctimespec Ctimespec;
-typedef struct Cstat Cstat;
-typedef struct Cdirent Cdirent;
 typedef struct Cdir Cdir;
-
-struct Ctimespec
-{
-	vlong	sec;
-	vlong	nsec;
-};
-
-/* glibc struct stat, x86-64: 144 bytes */
-struct Cstat
-{
-	uvlong	dev;
-	uvlong	ino;
-	uvlong	nlink;
-	uint	mode;
-	uint	uid;
-	uint	gid;
-	int	pad0;
-	uvlong	rdev;
-	vlong	size;
-	vlong	blksize;
-	vlong	blocks;
-	Ctimespec	atim;
-	Ctimespec	mtim;
-	Ctimespec	ctim;
-	vlong	reserved[3];
-};
-
-/* glibc struct dirent, x86-64: d_name at offset 19 */
-#pragma pack on
-struct Cdirent
-{
-	uvlong	ino;
-	vlong	off;
-	ushort	reclen;
-	uchar	type;
-	char	name[256];
-	uchar	pad[5];
-};
-#pragma pack off
 
 /* DIR */
 struct Cdir
@@ -1359,7 +1339,7 @@ c_rename(char *old, char *new)
 }
 
 char*
-c_getcwd(char *buf, uvlong size)
+c_getcwd(char *buf, uintptr size)
 {
 	if(buf == nil){
 		size = Pathmax;
@@ -1476,7 +1456,7 @@ c_closedir(Cdir *dp)
 
 /* GNU strerror_r (what glibc's headers select for C++): glibc's texts */
 char*
-strerror_r(int e, char *buf, uvlong size)
+strerror_r(int e, char *buf, uintptr size)
 {
 	char *s;
 
@@ -1559,7 +1539,7 @@ ceilf(float x)
 
 /* LLVM rewrites memcmp(...) == 0 as bcmp */
 int
-bcmp(void *a, void *b, uvlong n)
+bcmp(void *a, void *b, uintptr n)
 {
 	return memcmp(a, b, n);
 }
@@ -1669,6 +1649,9 @@ storeint(void *p, int size, uvlong v)
 	case Sshort:
 		*(ushort*)p = v;
 		break;
+	case Slong:
+		*(uintptr*)p = v;
+		break;
 	case Svlong:
 		*(uvlong*)p = v;
 		break;
@@ -1719,9 +1702,11 @@ cscanf(Src *src, char *fmt, va_list arg)
 			if(*fmt == 'h')
 				size = size == Sshort ? Schar : Sshort;
 			else if(*fmt == 'l'){
-				size = Svlong;
+				size = size == Slong ? Svlong : Slong;
 				isdouble = 1;
-			}else if(*fmt == 'z' || *fmt == 'j' || *fmt == 't' || *fmt == 'q' || *fmt == 'L'){
+			}else if(*fmt == 'z' || *fmt == 't')
+				size = Slong;
+			else if(*fmt == 'j' || *fmt == 'q' || *fmt == 'L'){
 				size = Svlong;
 				isdouble = 1;
 			}else
@@ -1835,7 +1820,7 @@ cscanf(Src *src, char *fmt, va_list arg)
 			else if(*fmt == 'x' || *fmt == 'X' || *fmt == 'p'){
 				base = 16;
 				if(*fmt == 'p')
-					size = Svlong;
+					size = Slong;	/* a pointer's */
 			}else if(*fmt == 'i')
 				base = 0;
 			for(i = 0; i < width && (c = sget(src)) >= 0; i++){
@@ -1883,7 +1868,7 @@ __isoc23_vsscanf(char *s, char *fmt, void *ap)
 
 	memset(&src, 0, sizeof src);
 	src.s = s;
-	return cscanf(&src, fmt, *(va_list*)ap);
+	return cscanf(&src, fmt, cva(ap));
 }
 
 int
@@ -2133,16 +2118,16 @@ strtold_l(char *s, char **e, void*)
 vlong
 __isoc23_strtoll_l(char *s, char **e, int base, void*)
 {
-	return cstrtoll(s, e, base);
+	return cstrtos(s, e, base, 64);
 }
 
 uvlong
 __isoc23_strtoull_l(char *s, char **e, int base, void*)
 {
-	return cstrtoull(s, e, base);
+	return cstrtoun(s, e, base, 64);
 }
 
-uvlong
+uintptr
 __ctype_get_mb_cur_max(void)
 {
 	return 1;
@@ -2298,8 +2283,8 @@ strcoll_l(char *a, char *b, void*)
 	return strcmp(a, b);
 }
 
-uvlong
-strxfrm_l(char *d, char *s, uvlong n, void*)
+uintptr
+strxfrm_l(char *d, char *s, uintptr n, void*)
 {
 	uvlong len;
 
@@ -2310,7 +2295,7 @@ strxfrm_l(char *d, char *s, uvlong n, void*)
 }
 
 int
-wmemcmp(int *a, int *b, uvlong n)
+wmemcmp(int *a, int *b, uintptr n)
 {
 	for(; n > 0; n--, a++, b++)
 		if(*a != *b)
@@ -2327,8 +2312,8 @@ wcscoll_l(int *a, int *b, void*)
 	return *a < *b ? -1 : 1;
 }
 
-uvlong
-wcsxfrm_l(int *d, int *s, uvlong n, void*)
+uintptr
+wcsxfrm_l(int *d, int *s, uintptr n, void*)
 {
 	uvlong len;
 
@@ -2361,7 +2346,7 @@ setlocale(int, char *name)
 }
 
 int
-swprintf(int*, uvlong, int*, ...)
+swprintf(int*, uintptr, int*, ...)
 {
 	return -1;
 }
@@ -2385,38 +2370,50 @@ wideend(int *s, char *buf, char *e, int **ep)
 		*ep = s + (e - buf);
 }
 
-vlong
-__isoc23_wcstoll(int *s, int **ep, int base)
+static vlong
+wcstos(int *s, int **ep, int base, int bits)
 {
 	char buf[128], *e;
 	vlong v;
 
-	v = cstrtoll(narrow(s, buf, sizeof buf), &e, base);
+	v = cstrtos(narrow(s, buf, sizeof buf), &e, base, bits);
+	wideend(s, buf, e, ep);
+	return v;
+}
+
+static uvlong
+wcstoun(int *s, int **ep, int base, int bits)
+{
+	char buf[128], *e;
+	uvlong v;
+
+	v = cstrtoun(narrow(s, buf, sizeof buf), &e, base, bits);
 	wideend(s, buf, e, ep);
 	return v;
 }
 
 vlong
+__isoc23_wcstoll(int *s, int **ep, int base)
+{
+	return wcstos(s, ep, base, 64);
+}
+
+intptr
 __isoc23_wcstol(int *s, int **ep, int base)
 {
-	return __isoc23_wcstoll(s, ep, base);
+	return wcstos(s, ep, base, Longbits);
 }
 
 uvlong
 __isoc23_wcstoull(int *s, int **ep, int base)
 {
-	char buf[128], *e;
-	uvlong v;
-
-	v = cstrtoull(narrow(s, buf, sizeof buf), &e, base);
-	wideend(s, buf, e, ep);
-	return v;
+	return wcstoun(s, ep, base, 64);
 }
 
-uvlong
+uintptr
 __isoc23_wcstoul(int *s, int **ep, int base)
 {
-	return __isoc23_wcstoull(s, ep, base);
+	return wcstoun(s, ep, base, Longbits);
 }
 
 double
@@ -2454,31 +2451,13 @@ strtold(char *s, char **e)
 	return strtod(s, e);
 }
 
-/* glibc struct tm, x86-64 */
-typedef struct Ctm Ctm;
-struct Ctm
-{
-	int	sec;
-	int	min;
-	int	hour;
-	int	mday;
-	int	mon;
-	int	year;
-	int	wday;
-	int	yday;
-	int	isdst;
-	int	pad;
-	vlong	gmtoff;
-	char	*zone;
-};
-
 static char	*wdays[] = { "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday" };
 static char	*months[] = { "January", "February", "March", "April", "May", "June", "July",
 	"August", "September", "October", "November", "December" };
 
 /* strftime in the "C" locale: the common conversions */
-uvlong
-strftime_l(char *buf, uvlong size, char *fmt, Ctm *tm, void*)
+uintptr
+strftime_l(char *buf, uintptr size, char *fmt, Ctm *tm, void*)
 {
 	char *p, *e, tmp[64];
 
@@ -2531,8 +2510,8 @@ strftime_l(char *buf, uvlong size, char *fmt, Ctm *tm, void*)
  * byte, and each byte is one character.
  */
 
-uvlong
-mbrtowc(int *wc, char *s, uvlong n, void*)
+uintptr
+mbrtowc(int *wc, char *s, uintptr n, void*)
 {
 	if(s == nil)
 		return 0;
@@ -2544,7 +2523,7 @@ mbrtowc(int *wc, char *s, uvlong n, void*)
 }
 
 int
-mbtowc(int *wc, char *s, uvlong n)
+mbtowc(int *wc, char *s, uintptr n)
 {
 	if(s == nil)
 		return 0;
@@ -2555,8 +2534,8 @@ mbtowc(int *wc, char *s, uvlong n)
 	return *s != 0;
 }
 
-uvlong
-mbsnrtowcs(int *dst, char **src, uvlong nms, uvlong len, void*)
+uintptr
+mbsnrtowcs(int *dst, char **src, uintptr nms, uintptr len, void*)
 {
 	uvlong i;
 	char *s;
@@ -2576,13 +2555,13 @@ mbsnrtowcs(int *dst, char **src, uvlong nms, uvlong len, void*)
 	return i;
 }
 
-uvlong
-mbsrtowcs(int *dst, char **src, uvlong len, void *ps)
+uintptr
+mbsrtowcs(int *dst, char **src, uintptr len, void *ps)
 {
-	return mbsnrtowcs(dst, src, ~(uvlong)0, len, ps);
+	return mbsnrtowcs(dst, src, ~(uintptr)0, len, ps);
 }
 
-uvlong
+uintptr
 wcrtomb(char *s, int wc, void*)
 {
 	if(s == nil)
@@ -2595,8 +2574,8 @@ wcrtomb(char *s, int wc, void*)
 	return 1;
 }
 
-uvlong
-wcsnrtombs(char *dst, int **src, uvlong nwc, uvlong len, void*)
+uintptr
+wcsnrtombs(char *dst, int **src, uintptr nwc, uintptr len, void*)
 {
 	uvlong i;
 	int *s;
@@ -2620,7 +2599,7 @@ wcsnrtombs(char *dst, int **src, uvlong nwc, uvlong len, void*)
 	return i;
 }
 
-uvlong
+uintptr
 wcslen(int *s)
 {
 	uvlong n;
@@ -2631,7 +2610,7 @@ wcslen(int *s)
 }
 
 int*
-wmemchr(int *s, int c, uvlong n)
+wmemchr(int *s, int c, uintptr n)
 {
 	uvlong i;
 
@@ -2678,6 +2657,7 @@ runmain(void*)
 void
 main(int argc, char **argv)
 {
+	p9archinit();	/* cabi.h */
 	margc = argc;
 	margv = argv;
 	p9runmain(runmain, nil);

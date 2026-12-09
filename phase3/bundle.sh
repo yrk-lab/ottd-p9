@@ -3,6 +3,7 @@
 #	OpenTTD for 9front (or, with sys=9legacy, 9legacy) as one file,
 #	named for the game's version and the system:
 #	work/openttd-<version>-9front-amd64.tgz, or -plan9-amd64 for 9legacy
+#	(arch=386: -386, the 386 build's binary, 8.openttd)
 #	(Plan 9 from Bell Labs carried on; the version is
 #	the release's, ../phase1/work/ottdrev), holding the directory
 #	openttd/ with the binary as Plan 9 names it before it
@@ -19,24 +20,30 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../phase1/common.sh"
 # sys=9legacy: the binary build.rc built (../phase5/run9legacy.sh)
 sys=${sys:-9front}
+arch=${arch:-amd64}
+case $arch in
+amd64)	O=6; tu=$here/../phase2/work/tu ;;
+386)	O=8; tu=$here/../phase2/work/386/tu ;;
+*)	fatal "arch=$arch: amd64 or 386" ;;
+esac
 case $sys in
 9front)	name=9front; title=9front; run=../phase2/run9front.sh ;;
 9legacy)	name=plan9; title=9legacy; run="../phase5/run9legacy.sh (script=phase5/build.rc)" ;;
 *)	fatal "sys=$sys: 9front or 9legacy" ;;
 esac
-bin=$here/../phase2/work/tu/obj.$sys/6.openttd
-[ -f "$bin" ] || fatal "no $bin: run $run"
+bin=$tu/obj.$sys/$O.openttd
+[ -f "$bin" ] || fatal "no $bin: run arch=$arch $run"
 for s in opengfx opensfx openmsx; do
 	[ -d "$data/openttd/baseset/$s" ] || fatal "no $s: run ../phase1/setup.sh"
 done
 
 version=$(cut -f1 "$work/ottdrev")
 [ -n "$version" ] || fatal "no version in $work/ottdrev: run ../phase1/setup.sh"
-tgz=$here/work/openttd-$version-$name-amd64.tgz
+tgz=$here/work/openttd-$version-$name-$arch.tgz
 b=$here/work/bundle
 rm -rf "${b:?}"
 mkdir -p "$b/openttd"
-cp "$bin" "$b/openttd/6.openttd"
+cp "$bin" "$b/openttd/$O.openttd"
 # the build's data (-L: copies, not links)
 for d in lang ai game media bin baseset; do
 	cp -rL "$work/build-p9/$d" "$b/openttd/$d"
@@ -48,7 +55,7 @@ done
 commit=$(git -C "$here/.." rev-parse --short=12 HEAD)
 git -C "$here/.." diff --quiet HEAD -- || commit="$commit (with uncommitted changes)"
 ottdhash=$(cut -f4 "$work/ottdrev")
-sed -e "s/@SYSTEM@/$title/g" -e "s/@VERSION@/$version/g" -e "s/@COMMIT@/$commit/g" -e "s/@OTTDHASH@/$ottdhash/g" \
+sed -e "s/@SYSTEM@/$title/g" -e "s/@ARCH@/$arch/g" -e "s/@BIN@/$O.openttd/g" -e "s/@VERSION@/$version/g" -e "s/@COMMIT@/$commit/g" -e "s/@OTTDHASH@/$ottdhash/g" \
 	"$here/bundle.README.Plan9" >"$b/openttd/README.Plan9"
 cp "$here/bundle.mkfile" "$b/openttd/mkfile"
 cp "$ref/README.md" "$b/openttd/README.md"

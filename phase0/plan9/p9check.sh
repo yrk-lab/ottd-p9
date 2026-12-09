@@ -36,7 +36,7 @@ srcdir=$(dirname "$src")
 name=$(basename "${src%.*}")
 d=$out/p9/$name
 inc="-I$goken/include -I$goken/include/ALL -I$goken/include/arch/amd64"
-ehinc="-I$top/eh -I$top/eh/plan9"
+ehinc="-I$top/eh -I$top/eh/plan9 -I$top/plan9/amd64"	# and the runtime's C ABI (cabi.h)
 cpp=
 case $src in
 *.cpp)	cpp=1 ;;

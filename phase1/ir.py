@@ -12,7 +12,10 @@
 #	tables, which are no C constants), fmt printing to a FILE through
 #	fwrite and putc (FMT_USE_FALLBACK_FILE: its glibc path works on the
 #	FILE's internal buffer pointers, which the Plan 9 runtime does not
-#	keep), and a fixed target.
+#	keep), and a fixed target: $irtarget's (default x86-64's; the
+#	triple and flags of ../phase0/common.sh's and common.sh's arch).
+#	$irinclude, old=new, changes an include directory: FreeType's
+#	headers in the architecture's model (ft9.sh).
 #	Units already compiled with the same command and newer than their
 #	source are skipped (the command is kept in outdir/<path>.cmd), unless
 #	the translator's flags changed (outdir/flags.txt), or one of the
@@ -32,7 +35,9 @@ import subprocess
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
-extra = ["--target=x86_64-unknown-linux-gnu", "-O1", "-g0", "-w", "-mlong-double-64", "-fno-pic", "-fno-pie",
+target = os.environ.get("irtarget", "--target=x86_64-unknown-linux-gnu").split()
+incmap = os.environ.get("irinclude", "").split("=", 1)
+extra = target + ["-O1", "-g0", "-w", "-mlong-double-64", "-fno-pic", "-fno-pie",
 	"-D_LIBCPP_DISABLE_EXTERN_TEMPLATE", "-D_LIBCPP_HAS_NO_INT128", "-DFMT_USE_INT128=0",
 	"-DFMT_USE_FALLBACK_FILE=1", "-U_FORTIFY_SOURCE"]
 
@@ -67,6 +72,9 @@ def convert(entry, out, outdir):
 		if x == entry["file"]:
 			i += 1
 			continue
+		# -I dir, or -isystem dir (CMake's for FreeType)
+		if len(incmap) == 2 and x in (incmap[0], "-I" + incmap[0]):
+			x = x[:len(x) - len(incmap[0])] + incmap[1]
 		cmd.append(x)
 		i += 1
 	return cmd + extra + ["-c", "-emit-llvm", "-o", out, entry["file"]]

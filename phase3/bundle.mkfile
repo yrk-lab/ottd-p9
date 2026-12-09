@@ -1,30 +1,33 @@
 # Install OpenTTD (README.Plan9).
-#	mk install	for yourself: $home/bin/$cputype/openttd, the data
+#	mk install	for yourself: $home/bin/$objtype/openttd, the data
 #			in $home/lib/openttd
-#	mk BIN=/$cputype/bin install
+#	mk BIN=/$objtype/bin install
 #			for everyone (as the host owner): the data in
 #			/sys/lib/openttd
 #	mk uninstall	the same, the other way
 # The game finds its data in either place; its own files (configuration,
-# saves) are always in $home/lib/openttd.
+# saves) are always in $home/lib/openttd.  The binary is $O.openttd
+# (6.openttd for amd64, 8.openttd for 386), as $objtype names it.
 
-BIN=$home/bin/$cputype
+</$objtype/mkfile
+
+BIN=$home/bin/$objtype
 DATA=lang ai game media bin baseset
 
 install:V:
-	if(~ $BIN $home/bin/$cputype)
+	if(~ $BIN $home/bin/$objtype)
 		lib=$home/lib/openttd
 	if not
 		lib=/sys/lib/openttd
 	mkdir -p $BIN
-	cp 6.openttd $BIN/openttd
+	cp $O.openttd $BIN/openttd
 	for(d in $DATA){
 		mkdir -p $lib/$d
 		dircp $d $lib/$d
 	}
 
 uninstall:V:
-	if(~ $BIN $home/bin/$cputype)
+	if(~ $BIN $home/bin/$objtype)
 		lib=$home/lib/openttd
 	if not
 		lib=/sys/lib/openttd

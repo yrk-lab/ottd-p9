@@ -1,17 +1,18 @@
-OpenTTD for @SYSTEM@ (amd64)
+OpenTTD for @SYSTEM@ (@ARCH@)
 
 OpenTTD @VERSION@, translated from C++ to C and compiled with @SYSTEM@'s
 own compilers (https://github.com/yrk-lab/ottd-p9).  This directory
-has the game (6.openttd: a Plan 9 binary, before it is installed),
+has the game (@BIN@: a Plan 9 binary, before it is installed),
 the data it needs (lang, ai, game, media, bin, baseset, with the
 free base sets OpenGFX, OpenSFX and OpenMSX), an mkfile to install
 it, the licences (doc) and OpenTTD's own README.md.  The binary is
-@SYSTEM@'s: there is a bundle for 9front and one for 9legacy.
+@SYSTEM@'s, for @ARCH@: there are bundles for 9front and 9legacy,
+for amd64 and for 386.
 
 Run it in place
 
 	cd openttd
-	./6.openttd
+	./@BIN@
 
 from a rio window (the game takes the window; it may be resized),
 or on the bare screen.  The game finds its data next to the binary.
@@ -20,10 +21,10 @@ Install it
 
 	mk install
 
-for yourself: the binary as $home/bin/$cputype/openttd, the data in
+for yourself: the binary as $home/bin/@ARCH@/openttd, the data in
 $home/lib/openttd.  For everyone (as the host owner):
 
-	mk BIN=/$cputype/bin install
+	mk BIN=/@ARCH@/bin install
 
 puts the data in /sys/lib/openttd.  mk uninstall (with the same BIN)
 takes it away again.  Then run openttd.
@@ -45,14 +46,15 @@ as a file named genmidi, can be put in a baseset directory.
 
 On 9legacy
 
-There is no sound (no audio device on amd64), and the keyboard gives
+Sound where 9legacy has a device for it (not on amd64), no music
+(no MIDI player), and the keyboard gives
 characters only, not keys going down and up: a held arrow key does
 not scroll the map (drag with the right button, or use the arrows
 one press at a time).
 
 A server
 
-	./6.openttd -D
+	./@BIN@ -D
 
 is a dedicated server on port 3979; other OpenTTD 15.3 games (on
 any system) can join it.  Its console reads the server's standard

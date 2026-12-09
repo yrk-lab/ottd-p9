@@ -69,9 +69,83 @@ takes screenshots (`work/out/screen.t.png`). run9legacy.sh compares the saves wi
   makes its window current (`screens/9legacy-rio-focus.png`: 35, 58, 70, 78 s). 4e's rio does not act on
   `current` written to a window's wctl, which 9front's test uses: `focus-rio.input` clicks instead.
 
+## 386 (issue #30)
+
+The same tree has a 386 terminal kernel, `386/9pcf`, with virtio9p too:
+`arch=386 ./run9legacy.sh` boots it in qemu-system-i386 (2 GB) with the same
+devices, termrc.local and vmsh. `$objtype` is then 386, and the compilers are
+8c and 8l.
+
+	arch=386 script=phase5/tests.rc ./run9legacy.sh
+
+`tests.rc` builds FreeType with the native compiler, then builds and runs the
+runtime with phase 0's tests in the trees the host left, with mk SYS=9legacy:
+`../phase0/tu/test.sh`'s (tests_tu) and `../phase0/tu/one.sh`'s (tests/, each
+one unit), made on the host with `arch=386` (in `../phase0/out/386`). Without
+arch it does the same for amd64 with 6c.
+
+Checked with 9legacy's own 8c and 8l: tests_tu 3 of 3 and tests/ 15 of 15, the
+same output as the native Linux builds'.
+
+The game itself, as build.rc builds and runs it for amd64: build.rc takes
+the compilers ($O) and the trees from `$objtype` (`../phase2/work/386/tu`,
+`../phase0/out/386`), so the same commands with `arch=386` check 386:
+
+	arch=386 script=phase5/build.rc ./run9legacy.sh
+	arch=386 script=phase5/build.rc gui=1 guitime=70 guishots="20 30 45 58 64" guiinput=../phase3/newgame9f.input ./run9legacy.sh
+	arch=386 script=phase5/build.rc gui=1 guirio=1 guifocus="40 60" guitime=85 guishots="35 52 58 70 78" guiinput=focus-rio.input ./run9legacy.sh
+
+- Built in the VM with 9legacy's 8c and 8l (620 commands, about 4 minutes
+  with KVM), FreeType too; `8.openttd -h` says OpenTTD 15.3.
+- The gate's scenarios, 100000 ticks: world and regression the same as the
+  reference's (amd64 Linux's).
+- t2, the threads' test: 10 of 10 as expected.
+- The dedicated server: the stock Linux client joined, stayed, no desync; the
+  server quit on the interrupt and left nothing behind.
+- The GUI on the bare screen with the same input as amd64's
+  (`screens/9legacy386-input-timeline.png`): the survey dismissed, a new
+  game, the console with "help".  It first died of "sys: fp: invalid
+  operation" in its game-loop thread: 9legacy's 386 kernel starts a fork's
+  FPU afresh, with Plan 9's traps, so every process of the runtime's
+  (`thread9f.c`) now takes main's setting.
+- In a rio window (`screens/9legacy386-rio-focus.png`: 35, 58, 70, 78 s): the
+  game's cursor while its window is current, none of the game's while rc's
+  is, the game's again after the click.  rio's own cursor, which amd64's
+  shots show over the game at 58 s, is not in the 386 shots.
+
+OpenTTD itself is built for 386 on the host with goken's 8c and 8l
+(`arch=386 ./buildtu.sh` in phase 2), and passes phase 1's gate there: world
+and regression saves the same as the reference's.  What 386 needed beyond the
+build wiring:
+
+- llvm-cbe: i386 passes every struct argument byval; a byval argument is cast
+  to its own type where the value's type is another.
+- llvm-cbe `-cbe-split-i64`: a variable for each 64-bit value, as 8c runs out
+  of registers in deep 64-bit expressions.
+- llvm-cbe `-cbe-fptoi-via-i64`: 8c folds `(int)f` used as unsigned into its
+  float-to-unsigned conversion, which rounds to nearest and gives 0 for
+  negative values (`tests/m2_fptoi.cpp`); through int64_t it truncates.
+- The x87 in double precision at start (`cabi.h`'s p9archinit), as Plan 9's
+  kernel starts a process and Linux does not (`tests/m1_double.cpp`).
+- mkinvoke: a byval wrapper is named by its struct's layout, not only its IR
+  name: units give one name to different types (`tests_tu/t3`).
+- The inliner at 200 for i686 (`-mllvm -inline-threshold=200`, below its
+  default 225: `../phase1/common.sh`): tcp_content.cpp uses
+  `TryGetBaseSetFile<SoundsSet>`, which it sees only declared, and at 225
+  sound.cpp's implicit instance, the only one, is inlined away (8l:
+  undefined).  A flag, not a patch: OpenTTD's patches stay the Plan 9 ones.
+
 ## The bundle
 
 `sys=9legacy ../phase3/bundle.sh` makes `../phase3/work/openttd-<version>-plan9-amd64.tgz` (9front's is `-9front-amd64`): the binary 9legacy's
 compilers built (`obj.9legacy`), the same data and mkfile as 9front's bundle, README.Plan9 naming the system.
 `bundletest.rc` (`script=phase5/bundletest.rc ./run9legacy.sh`) unpacks it in a fresh home, installs it with
 `mk install` and plays 100 ticks with the installed binary: it found its data and saved on exit.
+
+For 386, `sys=9legacy arch=386 ../phase3/bundle.sh` makes
+`openttd-<version>-plan9-386.tgz` from the 386 build (`8.openttd`, from
+`../phase2/work/386/tu/obj.9legacy`); the bundle's mkfile installs
+`$O.openttd` in `$home/bin/$objtype`, so the same mkfile serves both.
+`arch=386 script=phase5/bundletest.rc ./run9legacy.sh` checks it as for
+amd64: installed, 100 ticks played, saved on exit (and amd64's again, with
+the mkfile changed).

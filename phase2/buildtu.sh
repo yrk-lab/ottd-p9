@@ -10,13 +10,22 @@
 #	obj.linux/o.openttd, ../phase3/run_p9p.sh's), and 9front builds the same
 #	tree with mk SYS=9front (run9front.sh).  The data directories are linked
 #	next to it, as for the Linux builds.
+#	With arch=386 (../phase0/common.sh), from ../phase1/work/386/tr
+#	into work/386/tu (obj.goken/8.openttd).
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 out= work=
 . "$here/../phase0/common.sh"
 p1=$(realpath "$here/../phase1/work")
-ir=$p1/tr/ir
-d=$here/work/tu
+case $arch in
+amd64)
+	ir=$p1/tr/ir
+	d=$here/work/tu
+	;;
+*)
+	ir=$p1/$arch/tr/ir
+	d=$here/work/$arch/tu
+esac
 [ -f "$ir/units.txt" ] || fatal "no $ir/units.txt: run ../phase1/translate.sh ir"
 mkdir -p "$d"
 

@@ -8,9 +8,6 @@
 #		everything but main; drop dead code
 #	lower	exception lowering (phase0 lowereh): eh.ll + invoke.c
 #	cbe	llvm-cbe: openttd.c
-#	cc	gcc (the stand-in for the Plan 9 compiler; $ccopt, default
-#		-O0: one 130 MB C file) with the phase0
-#		runtime (eh, rt.c) and nothreads.c: tr/openttd
 #	Default: all steps.  link writes externals.txt, the functions and
 #	data the program still needs from outside: the OS layer that the
 #	Plan 9 runtime has to provide.
@@ -23,7 +20,6 @@ out= work=
 out= work=
 . "$(dirname "$0")/common.sh"
 
-tr=$work/tr
 mkdir -p "$tr"
 
 step()
@@ -40,7 +36,9 @@ do_ir()
 	local f
 	[ -f "$work/build-p9/compile_commands.json" ] || fatal "no compile_commands.json: run build_p9.sh"
 	[ -d "$zlib" ] || fatal "no $zlib: run setup.sh"
-	python3 "$top/ir.py" "$work/build-p9/compile_commands.json" "$tr/ir" || return 1
+	# the target and the architecture's flags (../phase0/common.sh,
+	# common.sh); FreeType's headers this architecture's (ft9.sh)
+	irtarget="--target=$triple $archflags $irflags" irinclude="$work/ft9/include=$ft9/include" 		python3 "$top/ir.py" "$work/build-p9/compile_commands.json" "$tr/ir" || return 1
 	mkdir -p "$tr/ir/zlib"
 	for f in $zlibsrcs; do
 		# as zlib's configure would on Linux
@@ -124,22 +122,7 @@ do_cbe()
 	echo "openttd.c: $(wc -l <"$tr/openttd.c") lines, $(du -h "$tr/openttd.c" | cut -f1)"
 }
 
-do_cc()
-{
-	gcc -w ${ccopt:--O0} -std=gnu11 -fno-builtin -I"$p0/eh" -I"$p0/eh/unix" \
-		"$tr/openttd.c" "$tr/invoke.c" "$p0/eh/eh_rt.c" "$p0/rt.c" "$top/nothreads.c" "$p0/plan9/draw_none.c" "$p0/plan9/audio_none.c" "$p0/plan9/plumb_none.c" "$p0/plan9/cons_none.c" \
-		-lm -o "$tr/openttd" 2>&1 | grep -v 'warning:' | head -40
-	[ -x "$tr/openttd" ] || return 1
-	# the data OpenTTD finds next to its executable (languages, scripts,
-	# media), from the native build of the same source
-	local d
-	for d in lang ai game baseset media bin; do
-		ln -sfn "$work/build-p9/$d" "$tr/$d"
-	done
-	echo "built $tr/openttd"
-}
-
-steps=${*:-ir link lower cbe cc}
+steps=${*:-ir link lower cbe}
 for s in $steps; do
 	step $s
 done

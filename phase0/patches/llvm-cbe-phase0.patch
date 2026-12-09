@@ -1,8 +1,8 @@
 diff --git a/lib/Target/CBackend/CBackend.cpp b/lib/Target/CBackend/CBackend.cpp
-index 8d57096..e8435e2 100644
+index 8d57096..a486221 100644
 --- a/lib/Target/CBackend/CBackend.cpp
 +++ b/lib/Target/CBackend/CBackend.cpp
-@@ -52,6 +52,14 @@ namespace llvm_cbe {
+@@ -52,6 +52,28 @@ namespace llvm_cbe {
  
  using namespace llvm;
  
@@ -13,11 +13,25 @@ index 8d57096..e8435e2 100644
 +             "records up to the word, which breaks LLVM-computed offsets)"),
 +    cl::init(false));
 +
++static cl::opt<bool> CBESplitI64(
++    "cbe-split-i64",
++    cl::desc("Give every 64-bit integer result a variable of its own instead "
++             "of inlining it into its use (Plan 9 8c runs out of the 386's "
++             "registers in deep 64-bit expressions)"),
++    cl::init(false));
++
++static cl::opt<bool> CBEFPToIViaI64(
++    "cbe-fptoi-via-i64",
++    cl::desc("Convert floating point to integers of 32 bits or less through "
++             "int64_t: Plan 9 8c folds (int)f used as unsigned into its "
++             "float-to-unsigned conversion, which rounds to nearest and "
++             "gives 0 for negative values; its float-to-vlong truncates"),
++    cl::init(false));
 +
  static cl::opt<bool> DeclareLocalsLate(
      "cbe-declare-locals-late",
      cl::desc("C backend: Declare local variables at the point they're first "
-@@ -158,6 +166,14 @@ static bool isEmptyType(Type *Ty) {
+@@ -158,6 +180,14 @@ static bool isEmptyType(Type *Ty) {
  
  bool CWriter::isEmptyType(Type *Ty) const { return llvm_cbe::isEmptyType(Ty); }
  
@@ -32,7 +46,17 @@ index 8d57096..e8435e2 100644
  /// Peel off outer array types which have zero elements.
  /// This is useful for pointers types. It isn't reasonable for values.
  Type *CWriter::skipEmptyArrayTypes(Type *Ty) const {
-@@ -608,17 +624,52 @@ CWriter::printTypeName(raw_ostream &Out, Type *Ty, bool isSigned,
+@@ -204,6 +234,9 @@ bool CWriter::isInlinableInst(Instruction &I) const {
+     // Don't inline a load across a store or other bad things!
+     return false;
+ 
++  if (CBESplitI64 && I.getType()->isIntegerTy(64))
++    return false;
++
+   // Must not be used in inline asm, extractelement, or shufflevector.
+   if (I.hasOneUse()) {
+     Instruction &User = cast<Instruction>(*I.user_back());
+@@ -608,17 +641,52 @@ CWriter::printTypeName(raw_ostream &Out, Type *Ty, bool isSigned,
    }
  }
  
@@ -85,7 +109,7 @@ index 8d57096..e8435e2 100644
      if (empty)
        Out << "/* "; // skip zero-sized types
      printTypeName(Out, *I, false) << " field" << utostr(Idx);
-@@ -627,10 +678,15 @@ raw_ostream &CWriter::printStructDeclaration(raw_ostream &Out,
+@@ -627,10 +695,15 @@ raw_ostream &CWriter::printStructDeclaration(raw_ostream &Out,
      else
        Out << ";\n";
    }
@@ -101,7 +125,7 @@ index 8d57096..e8435e2 100644
    if (STy->isPacked())
      Out << "#ifdef _MSC_VER\n#pragma pack(pop)\n#endif\n";
    return Out;
-@@ -895,9 +951,15 @@ raw_ostream &CWriter::printArrayDeclaration(raw_ostream &Out, ArrayType *ATy) {
+@@ -895,9 +968,15 @@ raw_ostream &CWriter::printArrayDeclaration(raw_ostream &Out, ArrayType *ATy) {
    cwriter_assert(!isEmptyType(ATy));
    // Arrays are wrapped in structs to allow them to have normal
    // value semantics (avoiding the array "decay").
@@ -117,7 +141,7 @@ index 8d57096..e8435e2 100644
    return Out;
  }
  
-@@ -1176,8 +1238,12 @@ void CWriter::printConstant(Constant *CPV, enum OperandContext Context) {
+@@ -1176,8 +1255,12 @@ void CWriter::printConstant(Constant *CPV, enum OperandContext Context) {
  
      case Instruction::GetElementPtr:
        Out << "(";
@@ -131,7 +155,7 @@ index 8d57096..e8435e2 100644
        Out << ")";
        return;
      case Instruction::Select:
-@@ -1538,12 +1604,35 @@ void CWriter::printConstant(Constant *CPV, enum OperandContext Context) {
+@@ -1538,12 +1621,35 @@ void CWriter::printConstant(Constant *CPV, enum OperandContext Context) {
        Out << "{ ";
      }
  
@@ -167,7 +191,7 @@ index 8d57096..e8435e2 100644
          if (printed)
            Out << ", ";
          printConstant(Constant::getNullValue(ElTy), Context);
-@@ -1556,6 +1645,7 @@ void CWriter::printConstant(Constant *CPV, enum OperandContext Context) {
+@@ -1556,6 +1662,7 @@ void CWriter::printConstant(Constant *CPV, enum OperandContext Context) {
          Constant *C = cast<Constant>(CPV->getOperand(i));
          if (isEmptyType(C->getType()))
            continue;
@@ -175,7 +199,7 @@ index 8d57096..e8435e2 100644
          if (printed)
            Out << ", ";
          printConstant(C, Context);
-@@ -2547,6 +2637,13 @@ void CWriter::generateHeader(Module &M) {
+@@ -2547,6 +2654,13 @@ void CWriter::generateHeader(Module &M) {
          Out << "__thread ";
  
        Type *ElTy = I->getValueType();
@@ -189,7 +213,7 @@ index 8d57096..e8435e2 100644
        unsigned Alignment = I->getAlignment();
        bool IsOveraligned =
            Alignment && Alignment > TD->getABITypeAlign(ElTy).value();
-@@ -2594,6 +2691,11 @@ void CWriter::generateHeader(Module &M) {
+@@ -2594,6 +2708,11 @@ void CWriter::generateHeader(Module &M) {
        case Intrinsic::ssub_sat:
        case Intrinsic::sshl_sat:
        case Intrinsic::ushl_sat:
@@ -201,7 +225,7 @@ index 8d57096..e8435e2 100644
        case Intrinsic::bswap:
        case Intrinsic::ceil:
        case Intrinsic::ctlz:
-@@ -2630,7 +2732,11 @@ void CWriter::generateHeader(Module &M) {
+@@ -2630,7 +2749,11 @@ void CWriter::generateHeader(Module &M) {
            I->getName() == "trunc" || I->getName() == "truncf" ||
            I->getName() == "rint" || I->getName() == "rintf" ||
            I->getName() == "floor" || I->getName() == "floorf" ||
@@ -214,7 +238,7 @@ index 8d57096..e8435e2 100644
          I->getName() == "alloca" || I->getName() == "_alloca" ||
          I->getName() == "_chkstk" || I->getName() == "__chkstk" ||
          I->getName() == "___chkstk_ms")
-@@ -2714,8 +2820,11 @@ void CWriter::generateHeader(Module &M) {
+@@ -2714,8 +2837,11 @@ void CWriter::generateHeader(Module &M) {
  
        Type *ElTy = I->getValueType();
        unsigned Alignment = I->getAliaseeObject()->getAlignment();
@@ -227,7 +251,7 @@ index 8d57096..e8435e2 100644
        if (IsOveraligned) {
          headerUseAligns();
          Out << "__PREFIXALIGN__(" << Alignment << ") ";
-@@ -3602,6 +3711,23 @@ void CWriter::printModuleTypes(raw_ostream &Out) {
+@@ -3602,6 +3728,23 @@ void CWriter::printModuleTypes(raw_ostream &Out) {
    // printed in the correct order.
    Out << "\n/* Types Declarations */\n";
  
@@ -251,7 +275,7 @@ index 8d57096..e8435e2 100644
    // Collect types referenced by structs and global functions, and
    // forward-declare the structs.
    {
-@@ -3628,6 +3754,8 @@ void CWriter::printModuleTypes(raw_ostream &Out) {
+@@ -3628,6 +3771,8 @@ void CWriter::printModuleTypes(raw_ostream &Out) {
    // Emit them now, before the function that uses them is emitted
    for (auto &F : prototypesToGen) {
      Out << '\n';
@@ -260,7 +284,7 @@ index 8d57096..e8435e2 100644
      printFunctionProto(Out, F, GetValueName(F));
      Out << ";\n";
    }
-@@ -3673,9 +3801,15 @@ void CWriter::printContainedTypes(raw_ostream &Out, Type *Ty,
+@@ -3673,9 +3818,15 @@ void CWriter::printContainedTypes(raw_ostream &Out, Type *Ty,
    // Check to see if we have already printed this struct.
    if (!TypesPrinted.insert(Ty).second)
      return;
@@ -278,7 +302,7 @@ index 8d57096..e8435e2 100644
  
    // Print all contained types first.
    for (Type::subtype_iterator I = Ty->subtype_begin(), E = Ty->subtype_end();
-@@ -4237,6 +4371,20 @@ void CWriter::visitBinaryOperator(BinaryOperator &I) {
+@@ -4237,6 +4388,20 @@ void CWriter::visitBinaryOperator(BinaryOperator &I) {
      // Certain instructions require the operand to be forced to a specific type
      // so we use writeOperandWithCast here instead of writeOperand. Similarly
      // below for operand 1
@@ -299,7 +323,27 @@ index 8d57096..e8435e2 100644
      writeOperandWithCast(I.getOperand(0), I.getOpcode());
  
      switch (I.getOpcode()) {
-@@ -4456,6 +4604,13 @@ void CWriter::visitCastInst(CastInst &I) {
+@@ -4435,6 +4600,19 @@ void CWriter::visitCastInst(CastInst &I) {
+     return;
+   }
+ 
++  if (CBEFPToIViaI64 &&
++      (I.getOpcode() == Instruction::FPToSI ||
++       I.getOpcode() == Instruction::FPToUI) &&
++      DstTy->isIntegerTy() && DstTy->getIntegerBitWidth() > 1 &&
++      DstTy->getIntegerBitWidth() <= 32) {
++    Out << '(';
++    printCast(I.getOpcode(), SrcTy, DstTy);
++    Out << "(int64_t)";
++    writeOperand(I.getOperand(0), ContextCasted);
++    Out << ')';
++    return;
++  }
++
+   Out << '(';
+   printCast(I.getOpcode(), SrcTy, DstTy);
+ 
+@@ -4456,6 +4634,13 @@ void CWriter::visitCastInst(CastInst &I) {
    Out << ')';
  }
  
@@ -313,7 +357,7 @@ index 8d57096..e8435e2 100644
  void CWriter::visitSelectInst(SelectInst &I) {
    CurInstr = &I;
  
-@@ -4498,7 +4653,7 @@ static void printLimitValue(IntegerType &Ty, bool isSigned, bool isMax,
+@@ -4498,7 +4683,7 @@ static void printLimitValue(IntegerType &Ty, bool isSigned, bool isMax,
    if (isSigned)
      Out << sprefix << type << (isMax ? "_MAX" : "_MIN");
    else
@@ -322,7 +366,7 @@ index 8d57096..e8435e2 100644
  }
  
  #ifndef NDEBUG
-@@ -4532,6 +4687,7 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
+@@ -4532,6 +4717,7 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
    case Intrinsic::sshl_sat:
    case Intrinsic::smin:
    case Intrinsic::smax:
@@ -330,7 +374,7 @@ index 8d57096..e8435e2 100644
      isSigned = true;
      break;
    }
-@@ -4569,6 +4725,8 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
+@@ -4569,6 +4755,8 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
      case Intrinsic::ctlz:
      case Intrinsic::cttz:
      case Intrinsic::powi:
@@ -339,7 +383,7 @@ index 8d57096..e8435e2 100644
        break;
      }
      printTypeName(Out, funT->getParamType(i), isSigned);
-@@ -4593,6 +4751,38 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
+@@ -4593,6 +4781,38 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
        }
        Out << ");\n";
      }
@@ -378,7 +422,7 @@ index 8d57096..e8435e2 100644
    } else if (elemIntT) {
      // handle integer ops
      cwriter_assert(isSupportedIntegerSize(*elemIntT) &&
-@@ -4641,12 +4831,28 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
+@@ -4641,12 +4861,28 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
  
      case Intrinsic::umul_with_overflow:
        cwriter_assert(cast<StructType>(retT)->getElementType(0) == elemT);
@@ -409,7 +453,7 @@ index 8d57096..e8435e2 100644
        break;
      
      case Intrinsic::uadd_sat:
-@@ -4730,6 +4936,18 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
+@@ -4730,6 +4966,18 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
        Out << " : r;\n";
        break;
  
@@ -428,7 +472,7 @@ index 8d57096..e8435e2 100644
      case Intrinsic::bswap:
        cwriter_assert(retT == elemT);
        cwriter_assert(!isa<VectorType>(retT));
-@@ -4792,7 +5010,8 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
+@@ -4792,7 +5040,8 @@ void CWriter::printIntrinsicDefinition(FunctionType *funT, unsigned Opcode,
        Out << "  r = a < b ? a : b;\n";
        break;
      case Intrinsic::abs:
@@ -438,7 +482,7 @@ index 8d57096..e8435e2 100644
        break;
      case Intrinsic::is_constant:
        Out << "  r = 0 /* llvm.is.constant */;\n";
-@@ -4903,6 +5122,11 @@ bool CWriter::lowerIntrinsics(Function &F) {
+@@ -4903,6 +5152,11 @@ bool CWriter::lowerIntrinsics(Function &F) {
            case Intrinsic::ssub_sat:
            case Intrinsic::ushl_sat:
            case Intrinsic::sshl_sat:
@@ -450,7 +494,7 @@ index 8d57096..e8435e2 100644
            case Intrinsic::bswap:
            case Intrinsic::ceil:
            case Intrinsic::ctlz:
-@@ -5048,10 +5272,12 @@ void CWriter::visitCallInst(CallInst &I) {
+@@ -5048,10 +5302,12 @@ void CWriter::visitCallInst(CallInst &I) {
      // emit cast for the first argument to type expected by header prototype
      // the jmp_buf type is an array, so the array-to-pointer decay adds the
      // strange extra *'s
@@ -465,7 +509,35 @@ index 8d57096..e8435e2 100644
    }
  
    for (; AI != AE; ++AI, ++ArgNo) {
-@@ -5245,6 +5471,11 @@ bool CWriter::visitBuiltinCall(CallInst &I, Intrinsic::ID ID) {
+@@ -5066,9 +5322,24 @@ void CWriter::visitCallInst(CallInst &I) {
+       Out << ')';
+     }
+     // Check if the argument is expected to be passed by value.
+-    if (I.getAttributes().hasAttributeAtIndex(ArgNo + 1, Attribute::ByVal))
+-      writeOperandDeref(*AI);
+-    else
++    // With opaque pointers the operand is a void*: unless its address is
++    // exposed (an alloca, a global, a byval argument) as the struct the
++    // callee takes, cast it to the struct's pointer before dereferencing
++    // (i386 passes every struct byval, also from a pointer parameter, a
++    // loaded pointer, or a constant of another struct type)
++    if (I.getAttributes().hasAttributeAtIndex(ArgNo + 1, Attribute::ByVal)) {
++      Type *BT = I.getParamByValType(ArgNo);
++      std::optional<Type *> XT = tryGetTypeOfAddressExposedValue(*AI);
++      if (XT && *XT == BT) {
++        writeOperandDeref(*AI);
++      } else {
++        Out << "*((";
++        printTypeName(Out, BT);
++        Out << "*)";
++        writeOperand(*AI);
++        Out << ")";
++      }
++    } else
+       writeOperand(*AI, ContextCasted);
+     PrintedArg = true;
+   }
+@@ -5245,6 +5516,11 @@ bool CWriter::visitBuiltinCall(CallInst &I, Intrinsic::ID ID) {
    case Intrinsic::usub_with_overflow:
    case Intrinsic::umul_with_overflow:
    case Intrinsic::smul_with_overflow:
@@ -477,7 +549,7 @@ index 8d57096..e8435e2 100644
    case Intrinsic::bswap:
    case Intrinsic::ctlz:
    case Intrinsic::ctpop:
-@@ -5481,9 +5712,26 @@ void CWriter::printGEPExpression(Value *Ptr, unsigned NumOperands,
+@@ -5481,9 +5757,26 @@ void CWriter::printGEPExpression(Value *Ptr, unsigned NumOperands,
  
    Out << '(';
    // Start with operand #2: First operand is the Ptr, and first indexing operand
@@ -507,7 +579,7 @@ index 8d57096..e8435e2 100644
    }
  
    // The first index of a GEP is special. It does pointer arithmetic without
-@@ -5507,8 +5755,15 @@ void CWriter::printGEPExpression(Value *Ptr, unsigned NumOperands,
+@@ -5507,8 +5800,15 @@ void CWriter::printGEPExpression(Value *Ptr, unsigned NumOperands,
        // Print P rather than (&P)[0]
        Out << '(';
        if (SourceType && SourceType.value() != ExposedType.value()) {
@@ -524,7 +596,7 @@ index 8d57096..e8435e2 100644
          Out << "*)";
        }
        Out << '&';
-@@ -5522,7 +5777,9 @@ void CWriter::printGEPExpression(Value *Ptr, unsigned NumOperands,
+@@ -5522,7 +5822,9 @@ void CWriter::printGEPExpression(Value *Ptr, unsigned NumOperands,
        writeOperand(Ptr);
        Out << ")->field" << cast<ConstantInt>(I.getOperand())->getZExtValue()
            << ')';
@@ -535,7 +607,7 @@ index 8d57096..e8435e2 100644
        ++I;
        Out << ')';
      } else {
-@@ -5559,6 +5816,10 @@ void CWriter::printGEPExpression(Value *Ptr, unsigned NumOperands,
+@@ -5559,6 +5861,10 @@ void CWriter::printGEPExpression(Value *Ptr, unsigned NumOperands,
        Out << "->array[";
        writeOperandWithCast(Opnd, Instruction::GetElementPtr);
        Out << ']';

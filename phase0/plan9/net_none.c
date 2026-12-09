@@ -7,6 +7,7 @@
  */
 #include <u.h>
 #include <libc.h>
+#include "cabi.h"
 
 int	*__errno_location(void);	/* libc_p9.c */
 void	c_seterrno(void);
@@ -55,7 +56,7 @@ c_close(int fd)
 
 /* FIONBIO succeeds, as for net_p9.c's sockets; nothing else is supported */
 int
-c_ioctl(int, uvlong req, ...)
+c_ioctl(int, uintptr req, ...)
 {
 	if(req == Fionbio)
 		return 0;
@@ -102,26 +103,26 @@ c_connect(int, void*, uint)
 	return nosock();
 }
 
-vlong
-c_send(int, void*, uvlong, int)
+intptr
+c_send(int, void*, uintptr, int)
 {
 	return nosock();
 }
 
-vlong
-c_sendto(int, void*, uvlong, int, void*, uint)
+intptr
+c_sendto(int, void*, uintptr, int, void*, uint)
 {
 	return nosock();
 }
 
-vlong
-c_recv(int, void*, uvlong, int)
+intptr
+c_recv(int, void*, uintptr, int)
 {
 	return nosock();
 }
 
-vlong
-c_recvfrom(int, void*, uvlong, int, void*, void*)
+intptr
+c_recvfrom(int, void*, uintptr, int, void*, void*)
 {
 	return nosock();
 }

@@ -31,6 +31,29 @@ pthread_cond_wait pthread_cond_timedwait pthread_cond_clockwait""".split()
 # Names Plan 9 libraries define that a program may define too: renamed
 # p_<name> (libdraw's globals)
 PROGRAM = "display font screen _screen".split()
+# --names=file: the architecture's glibc names for calls the runtime
+# knows by others (386, with 64-bit off_t and time_t: lseek64 for lseek,
+# __stat64_time64 for stat), one "glibc's ours" a line, # comments.
+# A file that is not there maps nothing (amd64 has none).
+NAMES = {}
+for a in sys.argv[1:]:
+	if a.startswith("--names="):
+		try:
+			for l in open(a[8:]):
+				w = l.split("#")[0].split()
+				if len(w) == 2:
+					NAMES[w[0]] = w[1]
+				elif w:
+					sys.exit("lower: %s: not a name pair: %s" % (a[8:], l.strip()))
+		except FileNotFoundError:
+			pass
+
+# 0. The architecture's glibc names become the runtime's, before
+#    anything else sees them (never inside string literals)
+if NAMES:
+	ident = re.compile(r"\b(" + "|".join(map(re.escape, NAMES)) + r")\b")
+	parts = re.split(r'("(?:\\.|[^"\\])*")', s)
+	s = "".join(p if i % 2 else ident.sub(lambda m: NAMES[m.group(1)], p) for i, p in enumerate(parts))
 
 # 1. Preamble: 6c has no #if.  Drop every #if..#endif block and all
 #    #includes; keep the helper function definitions.

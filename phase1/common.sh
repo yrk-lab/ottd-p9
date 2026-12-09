@@ -3,11 +3,42 @@
 #	work	OpenTTD clone, source trees, builds, game data
 #	out	gate runs
 #	tag	OpenTTD release
+#	arch	the Plan 9 architecture (../phase0/common.sh): amd64
+#		(default) or 386.  What is translated for 386 is kept
+#		apart: the gate runs in out/386, the translation in
+#		work/386/tr, FreeType's headers in work/386/ft9
 
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 work=${work:-$top/work}
-out=${out:-$top/out}
 tag=${tag:-15.3}
+arch=${arch:-amd64}
+case $arch in
+amd64)
+	out=${out:-$top/out}
+	tr=$work/tr		# translate.sh's
+	ft9=$work/ft9		# FreeType's headers in Plan 9's model (ft9.sh)
+	irflags=
+	layoutcc=		# ft9.sh's layout9.c (build_p9.sh's on amd64)
+	;;
+386)
+	out=${out:-$top/out/386}
+	tr=$work/386/tr
+	ft9=$work/386/ft9
+	# the native build (build-p9, x86-64) is configured for 64-bit
+	# pointers.  The inliner a little below its default (225):
+	# network/core/tcp_content.cpp calls TryGetBaseSetFile<SoundsSet>,
+	# which it sees only declared, and sound.cpp's implicit instance,
+	# the only one, is inlined away for i686 at 225 (8l: undefined);
+	# at 200 sound.cpp keeps it, and the code barely changes
+	irflags="-UPOINTER_IS_64BIT -mllvm -inline-threshold=200"
+	# FreeType's structs as clang lays them out for i686 (layout9.c),
+	# which the 386 Plan 9 build compares 8c's with
+	layoutcc="clang-17 --target=i686-unknown-linux-gnu -static"
+	;;
+*)
+	echo "common.sh: no architecture $arch: amd64 or 386" >&2
+	exit 1
+esac
 
 git=$work/openttd		# clone of the release tag
 ref=$work/src-ref		# stock source, no .git

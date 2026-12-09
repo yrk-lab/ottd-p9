@@ -24,10 +24,13 @@
  * udpread and udpwrite); net.h is the interface.  The calls are renamed
  * c_<name> by lower.py --libc, so they never take the place of the C
  * library's own, which plan9port's lib9 uses.  Structures are glibc's
- * x86-64 layouts and error numbers Linux's.
+ * (cabi.h; sockaddr_in, addrinfo and timeval need no copy of their own
+ * there: the same on amd64 and 386, with 64-bit time) and error numbers
+ * Linux's.
  */
 #include <u.h>
 #include <libc.h>
+#include "cabi.h"
 #include "net.h"
 
 int	*__errno_location(void);
@@ -588,8 +591,8 @@ netflush(void)
 	}
 }
 
-vlong
-c_send(int fd, void *buf, uvlong n, int)
+intptr
+c_send(int fd, void *buf, uintptr n, int)
 {
 	Sock *s;
 
@@ -615,8 +618,8 @@ c_send(int fd, void *buf, uvlong n, int)
 	return n;
 }
 
-vlong
-c_recv(int fd, void *buf, uvlong n, int)
+intptr
+c_recv(int fd, void *buf, uintptr n, int)
 {
 	Sock *s;
 	long m;
@@ -647,8 +650,8 @@ c_recv(int fd, void *buf, uvlong n, int)
 	return m;
 }
 
-vlong
-c_sendto(int fd, void *buf, uvlong n, int flags, void *sa, uint len)
+intptr
+c_sendto(int fd, void *buf, uintptr n, int flags, void *sa, uint len)
 {
 	Sock *s;
 	Csin *sin, any;
@@ -691,8 +694,8 @@ c_sendto(int fd, void *buf, uvlong n, int flags, void *sa, uint len)
 	return r;
 }
 
-vlong
-c_recvfrom(int fd, void *buf, uvlong n, int flags, void *sa, void *lenp)
+intptr
+c_recvfrom(int fd, void *buf, uintptr n, int flags, void *sa, void *lenp)
 {
 	Sock *s;
 	Dgram *d;
@@ -824,7 +827,7 @@ c_close(int fd)
 
 /* FIONBIO: sockets never block */
 int
-c_ioctl(int, uvlong req, ...)
+c_ioctl(int, uintptr req, ...)
 {
 	if(req == Fionbio)
 		return 0;

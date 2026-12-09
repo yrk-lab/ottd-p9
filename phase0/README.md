@@ -83,3 +83,30 @@ calling them with the IR signature does not match (mkinvoke.py now drops `sret`)
 specializes them per call site); lower.py renamed identifiers inside string literals ("exit.sav" became "c_exit.sav");
 x86-64 `va_list` is a pointer to a tag (shim/stdarg.h, v*printf take the pointer); goken's libc leaves errstr empty
 for missing files; 9front's preprocessor garbles a string-literal argument of a macro whose body has a string literal.
+
+## 386 (i386, for 9legacy and 9front on 32-bit machines)
+`arch=386` (common.sh; default `amd64`) translates for i386 Linux (`i686-unknown-linux-gnu`, ILP32) with glibc's
+64-bit `off_t` and `time_t` (`-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64`), compiles with 8c and 8l and keeps its output in
+`out/386`. It needs the 32-bit glibc headers (`sudo apt-get install -y libc6-dev-i386`).
+```
+arch=386 ./build_libcxx.sh
+arch=386 tu/test.sh      # t1, t2 through goken 8c: obj.goken/8.tN
+```
+What differs, each in a file of its own that the build picks (no `#ifdef`):
+- `plan9/$arch/cabi.h`: the C ABI the runtime serves where u.h does not describe it: glibc's
+  `struct stat`, `dirent`, `timespec`, `tm`, `statvfs`, FILE and sigaction sizes, how a `va_list` arrives (`cva`).
+  libc_p9.c, os_p9.c, thread_p9.c, thread_none.c, net_p9.c and net_none.c are written in these, and in u.h's
+  `intptr` and `uintptr` for the translated code's `long` and `size_t`, pointer-sized on both.
+- `plan9/386/glibc.names`: glibc's names for calls with 64-bit `off_t` or `time_t` (`lseek64`, `__stat64_time64`),
+  which `lower.py --names` maps to the runtime's.
+- `plan9/shim/386/`: `stdint.h`, `stdarg.h`, `setjmp.h` for the translated code, in front of `plan9/shim`.
+- `plan9/rt386.c`: operator new and delete as ILP32 mangles them (`_Znwj`).
+- 64-bit atomics: 9legacy's libc has `cas64` on both (`atom9.c`; 9front has `acasv`, `atom9f.c`); a 64-bit load is
+  two 32-bit ones on 386, so `__atomic_load_8` reads with a compare and swap (`atom_p9.c`).
+- `eh/pmf.py` and `eh/mkinvoke.py` take pointer and `i64`/`double` sizes from the IR's datalayout; on 386 a member
+  pointer is virtual below 0x1000 (Plan 9 386 text starts at 0x1020). `thread9f.c` builds a thread's first frame in
+  pointer-sized words.
+
+Result 2026-12-07 on goken 8c: tests_tu t1, t2, and the 12 tests in tests/ (each built as one unit with tu/build.sh)
+give the native (x86-64) build's output and status. The Plan 9 runtime parts compile with goken 8c and 6c against
+9legacy's headers. Not done yet: anything on a real 386 Plan 9, and OpenTTD itself for 386.

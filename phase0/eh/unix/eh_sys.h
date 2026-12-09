@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+typedef size_t	Ehsize;	/* size_t */
+
 /* one thread: no lock for the type id table */
 #define	eh_lock()
 #define	eh_unlock()

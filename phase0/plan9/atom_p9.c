@@ -23,11 +23,27 @@ atadd32(u32int *p, u32int v)
 	return o + v;
 }
 
-/* aligned 64-bit loads are atomic on amd64 */
+/*
+ * A 64-bit word as read: one read on amd64, but two 32-bit ones on 386,
+ * which another processor's write can come between.  Where a compare
+ * and swap of what was read follows, a torn read only makes it fail
+ * and go round again; atload64 is a read that cannot be torn.
+ */
 static u64int
 atget64(u64int *p)
 {
 	return *(volatile u64int*)p;
+}
+
+static u64int
+atload64(u64int *p)
+{
+	u64int o;
+
+	do
+		o = atget64(p);
+	while(!atcas64(p, o, o));
+	return o;
 }
 
 static u64int
@@ -79,8 +95,8 @@ tadd(int *p, int v)
  * __atomic_* library calls, as cbe makes them of atomic instructions,
  * on the system's compare and swap, which is sequentially consistent:
  * the memory orders (the last arguments) are all served by it.
- * Aligned loads are atomic on amd64.  A byte is changed by a compare and swap of the
- * aligned word around it.
+ * Aligned 32-bit loads are atomic; 64-bit ones are atload64's.  A byte
+ * is changed by a compare and swap of the aligned word around it.
  */
 
 uint
@@ -122,7 +138,7 @@ __atomic_load_4(uint *p, int)
 uvlong
 __atomic_load_8(uvlong *p, int)
 {
-	return atget64(p);
+	return atload64(p);
 }
 
 void
@@ -173,7 +189,7 @@ __atomic_compare_exchange_8(uvlong *p, uvlong *expected, uvlong desired, int, in
 	for(;;){
 		if(atcas64(p, *expected, desired))
 			return 1;
-		v = atget64(p);
+		v = atload64(p);
 		if(v != *expected){
 			*expected = v;
 			return 0;

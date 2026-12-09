@@ -102,7 +102,7 @@ destroy(Exc *e)
 }
 
 void*
-__cxa_allocate_exception(unsigned long long size)
+__cxa_allocate_exception(Ehsize size)
 {
 	Exc *e;
 
