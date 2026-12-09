@@ -11,7 +11,11 @@ LIBC = "--libc" in sys.argv[1:]
 # --strict-align: the architecture faults on a load or store at an
 # address not a multiple of its size (32-bit ARM: 5e, the Pi's kernel);
 # llvm-cbe's under-aligned accesses go a byte at a time (8.)
-ALIGN = "--strict-align" in sys.argv[1:]	# translated ISO C program: route libc references through libc_p9.c
+ALIGN = "--strict-align" in sys.argv[1:]
+# --switch32: the compiler switches on 32 bits at most (5c: "switch
+# expression must be integer" for a vlong); a switch on a 64-bit
+# variable is made one on 32 bits (9.)
+SWITCH32 = "--switch32" in sys.argv[1:]	# translated ISO C program: route libc references through libc_p9.c
 # --unit=name,ctors: one of separately translated units (../tu); its
 # constructors are exported as __p9_ctors_<name>[_<priority>], listed in
 # the file ctors, for ../tu/mkctors.py's table
@@ -218,6 +222,60 @@ def unaligned(s):
 		i = j
 	out.append(s[i:])
 	return "".join(out), used
+# 9. --switch32: llvm-cbe's switch on a 64-bit value (its cases
+#    are 59ull; or a variable _N whose last declaration before it,
+#    a local or a parameter, is 64-bit), its cases all 32-bit ints as
+#    64-bit signed ones (printed unsigned: 18446744073709551615ull is
+#    -1), becomes a switch on the value as an int where that is the
+#    value, and otherwise on an int no case has (to the default, as
+#    before).  Other cases are an error.  The value is evaluated more
+#    than once: llvm-cbe's are variables and casts of them.
+def switch32(s):
+	out, i = [], 0
+	for m in re.finditer(r"\bswitch \(", s):
+		if m.start() < i:
+			continue
+		a, k = args(s, m.end() - 1)
+		v = a[0].strip()
+		if s[k:k+2] != " {":
+			continue
+		decl = None
+		if re.fullmatch(r"_\w+", v):
+			f = max(s.rfind("\n}\n", 0, m.start()), 0)	# the function's start
+			for d in re.finditer(r"(?:^\s+|[(,] *)(u?int\w+_t) %s\b[;,)]" % re.escape(v), s[f:m.start()], re.M):
+				decl = d.group(1)
+		# the switch's body: to its closing brace
+		depth, j = 0, k + 1
+		while True:
+			if s[j] == "{":
+				depth += 1
+			elif s[j] == "}":
+				depth -= 1
+				if depth == 0:
+					break
+			j += 1
+		body = s[k+2:j]
+		if decl not in ("uint64_t", "int64_t") and not re.search(r"\bcase \d+ull:", body):
+			continue
+		cases = set()
+		def case(c):
+			n = int(c.group(1))
+			if n >= 1 << 63:
+				n -= 1 << 64
+			if not -0x80000000 <= n <= 0x7fffffff:
+				sys.exit("lower: switch on 64-bit %s: case %d" % (v, n))
+			cases.add(n)
+			return "case %d:" % n
+		body = re.sub(r"\bcase (\d+)u?ll:", case, body)
+		none = -0x7fffffff	# a literal 5c reads as an int
+		while none in cases:
+			none += 1
+		out.append(s[i:m.start()] + "switch ((int64_t)(%s) == (int)(%s) ? (int)(%s) : %d) {" % (v, v, v, none) + body)
+		i = j
+	out.append(s[i:])
+	return "".join(out)
+if SWITCH32:
+	s = switch32(s)
 accessors = ""
 if ALIGN:
 	s, used = unaligned(s)

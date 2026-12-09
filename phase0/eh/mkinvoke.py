@@ -199,11 +199,12 @@ def findcatch(name, n):
 # the type of one call argument: "ptr noundef nonnull %3" -> "ptr"
 def argtype(a):
 	a = a.strip()
-	if a.startswith("{"):
+	if a[:1] in "{[<":
+		# a struct, or an array (32-bit ARM: [1 x i64])
 		depth = 0
 		for i, c in enumerate(a):
-			depth += c == "{"
-			depth -= c == "}"
+			depth += c in "{[<"
+			depth -= c in "}]>"
 			if depth == 0:
 				return a[:i+1]
 	return a.split()[0]

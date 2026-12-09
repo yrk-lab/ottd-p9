@@ -61,8 +61,9 @@ arm)
 	cbeflags=
 	ld64=
 	# ARM faults on a misaligned word: llvm-cbe's under-aligned
-	# loads and stores a byte at a time (plan9/lower.py)
-	lowerflags=--strict-align
+	# loads and stores a byte at a time, and 5c switches on 32 bits at
+	# most (plan9/lower.py)
+	lowerflags="--strict-align --switch32"
 	run=qemu-arm
 	;;
 *)
