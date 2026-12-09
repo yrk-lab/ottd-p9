@@ -7,4 +7,11 @@ ls '#9'
 ls /dev | sed 30q | tr '\012' ' '
 echo
 ls -d /dev/kbd /dev/wctl /dev/audio /dev/draw /dev/mouse >[2=1]
-echo 'void main(void){}' >/tmp/t.c && 6c -o /tmp/t.6 /tmp/t.c && 6l -o /tmp/t /tmp/t.6 && /tmp/t && echo 6c works
+# the native compiler: 6c on amd64, 8c on 386
+switch($objtype){
+case amd64
+	O=6
+case 386
+	O=8
+}
+{echo '#include <u.h>'; echo '#include <libc.h>'; echo 'void main(void){exits(nil);}'} >/tmp/t.c && $O^c -o /tmp/t.$O /tmp/t.c && $O^l -o /tmp/t /tmp/t.$O && /tmp/t && echo $O^c works

@@ -66,9 +66,11 @@ def mangle(name):
 			r += "_" + chr(ord("A") + (ord(c) & 15)) + chr(ord("A") + ((ord(c) >> 4) & 15)) + "_"
 	return r
 
+# (a lookahead, not \b: dereferenceable(n) ends in no word character, and
+# on 386 a parameter's text can begin with it)
 def clean(t):
 	return re.sub(r"\s+(noundef|nonnull|signext|zeroext|noalias|nocapture|readonly|writeonly|"
-		r"returned|dereferenceable(_or_null)?\(\d+\)|align \d+)\b", "", " " + t).strip()
+		r"returned|dereferenceable(_or_null)?\(\d+\)|align \d+)(?!\w)", "", " " + t).strip()
 
 # ctype(t) -> (C type, size, align)
 def ctype(t):

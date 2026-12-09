@@ -23,7 +23,6 @@ out= work=
 out= work=
 . "$(dirname "$0")/common.sh"
 
-tr=$work/tr
 mkdir -p "$tr"
 
 step()
@@ -40,7 +39,9 @@ do_ir()
 	local f
 	[ -f "$work/build-p9/compile_commands.json" ] || fatal "no compile_commands.json: run build_p9.sh"
 	[ -d "$zlib" ] || fatal "no $zlib: run setup.sh"
-	python3 "$top/ir.py" "$work/build-p9/compile_commands.json" "$tr/ir" || return 1
+	# the target and the architecture's flags (../phase0/common.sh,
+	# common.sh); FreeType's headers this architecture's (ft9.sh)
+	irtarget="--target=$triple $archflags $irflags" irinclude="$work/ft9/include=$ft9/include" 		python3 "$top/ir.py" "$work/build-p9/compile_commands.json" "$tr/ir" || return 1
 	mkdir -p "$tr/ir/zlib"
 	for f in $zlibsrcs; do
 		# as zlib's configure would on Linux

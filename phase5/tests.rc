@@ -1,0 +1,77 @@
+#!/bin/rc
+# tests.rc - the runtime and phase 0's tests with 9legacy's compilers
+#	Run by run9legacy.sh (script=phase5/tests.rc; arch=386 for 8c),
+#	with this repository on /n/ottd: FreeType with its own mkfile (the
+#	9legacy configuration links it), then the trees the host left,
+#	built with mk SYS=9legacy: ../phase0/tu/test.sh's (tests_tu, compared
+#	with their expected) and ../phase0/tu/one.sh's (tests/, compared
+#	with run_phase0.sh's ref.out).  For 386 they are in
+#	../phase0/out/386 (arch=386 on the host).  Output: a line a test.
+rfork en
+r=/n/ottd
+p0=$r/phase0
+po=$p0/out
+if(~ $objtype 386)
+	po=$p0/out/386
+switch($objtype){
+case amd64
+	O=6
+case 386
+	O=8
+}
+out=$r/phase5/work/out
+mkdir -p $out
+date
+
+ft=$r/phase1/work/freetype
+if(! @{cd $ft && mk >$out/ft.$O.log >[2=1]}){
+	echo freetype mk FAILED
+	grep -v '^warning' $out/ft.$O.log | tail -20 | awk '{print substr($0, 1, 300)}'
+	exit freetype
+}
+echo freetype: built
+
+fail=0
+# t: test; d: tree; e: expected; ex: append the exit status (tests/)
+fn run {
+	t=$1
+	d=$2
+	e=$3
+	ex=$4
+	if(! test -f $d/mkfile){
+		echo $t: no tree
+		fail=1
+		return
+	}
+	cd $d
+	mkdir -p obj.9legacy
+	if(! mk 'SYS=9legacy' >mk.9legacy.log >[2=1]){
+		echo $t: BUILD FAILED
+		grep -v '^warning' mk.9legacy.log | tail -8 | awk '{print substr($0, 1, 300)}'
+		fail=1
+		return
+	}
+	obj.9legacy/$O.$t >out.9legacy >[2=1]
+	st=$status
+	if(~ $ex 1){
+		if(~ $st '')
+			echo rc'='0 >>out.9legacy
+		if not
+			echo rc'='$st >>out.9legacy
+	}
+	if(cmp -s out.9legacy $e)
+		echo $t: PASS
+	if not {
+		echo $t: DIFFERENT
+		diff $e out.9legacy | sed 8q
+		fail=1
+	}
+}
+for(t in `{cd $p0/tests_tu && ls})
+	run $t $po/tu/$t $p0/tests_tu/$t/expected 0
+for(t in `{cd $p0/tests && ls | sed -n 's/\.cpp$//p'})
+	run $t $po/one/$t $p0/out/$t/ref.out 1
+date
+if(! ~ $fail 0)
+	exit fail
+exit ''

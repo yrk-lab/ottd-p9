@@ -69,6 +69,24 @@ takes screenshots (`work/out/screen.t.png`). run9legacy.sh compares the saves wi
   makes its window current (`screens/9legacy-rio-focus.png`: 35, 58, 70, 78 s). 4e's rio does not act on
   `current` written to a window's wctl, which 9front's test uses: `focus-rio.input` clicks instead.
 
+## 386 (issue #30)
+
+The same tree has a 386 terminal kernel, `386/9pcf`, with virtio9p too:
+`arch=386 ./run9legacy.sh` boots it in qemu-system-i386 (2 GB) with the same
+devices, termrc.local and vmsh. `$objtype` is then 386, and the compilers are
+8c and 8l.
+
+	arch=386 script=phase5/tests.rc ./run9legacy.sh
+
+`tests.rc` builds FreeType with the native compiler, then builds and runs the
+runtime with phase 0's tests in the trees the host left, with mk SYS=9legacy:
+`../phase0/tu/test.sh`'s (tests_tu) and `../phase0/tu/one.sh`'s (tests/, each
+one unit), made on the host with `arch=386` (in `../phase0/out/386`). Without
+arch it does the same for amd64 with 6c.
+
+Checked with 9legacy's own 8c and 8l: tests_tu 2 of 2 and tests/ 12 of 12, the
+same output as the native Linux builds'.
+
 ## The bundle
 
 `sys=9legacy ../phase3/bundle.sh` makes `../phase3/work/openttd-<version>-plan9-amd64.tgz` (9front's is `-9front-amd64`): the binary 9legacy's

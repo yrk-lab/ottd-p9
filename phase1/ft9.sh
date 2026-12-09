@@ -13,13 +13,18 @@
 #	(p9ftopt.h: no zlib, no LZW).  Pointers, long long and enums are
 #	the same on both sides.  layout9.c checks the structs OpenTTD
 #	reads against 6c's.
+#	With arch=386 (common.sh), for 8c, in work/386/ft9: clang's i686
+#	long is 32 bits already, as are size_t and pointers, so the same
+#	rewriting changes nothing there, and 8c does not round structs
+#	up to 8 bytes: no pad (ft9pad, below).
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 [ -d "$freetype/include" ] || fatal "no $freetype: run setup.sh"
 # made in ft9.new, kept only if it differs (the build's dependencies
 # are the headers' times)
-final=$work/ft9
-o=$work/ft9.new
+final=$ft9
+o=$ft9.new
+mkdir -p "$(dirname "$final")"
 rm -rf "$o"
 mkdir -p "$o"
 cp -r "$freetype/include" "$o/include"
@@ -35,9 +40,13 @@ find "$o/include" -name '*.h' -print0 | xargs -0 sed -i -E '
 '
 # 6c rounds every struct up to a multiple of 8 bytes, clang does not:
 # where that makes a size differ (layout9.c), an explicit pad
-sed -i '/typedef struct  FT_Size_Metrics_/,/} FT_Size_Metrics;/ s/^\( *FT_Pos *max_advance;.*\)$/\1\n    FT_Int     pad6c_;      \/* 6c: 32 bytes *\//' \
+case $arch in
+amd64)	ft9pad=1 ;;
+*)	ft9pad=0 ;;
+esac
+[ $ft9pad = 0 ] || sed -i '/typedef struct  FT_Size_Metrics_/,/} FT_Size_Metrics;/ s/^\( *FT_Pos *max_advance;.*\)$/\1\n    FT_Int     pad6c_;      \/* 6c: 32 bytes *\//' \
 	"$o/include/freetype/freetype.h"
-grep -q pad6c_ "$o/include/freetype/freetype.h" || fatal "freetype.h: FT_Size_Metrics not padded"
+[ $ft9pad = 0 ] || grep -q pad6c_ "$o/include/freetype/freetype.h" || fatal "freetype.h: FT_Size_Metrics not padded"
 # integer-types.h would take long's size from the host's limits
 sed -i '0,/#ifndef FT_SIZEOF_LONG$/s//#define FT_SIZEOF_LONG  ( 32 \/ FT_CHAR_BIT )\n&/' \
 	"$o/include/freetype/config/integer-types.h"
