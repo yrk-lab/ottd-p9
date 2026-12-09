@@ -42,7 +42,10 @@ esac
 script=${script:-phase5/probe.rc}
 # what build.rc writes in: the translated tree's objects (FreeType's go
 # in its own tree; 9front builds in a copy, freetype9f)
-mkdir -p "$repo/phase2/work/tu/obj.9legacy" "$repo/phase0/out/tu/t2/obj.9legacy"
+case $arch in
+amd64)	mkdir -p "$repo/phase2/work/tu/obj.9legacy" "$repo/phase0/out/tu/t2/obj.9legacy" ;;
+386)	mkdir -p "$repo/phase2/work/386/tu/obj.9legacy" "$repo/phase0/out/386/tu/t2/obj.9legacy" ;;
+esac
 rm -f "$w/out.txt"
 rm -f "$w"/out/*.sav	# a save is this run's, or none (the gate below)
 cat >"$root/rc/bin/termrc.local" <<EOF
@@ -163,7 +166,7 @@ if [ -f "$w/out/ded/ready" ]; then
 	touch "$w/out/ded/done"
 fi
 wait $qemu || true
-[ -z "$player" ] || kill $player 2>/dev/null
+[ -z "$player" ] || kill $player 2>/dev/null || true	# it may be done
 [ -f "$w/out.txt" ] || { echo "run9legacy: no output; console in $w/console.log" >&2; tail -20 "$w/console.log" >&2; exit 1; }
 cat "$w/out.txt"
 # build.rc's gate saves, normalized, against the reference build's

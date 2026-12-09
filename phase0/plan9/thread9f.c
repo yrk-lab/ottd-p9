@@ -199,6 +199,7 @@ p9runmain(void (*f)(void*), void *arg)
 	Fork *r;
 	uchar *stk;
 	int pid;
+	ulong fcr;
 
 	mainpid = getpid();
 	noteinit();		/* before any fork: every process has the handler */
@@ -206,9 +207,13 @@ p9runmain(void (*f)(void*), void *arg)
 	 * IEEE's default, which C and C++ assume: an invalid operation, a
 	 * division by zero or an overflow makes a NaN or an infinity and
 	 * goes on.  Plan 9 starts a program with those trapping ("sys: fp:
-	 * invalid operation"); forks inherit the setting
+	 * invalid operation").  Every process sets what main's has (with
+	 * main's p9archinit, cabi.h): a fork need not inherit it, and on
+	 * 9legacy's 386 kernel it does not (its FPU starts afresh, traps
+	 * on: the game's threads died of an invalid operation)
 	 */
 	setfcr(getfcr() & ~(FPINVAL|FPZDIV|FPOVFL|FPUNFL|FPINEX));
+	fcr = getfcr();
 	slot = (Thread**)privalloc();
 	forkreq = (Fork**)privalloc();
 	if(slot == nil || forkreq == nil)
@@ -221,6 +226,7 @@ p9runmain(void (*f)(void*), void *arg)
 		l.arg = r->arg;
 		pid = rfork(RFPROC|RFMEM|RFNOWAIT);
 		if(pid == 0){
+			setfcr(fcr);
 			*forkreq = nil;
 			stk = malloc(Procstack);
 			if(stk == nil)

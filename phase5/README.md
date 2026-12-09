@@ -84,8 +84,34 @@ runtime with phase 0's tests in the trees the host left, with mk SYS=9legacy:
 one unit), made on the host with `arch=386` (in `../phase0/out/386`). Without
 arch it does the same for amd64 with 6c.
 
-Checked with 9legacy's own 8c and 8l: tests_tu 2 of 2 and tests/ 12 of 12, the
+Checked with 9legacy's own 8c and 8l: tests_tu 3 of 3 and tests/ 15 of 15, the
 same output as the native Linux builds'.
+
+The game itself, as build.rc builds and runs it for amd64: build.rc takes
+the compilers ($O) and the trees from `$objtype` (`../phase2/work/386/tu`,
+`../phase0/out/386`), so the same commands with `arch=386` check 386:
+
+	arch=386 script=phase5/build.rc ./run9legacy.sh
+	arch=386 script=phase5/build.rc gui=1 guitime=70 guishots="20 30 45 58 64" guiinput=../phase3/newgame9f.input ./run9legacy.sh
+	arch=386 script=phase5/build.rc gui=1 guirio=1 guifocus="40 60" guitime=85 guishots="35 52 58 70 78" guiinput=focus-rio.input ./run9legacy.sh
+
+- Built in the VM with 9legacy's 8c and 8l (620 commands, about 4 minutes
+  with KVM), FreeType too; `8.openttd -h` says OpenTTD 15.3.
+- The gate's scenarios, 100000 ticks: world and regression the same as the
+  reference's (amd64 Linux's).
+- t2, the threads' test: 10 of 10 as expected.
+- The dedicated server: the stock Linux client joined, stayed, no desync; the
+  server quit on the interrupt and left nothing behind.
+- The GUI on the bare screen with the same input as amd64's
+  (`screens/9legacy386-input-timeline.png`): the survey dismissed, a new
+  game, the console with "help".  It first died of "sys: fp: invalid
+  operation" in its game-loop thread: 9legacy's 386 kernel starts a fork's
+  FPU afresh, with Plan 9's traps, so every process of the runtime's
+  (`thread9f.c`) now takes main's setting.
+- In a rio window (`screens/9legacy386-rio-focus.png`: 35, 58, 70, 78 s): the
+  game's cursor while its window is current, none of the game's while rc's
+  is, the game's again after the click.  rio's own cursor, which amd64's
+  shots show over the game at 58 s, is not in the 386 shots.
 
 OpenTTD itself is built for 386 on the host with goken's 8c and 8l
 (`arch=386 ./buildtu.sh` in phase 2), and passes phase 1's gate there: world
@@ -112,3 +138,11 @@ build wiring:
 compilers built (`obj.9legacy`), the same data and mkfile as 9front's bundle, README.Plan9 naming the system.
 `bundletest.rc` (`script=phase5/bundletest.rc ./run9legacy.sh`) unpacks it in a fresh home, installs it with
 `mk install` and plays 100 ticks with the installed binary: it found its data and saved on exit.
+
+For 386, `sys=9legacy arch=386 ../phase3/bundle.sh` makes
+`openttd-<version>-plan9-386.tgz` from the 386 build (`8.openttd`, from
+`../phase2/work/386/tu/obj.9legacy`); the bundle's mkfile installs
+`$O.openttd` in `$home/bin/$objtype`, so the same mkfile serves both.
+`arch=386 script=phase5/bundletest.rc ./run9legacy.sh` checks it as for
+amd64: installed, 100 ticks played, saved on exit (and amd64's again, with
+the mkfile changed).
