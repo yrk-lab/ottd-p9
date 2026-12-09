@@ -7,7 +7,8 @@
 #	(glibc's __*_chk variants), no precompiled header (its header is
 #	included instead), no __int128 (Plan 9 compilers have none: libc++
 #	and fmt are configured without it), long double as double
-#	(-mlong-double-64; no x87 80-bit type on Plan 9), not position
+#	(-mlong-double-64, $irld64: no x87 80-bit type on Plan 9; ARM's
+#	is double already, and clang refuses the flag there), not position
 #	independent (-fno-pic -fno-pie: for PIC, LLVM makes relative lookup
 #	tables, which are no C constants), fmt printing to a FILE through
 #	fwrite and putc (FMT_USE_FALLBACK_FILE: its glibc path works on the
@@ -36,8 +37,9 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 target = os.environ.get("irtarget", "--target=x86_64-unknown-linux-gnu").split()
+ld64 = os.environ.get("irld64", "-mlong-double-64").split()
 incmap = os.environ.get("irinclude", "").split("=", 1)
-extra = target + ["-O1", "-g0", "-w", "-mlong-double-64", "-fno-pic", "-fno-pie",
+extra = target + ["-O1", "-g0", "-w"] + ld64 + ["-fno-pic", "-fno-pie",
 	"-D_LIBCPP_DISABLE_EXTERN_TEMPLATE", "-D_LIBCPP_HAS_NO_INT128", "-DFMT_USE_INT128=0",
 	"-DFMT_USE_FALLBACK_FILE=1", "-U_FORTIFY_SOURCE"]
 

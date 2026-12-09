@@ -13,6 +13,7 @@ top=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 work=${work:-$top/work}
 tag=${tag:-15.3}
 arch=${arch:-amd64}
+xzflags=		# liblzma's flags for the architecture (translate.sh)
 layoutrun=		# what runs layoutcc's program (arm: cat, layoutir.py)
 case $arch in
 amd64)
@@ -38,11 +39,17 @@ amd64)
 	layoutcc="clang-17 --target=i686-unknown-linux-gnu -static"
 	;;
 arm)
-	# as 386: ILP32, and the inliner as 386's (sound.cpp's instance)
+	# as 386: ILP32, and the inliner as 386's (sound.cpp's instance).
+	# ARM's glibc headers (--sysroot) have no zlib.h or lzma.h, which
+	# 386 takes from the host's: those of the sources translated with
+	# the program (the same versions)
 	out=${out:-$top/out/arm}
 	tr=$work/arm/tr
 	ft9=$work/arm/ft9
-	irflags="-UPOINTER_IS_64BIT -mllvm -inline-threshold=200"
+	irflags="-UPOINTER_IS_64BIT -mllvm -inline-threshold=200 -idirafter $work/zlib -idirafter $work/xz/src/liblzma/api"
+	# liblzma's configuration is the x86-64 host's (translate.sh,
+	# build-xz): not what it found of x86's
+	xzflags="-UHAVE_CPUID_H -UHAVE_IMMINTRIN_H -UHAVE__MM_MOVEMASK_EPI8"
 	# FreeType's structs as clang lays them out for the translation's
 	# ARM target (../phase0/common.sh's archflags), with no ARM linker
 	# here, not linked but read from the IR (layoutir.py); the arm Plan 9

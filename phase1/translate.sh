@@ -38,7 +38,7 @@ do_ir()
 	[ -d "$zlib" ] || fatal "no $zlib: run setup.sh"
 	# the target and the architecture's flags (../phase0/common.sh,
 	# common.sh); FreeType's headers this architecture's (ft9.sh)
-	irtarget="--target=$triple $archflags $irflags" irinclude="$work/ft9/include=$ft9/include" 		python3 "$top/ir.py" "$work/build-p9/compile_commands.json" "$tr/ir" || return 1
+	irtarget="--target=$triple $archflags $irflags" irld64="$ld64" irinclude="$work/ft9/include=$ft9/include" 		python3 "$top/ir.py" "$work/build-p9/compile_commands.json" "$tr/ir" || return 1
 	mkdir -p "$tr/ir/zlib"
 	for f in $zlibsrcs; do
 		# as zlib's configure would on Linux
@@ -81,8 +81,8 @@ lzma_ir()
 		out=${out%.c}.bc
 		mkdir -p "$(dirname "$out")"
 		eval "flags=($cmd)"	# shell-quoted: PACKAGE_NAME is "XZ Utils"
-		flags+=(-DLZMA_RANGE_DECODER_CONFIG=0)
-		cmd="$cflags $cmd -DLZMA_RANGE_DECODER_CONFIG=0"
+		flags+=(-DLZMA_RANGE_DECODER_CONFIG=0 $xzflags)
+		cmd="$cflags $cmd -DLZMA_RANGE_DECODER_CONFIG=0${xzflags:+ $xzflags}"
 		if [ ! "$out" -nt "$src" ] || [ "$(cat "${out%.bc}.cmd" 2>/dev/null)" != "$cmd" ]; then
 			clang-17 $cflags "${flags[@]}" -c -emit-llvm "$src" -o "$out" || return 1
 			echo "$cmd" >"${out%.bc}.cmd"
