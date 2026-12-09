@@ -6,11 +6,13 @@
 #	goken	goken9cc tree (Plan 9 compilers hosted on Linux)
 #	nine	9front root, kernel and u9fs for run_9front.sh
 #	arch	the Plan 9 architecture, as $objtype names it: amd64
-#		(default) or 386.  It picks the clang target, the
-#		compilers (O=6: 6c, 6l; O=8: 8c, 8l), the runtime's C ABI
-#		header (plan9/$arch/cabi.h); 386 output is kept apart,
-#		in out/386
+#		(default), 386 or arm.  It picks the clang target, the
+#		compilers (O=6: 6c, 6l; O=8: 8c, 8l; O=5: 5c, 5l), the
+#		runtime's C ABI header (plan9/$arch/cabi.h); 386 and arm
+#		output is kept apart, in out/386 and out/arm
 #	triple	clang target
+#	run	what runs goken's binaries for $arch on this host: nothing
+#		(natively) or QEMU's user-mode emulator (arm: qemu-arm)
 
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 ehdir=$top/eh		# the exception runtime (kept when another phase sets top)
@@ -20,6 +22,8 @@ goken=${goken:-$work/goken9cc}
 nine=${nine:-$HOME/9front}
 arch=${arch:-amd64}
 export arch	# unit.sh, which mk runs, translates for it
+run=
+ld64=-mlong-double-64
 case $arch in
 amd64)
 	O=6
@@ -42,8 +46,23 @@ amd64)
 	# nearest (tests/m2_fptoi.cpp)
 	cbeflags="-cbe-split-i64 -cbe-fptoi-via-i64"
 	;;
+arm)
+	# 32-bit ARM Linux's glibc headers (--sysroot: the
+	# libc6-dev-armhf-cross package), ILP32 with 64-bit off_t and
+	# time_t as on 386 (plan9/arm/glibc.names).  The old APCS
+	# (-mabi=apcs-gnu) aligns 64-bit integers and doubles to 4 bytes,
+	# as 5c lays out structures; EABI's 8 would not match 5c.  char
+	# is signed, as 5c's; ARM Linux's is unsigned.
+	O=5
+	out=${out:-$top/out/arm}
+	triple=${triple:-armv7-unknown-linux-gnueabihf}
+	archflags="--sysroot=/usr/arm-linux-gnueabihf -mabi=apcs-gnu -mfloat-abi=hard -fsigned-char -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64"
+	cbeflags=
+	ld64=
+	run=qemu-arm
+	;;
 *)
-	echo "common.sh: no architecture $arch: amd64 or 386" >&2
+	echo "common.sh: no architecture $arch: amd64, 386 or arm" >&2
 	exit 1
 esac
 
@@ -54,13 +73,14 @@ PATH=/usr/lib/llvm-17/bin:$PATH
 # setjmp/longjmp runtime in eh/.  Plan 9 compilers have no 128-bit
 # integers: libc++ is configured as for a target without __int128
 # (std::filesystem's file_time_type then counts nanoseconds in 64 bits),
-# and long double is double (-mlong-double-64), as on Plan 9: there is no
+# and long double is double (-mlong-double-64, $ld64; ARM's already is,
+# and clang takes no such flag there), as on Plan 9: there is no
 # x87 80-bit type there.  Not position independent (-fno-pic -fno-pie):
 # Plan 9 binaries are not, and for PIC LLVM turns lookup tables into
 # relative ones (&x - &table), which are no C constant expressions.
 # Programs and the libc++ IR are compiled alike, so the ABI agrees.
-cxxflags="--target=$triple -std=c++20 -stdlib=libc++ -O1 -g0 -mlong-double-64 -fno-pic -fno-pie -D_LIBCPP_DISABLE_EXTERN_TEMPLATE -D_LIBCPP_HAS_NO_INT128 $archflags"
-cflags="--target=$triple -std=gnu11 -fgnu89-inline -O1 -g0 -w -mlong-double-64 -fno-pic -fno-pie $archflags"
+cxxflags="--target=$triple -std=c++20 -stdlib=libc++ -O1 -g0 $ld64 -fno-pic -fno-pie -D_LIBCPP_DISABLE_EXTERN_TEMPLATE -D_LIBCPP_HAS_NO_INT128 $archflags"
+cflags="--target=$triple -std=gnu11 -fgnu89-inline -O1 -g0 -w $ld64 -fno-pic -fno-pie $archflags"
 nativeld="-no-pie"	# native reference builds link such objects
 
 # parts of libc++ that are not header-only
@@ -90,13 +110,15 @@ gokenpath()
 # lowereh in.ll out.ll invoke.c: Emscripten-style exception lowering.
 # Invokes become calls through __invoke_<sig> wrappers (generated into
 # invoke.c) and a test of __THREW__; see eh/eh_rt.h.  The wrappers are
-# plain C functions and there are no threads: drop cc99, thread_local.
+# plain C functions and there are no threads: drop cc99, thread_local,
+# and arm_apcscc (the APCS of arch=arm, which llvm-cbe takes for
+# __stdcall: the C compiler's own convention is the one wanted).
 # Also make member-pointer calls independent of function alignment
 # (eh/pmf.py: Plan 9's linker does not align functions).
 lowereh()
 {
 	opt-17 -wasm-lower-em-ehsjlj -enable-emscripten-cxx-exceptions "$1" -S -o - |
-		sed 's/ thread_local / /; s/ cc99 / /' >"$2.em" &&
+		sed 's/ thread_local / /; s/ cc99 / /; s/ arm_apcscc / /g' >"$2.em" &&
 	[ -s "$2.em" ] &&
 	python3 "$ehdir/pmf.py" "$2.em" "$2.pmf" >/dev/null &&
 	python3 "$ehdir/mkinvoke.py" "$2.pmf" "$2" "$3"

@@ -40,6 +40,7 @@ export objtype=$arch
 # (rt386: operator new as ILP32 mangles it).  The Plan 9 configurations
 # take the same from plan9/$objtype/mkarch, so that one serves every
 # architecture (the source bundle: ../../phase6)
+ldgoken=
 case $arch in
 amd64)
 	shim='-I$P0/plan9/shim'
@@ -52,6 +53,16 @@ amd64)
 	# the x87 in double precision (cabi.h's p9archinit): goken's
 	# libc has no setfcr
 	fpgoken=' fpdouble_goken'
+	;;
+arm)
+	# ILP32 as 386, with its operator new (rt386); VFP needs no
+	# setup.  goken's 5l writes the old FPA's instructions unless
+	# told VFP (-f), as 9front's 5l does by default: under qemu-arm's
+	# FPA emulation float-to-int conversions round, not truncate
+	shim='-I$P0/plan9/shim/arm -I$P0/plan9/shim'
+	rtarch=' rt386'
+	fpgoken=
+	ldgoken=' -f'
 	;;
 esac
 
@@ -82,7 +93,7 @@ LD=$goken/ROOT/arch/boot-gcc/bin/${O}l
 AS=$goken/ROOT/arch/boot-gcc/bin/${O}a
 CFLAGS=-w $shim
 RTCFLAGS=-w -D$arch -I$goken/include -I$goken/include/ALL -I$goken/include/arch/$arch -DEH_TLS -I\$P0/eh -I\$P0/eh/plan9 -I\$P0/plan9/$arch
-LDFLAGS=-L$goken/ROOT/arch/$arch/lib -H7 -E _main
+LDFLAGS=-L$goken/ROOT/arch/$arch/lib -H7 -E _main$ldgoken
 LIBS=-lc
 RUNTIME=rt_p9$rtarch$fpgoken libc_p9 os_p9 sig_none thread_none net_none draw_none audio_none plumb_none cons_none freetype_none malloc_goken eh_rt
 EOF

@@ -24,7 +24,7 @@ for t in "$@"; do
 	sys=goken "$top/tu/build.sh" "$d/units.list" "$d" "$t" >"$d/build.log" 2>&1 || {
 		echo "$t: BUILD FAILED"; tail -3 "$d/build.log"; fail=1; continue
 	}
-	(cd "$d" && timeout 60 "./obj.goken/$O.$t" >out 2>&1; echo rc=$? >>out)
+	(cd "$d" && timeout 60 $run "./obj.goken/$O.$t" >out 2>&1; echo rc=$? >>out)
 	if cmp -s "$top/out/$t/ref.out" "$d/out"; then
 		echo "$t: PASS"
 	else

@@ -5,6 +5,11 @@ merged and sets the pattern.  Issues: #31 (the
 parent), #32 (9front), #33 (9legacy).  The emulation findings behind
 the test loop are on #31.
 
+Step 1 (below) is done: arch=arm translates with the old APCS, whose
+4-byte alignment of 64-bit values is 5c's; tests_tu t1-t3 and the 15
+tests/ pass on goken's 5c (5l -f, VFP) under qemu-arm, a quicker loop
+than 5e for translation bugs (../phase0/README.md, "arm").
+
 ## The test loop: 5e
 
 32-bit ARM builds are tested with 9front's 5e, a user-mode ARM

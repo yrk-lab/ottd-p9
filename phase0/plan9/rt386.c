@@ -1,7 +1,8 @@
 /*
  * operator new and delete as i386 code names them: size_t is unsigned
  * int there, which the Itanium C++ ABI mangles j (amd64's unsigned long
- * is m: rt_p9.c).  Linked into 386 builds only (../tu/build.sh).
+ * is m: rt_p9.c).  Linked into the 32-bit builds, 386 and arm, only
+ * (../tu/build.sh, arm/mkarch).
  */
 #include <u.h>
 #include <libc.h>

@@ -110,3 +110,32 @@ What differs, each in a file of its own that the build picks (no `#ifdef`):
 Result 2026-12-07 on goken 8c: tests_tu t1, t2, and the 12 tests in tests/ (each built as one unit with tu/build.sh)
 give the native (x86-64) build's output and status. The Plan 9 runtime parts compile with goken 8c and 6c against
 9legacy's headers. Not done yet: anything on a real 386 Plan 9, and OpenTTD itself for 386.
+
+## arm (32-bit ARM, for 9front and 9legacy on the Raspberry Pi)
+`arch=arm` translates for 32-bit ARM Linux (`armv7-unknown-linux-gnueabihf`, ILP32) with glibc's 64-bit `off_t` and
+`time_t`, as 386, compiles with 5c and 5l and keeps its output in `out/arm` (plan: `../arm/PLAN.md`). It needs ARM's
+glibc headers (`sudo apt-get install -y libc6-dev-armhf-cross`, used as `--sysroot`), goken's arm libc built for Linux
+(`plan9/setup_goken.sh`) and QEMU's user-mode emulator, which runs goken's binaries (`qemu-arm`, common.sh's `$run`).
+```
+arch=arm ./build_libcxx.sh
+arch=arm tu/test.sh      # t1, t2, t3 through goken 5c: qemu-arm obj.goken/5.tN
+arch=arm tu/one.sh       # tests/, each as one unit
+```
+What differs from 386:
+- The old APCS (`-mabi=apcs-gnu`), not EABI: 5c aligns 64-bit integers and doubles to 4 bytes, as i386 does, and
+  APCS does too; under EABI's 8 the translated code's offsets and sizes would not be 5c's. With it every glibc
+  structure the runtime copies has i386's layout, checked against clang's for this target: `plan9/arm/cabi.h` is
+  `plan9/386/cabi.h`'s, and `plan9/arm/glibc.names` the same names. A va_list is a pointer, as on 386 (`plan9/shim/arm`).
+- `-fsigned-char`: 5c's char is signed, ARM Linux's unsigned.
+- clang marks functions `arm_apcscc`, which llvm-cbe prints as `__stdcall`; lowereh drops it.
+- A small struct passed by value is an array in the IR (`[2 x i32]`); `eh/mkinvoke.py` wraps it in a struct, as
+  llvm-cbe does.
+- Member pointers: ARM's C++ ABI marks a virtual one in the adjustment word, not the pointer's bit 0, so
+  `eh/pmf.py` finds nothing to change.
+- goken's 5l writes the old FPA's floating point unless given `-f` (VFP, which 9front's 5l writes); under qemu-arm's
+  FPA emulation float-to-int conversions rounded (tests/m2_fptoi.cpp). `-cbe-split-i64` and `-cbe-fptoi-via-i64` are
+  not needed.
+- No FPU setup at start (`p9archinit`): VFP doubles are IEEE doubles.
+
+Result 2026-12-09 on goken 5c with 5l -f under qemu-arm: tests_tu t1, t2, t3 and the 15 tests in tests/ give the
+native (x86-64) build's output and status. Next: the same under 9front's 5e (`../arm/PLAN.md`).

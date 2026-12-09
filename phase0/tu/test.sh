@@ -7,7 +7,8 @@
 #	glibc's: thread_p9.c, threadp9p.c), run and compared.  The tree is left for 9front, which builds it with
 #	mk SYS=9front: cd /n/ottd/phase0/out/tu/tN; mk SYS=9front;
 #	obj.9front/6.tN (../../phase2/vmsh).
-#	With arch=386 (../common.sh), in out/386/tu/tN, for goken only:
+#	With arch=386 or arm (../common.sh), in out/$arch/tu/tN, for goken
+#	only (arm's binaries run under qemu-arm, common.sh's $run):
 #	plan9port is amd64's, and gcc's code would not be 386 Plan 9's.
 set -uo pipefail
 . "$(dirname "$0")/../common.sh"
@@ -35,7 +36,7 @@ for t in "$@"; do
 		echo "$t: BUILD FAILED"; tail -5 "$d/build.log"; fail=1; continue
 	}
 	for b in $bins; do
-		timeout 120 "$d/$b.$t" >"$d/out" 2>&1
+		timeout 120 $run "$d/$b.$t" >"$d/out" 2>&1
 		if cmp -s "$d/out" "$src/expected"; then
 			echo "$t ($b.$t): PASS"
 		else

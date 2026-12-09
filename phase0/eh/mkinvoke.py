@@ -88,6 +88,10 @@ def ctype(t):
 				return (c, n, a)
 	if t.startswith("{") and t.endswith("}"):
 		return struct(t)
+	if t.startswith("[") and t.endswith("]"):
+		# an array by value (32-bit ARM passes a small struct as
+		# [n x i32]): a struct around it, as llvm-cbe wraps one
+		return struct("{ %s }" % t, key=t)
 	if t.startswith("<{") and t.endswith("}>"):
 		return struct(t, packed=True)
 	if t.startswith("%"):
