@@ -85,16 +85,17 @@ fn run {
 	if(! test -f $d/mkfile){
 		echo $t: no tree
 		fail=1
-		return
 	}
-	cd $d
-	mkdir -p obj.9front
-	if(! @{objtype=arm mk 'SYS=9front' >mk.9front.log >[2=1]}){
+	if not if(! @{cd $d && mkdir -p obj.9front && objtype=arm mk 'SYS=9front' >mk.9front.log >[2=1]}){
 		echo $t: BUILD FAILED
-		grep -v '^warning' mk.9front.log | tail -8 | awk '{print substr($0, 1, 300)}'
+		grep -v '^warning' $d/mk.9front.log | tail -8 | awk '{print substr($0, 1, 300)}'
 		fail=1
-		return
 	}
+	if not
+		check $*
+}
+fn check {
+	cd $d
 	$fe -n ./obj.9front/5.$t >out.5e >[2=1]
 	st=$status
 	if(~ $ex 1){
