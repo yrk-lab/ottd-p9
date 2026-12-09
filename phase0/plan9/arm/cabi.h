@@ -109,3 +109,11 @@ struct Cstatvfs
  * VFP doubles are IEEE doubles, as amd64's SSE ones
  */
 #define p9archinit()
+
+/*
+ * thread9f.c's first frame for a thread: longjmp jumps to the pc,
+ * leaving the stack pointer at j[JMPBUFSP], whose word above is the
+ * first argument's (it is in R0): one word below the frame, not two
+ * as on 386 and amd64, whose longjmp returns
+ */
+#define Launchwords	1
