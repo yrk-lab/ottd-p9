@@ -1,6 +1,6 @@
 /*
  * The shim under OpenTTD's Plan 9 video driver (src/video/plan9_v.cpp,
- * patches/plan9-video.patch in phase1), shared by draw_p9.c and its
+ * the OpenTTD fork's plan9-video branch), shared by draw_p9.c and its
  * system parts: the keyboard (kbd9f.c on 9front, kbdp9p.c on
  * plan9port) and the window's state (win9f.c, winp9p.c).  The
  * driver declares the same P9Event and calls; draw_none.c stands in

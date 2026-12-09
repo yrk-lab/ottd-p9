@@ -17,7 +17,7 @@ phase1/setup.sh        OpenTTD 15.3, zlib, xz, FreeType, OpenGFX/SFX/MSX
                        -> phase1/work/
 phase1/build_ref.sh    the stock build, the reference
                        -> phase1/work/build-ref/openttd
-phase1/prep.sh         src-ref + patches/series
+phase1/prep.sh         the OpenTTD fork's plan9-<tag>
                        -> phase1/work/src-p9/
 phase1/build_p9.sh     clang 17 + libc++ native build, compile_commands
                        -> phase1/work/build-p9/
@@ -86,7 +86,7 @@ although file times come from the release's commit, there is nothing to gain.
 
 ```
 cd phase1
-# work/src-p9: src-ref with patches/series applied
+# work/src-p9: the fork's plan9-15.3 branch
 ./prep.sh
 # native clang 17 + libc++ build: work/build-p9
 # (also the data dirs and compile_commands.json)
@@ -98,10 +98,6 @@ cd ../phase2
 # work/tu/obj.goken/6.openttd
 ./buildtu.sh
 ```
-
-`translate.sh` with no step runs the whole-program pipeline (link, lower, cbe,
-gcc: one 132 MB C file, `work/tr/openttd`). That is the Phase 1 check and is not
-needed for the Plan 9 builds, which use only its `ir` step.
 
 Quick check on Linux, no VM (goken's 6c, Linux ELF; a few minutes):
 
@@ -125,10 +121,11 @@ boot to results).
 
 What to run for each kind of change, and what it rebuilds:
 
-- A `.cpp` in a patch (`phase1/patches/*.patch`): run `phase1/prep.sh`,
+- A `.cpp` changed on the fork's plan9 branch (commit on its topic branch,
+  merge into plan9-<tag> in `phase1/work/openttd`): run `phase1/prep.sh`,
   `phase1/build_p9.sh`, `phase1/translate.sh ir`, `phase2/buildtu.sh`, then the
   VM. Rebuilds that unit.
-- A header in a patch: the same, but see "A header, narrowed to its includers"
+- A header on the plan9 branch: the same, but see "A header, narrowed to its includers"
   below. Rebuilds every unit unless you narrow it.
 - The hand-written runtime (`phase0/plan9/*.c`, `phase0/eh/*.c`): only the VM
   (`phase2/run9front.sh`, `phase5/run9legacy.sh`); `phase2/buildtu.sh` first for
@@ -142,9 +139,8 @@ What to run for each kind of change, and what it rebuilds:
 
 How it stays incremental:
 
-- `prep.sh` rebuilds `src-p9` from scratch but gives each patched file back its
-  old time when its text is the same; only a file whose text changed gets a new
-  time.
+- `prep.sh` checks the branch out into `src-p9` with an index of its own, so
+  git writes only the files whose text changed; the rest keep their times.
 - `translate.sh ir` (`ir.py`) recompiles a unit when its source is newer than
   its bitcode, when its compile command changed, or when any of the program's
   headers (`build-p9/hfiles`, CMake's list) is newer: it does not know which
@@ -197,7 +193,7 @@ cd ../phase2 && ./buildtu.sh
 ```
 
 Step 3 only changes the time of `src-p9`'s copy; the next `prep.sh` keeps it
-while the patch's text stays the same. If `M` comes out as every unit, a header
+while the branch's text stays the same. If `M` comes out as every unit, a header
 is still newer than the bitcode: find it with `find work/src-p9 -newer
 work/tr/ir/flags.txt -name '*.h*'`.
 
@@ -299,10 +295,10 @@ in `phase5/README.md` (`gui=1 ...`).
 ### 5.3 Smaller tests
 
 ```
-# the C++ feature tests through the whole-program pipeline (gcc)
-phase0/run_phase0.sh
-# the same through goken's 6c
-phase0/plan9/run_p9.sh
+# the C++ feature tests, each one unit, through goken's 6c
+phase0/tu/one.sh
+# goken's CompCert benchmarks (ISO C) the same way
+phase0/plan9/run_compcert.sh
 # the unit-by-unit tests (t2: threads) on goken and Linux
 phase0/tu/test.sh
 # the socket tests with plan9port

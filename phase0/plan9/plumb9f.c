@@ -1,6 +1,6 @@
 /*
- * Web links: the game's OSOpenBrowser (on Plan 9: patches/
- * plan9-plumb.patch in phase1) plumbs a URL, and the plumber passes it
+ * Web links: the game's OSOpenBrowser (on Plan 9: the
+ * OpenTTD fork's plan9-plumb branch) plumbs a URL, and the plumber passes it
  * on to what the user's rules say (a browser, or nothing).  On 9front
  * by libplumb, in the game's process; with plan9port (the fast loop)
  * plumbp9p.c runs its plumb(1) instead (its libplumb needs libthread,

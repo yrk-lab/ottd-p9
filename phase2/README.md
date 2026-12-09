@@ -5,8 +5,10 @@ passes the phase 1 gate). Goal: the same program compiled by kencc and run on 9f
 gate's saves matching stock.
 
 ```
-./build9.sh     # cbe -cbe-explicit-padding -> lower.py --libc -> split.py -> goken 6c -> 6l: work/p9/u/
+./buildtu.sh    # unit by unit: the current build (see BUILDING.md)
 ```
+
+The whole-program build described next (build9.sh, split.py, missing.txt) is gone; this is its record.
 
 `split.py` cuts the single cbe file (137 MB) into a header (types, prototypes, extern declarations, the static
 intrinsic helpers), `data.c` (the globals) and about 30 function units of ~4 MB. The static names become global:
