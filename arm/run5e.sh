@@ -1,79 +1,54 @@
 #!/bin/bash
-# run5e [script]
-#	Boot the amd64 9front diskless under QEMU, as
-#	../phase2/run9front.sh does (root: the 9front tree, $nine/root,
-#	by u9fs; this repository by a second u9fs, on /n/ottd), run an rc
-#	script of the repository (default arm/tests.rc: phase 0's tests
-#	for arm under 5e) and power off.  The script's output is
-#	work/results.txt, the console's work/console.log.  First, on the
-#	host: arch=arm ../phase0/tu/test.sh and tu/one.sh, which leave
-#	the trees (../phase0/out/arm), and run_phase0.sh's ref.out.
-#	The 9front tree is written only in rc/bin/termrc.local, as by
-#	the other runs: one run at a time.
+# run5e [script [var=value...]]
+#	Run an rc script of this repository (default arm/tests.rc:
+#	phase 0's tests for arm under 5e) in a p9vm machine
+#	(https://github.com/yrk-lab/p9vm, $p9vm, default ~/p9vm): its
+#	9front instance $inst (default arm9f), made here if it is not
+#	there, with this repository on /n/ottd and, for what it reads of
+#	another checkout's phase 1 work (the game's data), that checkout
+#	on /n/main ($main, default ~/ottd-p9).  What it builds is in
+#	work/$inst, bound over /arm/lib and /arm/bin by the instance's
+#	namespace (cfg/$inst/ns): the root is not written, and instances
+#	of the same root run side by side.  The script's output is
+#	p9vm's work/$inst/log, printed.  First, on the host: arch=arm
+#	../phase0/tu/test.sh and tu/one.sh, which leave the trees
+#	(../phase0/out/arm), and run_phase0.sh's ref.out.
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(realpath "$here/..")
 out= work=
 . "$repo/phase0/common.sh"
-root=$nine/root
-w=$here/work
+p9vm=${p9vm:-$HOME/p9vm}
+inst=${inst:-arm9f}
+main=${main:-$HOME/ottd-p9}
 script=${1:-arm/tests.rc}
-[ -x "$nine/u9fs" ] && [ -f "$nine/9pc64" ] && [ -d "$root/rc" ] ||
-	fatal "no 9front in $nine: run ../phase0/plan9/setup_9front.sh"
+shift $(($# > 0 ? 1 : 0))
+w=$here/work/$inst
+[ -x "$p9vm/bin/run" ] || fatal "no p9vm in $p9vm"
 [ -f "$repo/$script" ] || fatal "no $script in the repository"
-pgrep -f "qemu-system.*$nine/9pc64" >/dev/null && fatal "a VM on $nine is running"
+
+c=$p9vm/9front/cfg/$inst
+if [ ! -d "$c" ]; then
+	"$p9vm/bin/new" "$inst" ottd="$repo" main="$main" || exit 1
+	sed -i 's/^mem=${mem:-1G}/mem=${mem:-2G}/' "$c/vm"	# 5l links the game
+fi
+grep -q "^bind -bc /n/ottd/arm/work/$inst/lib /arm/lib" "$c/ns" ||
+	cat >>"$c/ns" <<EOF
+bind /n/host/ottd /n/ottd
+bind /n/host/main /n/main
+bind -bc /n/ottd/arm/work/$inst/lib /arm/lib
+bind -bc /n/ottd/arm/work/$inst/bin /arm/bin
+EOF
+mkdir -p "$w/lib" "$w/bin" "$w/log"
 
 # FreeType for 9front builds in a copy of the tree, sources only, as
-# for amd64 (run9front.sh); ftsrc names another checkout's
+# for amd64 (../phase2/run9front.sh)
 ftsrc=${ftsrc:-$repo/phase1/work/freetype}
 [ -d "$ftsrc" ] || fatal "no FreeType in $ftsrc: ../phase1/setup.sh"
-mkdir -p "$repo/phase1/work"
 rsync -a --exclude .git --exclude '*.[5678]' --exclude '*.a[5678]' --exclude p9ftopt.h \
-	"$ftsrc/" "$repo/phase1/work/freetype9f/"
+	"$ftsrc/" "$w/freetype/"
 
-mkdir -p "$w"
-rm -f "$w/results.txt"
-cat >"$root/rc/bin/termrc.local" <<'RC'
-#!/bin/rc
-# termrc.local for arm/run5e.sh: on a boot with p9test=arm5e, mount
-# the repository, run the script, power off.
-if(~ $p9test arm5e){
-	if(! grep -s '^127\.0\.0\.1 ' /net/ipselftab)
-		ip/ipconfig -P loopback /dev/null 127.1
-	srv -nc tcp!10.0.2.100!565 ottd /n/ottdfs
-	bind /n/ottdfs/ottd /n/ottd
-	objtype=amd64 NPROC=2 rc /n/ottd/SCRIPT >/n/ottd/arm/work/results.txt >[2=1]
-	cat /n/ottd/arm/work/results.txt
-	echo reboot >/dev/reboot
-}
-RC
-sed -i "s|SCRIPT|$script|" "$root/rc/bin/termrc.local"
-
-accel=
-wrap=
-if [ -w /dev/kvm ]; then
-	accel="-enable-kvm -cpu host"
-elif id -nG "$(id -un)" | grep -qw kvm && sudo -n true 2>/dev/null; then
-	accel="-enable-kvm -cpu host"
-	wrap="sudo -n setpriv --reuid=$(id -u) --regid=$(id -g) --init-groups"
-fi
-fs=10.0.2.100
-u9fs="unshare -r $nine/u9fs -a none -u $(id -un) $root"
-# the repository bind-mounted on ottd in a tree with an etc/passwd for
-# u9fs (run9front.sh)
-rr=$w/9fsroot
-mkdir -p "$rr/etc" "$rr/ottd"
-cp "$root/etc/passwd" "$root/etc/group" "$rr/etc/"
-printf '#!/bin/sh\nmount --bind %s %s/ottd && exec %s/u9fs -a none -u %s %s\n' \
-	"$repo" "$rr" "$nine" "$(id -un)" "$rr" >"$w/u9repo"
-chmod +x "$w/u9repo"
-u9repo="unshare -rm $w/u9repo"
-$wrap timeout ${timeout:-7200} qemu-system-x86_64 $accel -m 2G -smp 2 -nographic -no-reboot \
-	-kernel "$nine/9pc64" \
-	-append "nobootprompt=tcp fs=$fs auth=$fs console=0 b115200 user=glenda p9test=arm5e" \
-	-netdev "user,id=net0,guestfwd=tcp:$fs:564-cmd:$u9fs,guestfwd=tcp:$fs:565-cmd:$u9repo" \
-	-device e1000,netdev=net0 >"$w/console.log" 2>&1
-[ -f "$w/results.txt" ] || fatal "no results; console log in $w/console.log"
-cat "$w/results.txt"
-grep -q 'DIFFERENT\|FAILED\|no tree' "$w/results.txt" && exit 1
-exit 0
+"$p9vm/bin/run" "$inst" "ottd/$script" "$@"
+st=$?
+grep -q 'DIFFERENT\|FAILED\|no tree' "$p9vm/work/$inst/log" && exit 1
+exit $st

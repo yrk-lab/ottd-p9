@@ -1,13 +1,14 @@
 #!/bin/rc
 # tests.rc - phase 0's tests for 32-bit ARM, under 5e on 9front
-#	Run in the amd64 9front VM by run5e.sh, with this repository on
-#	/n/ottd.  Everything it builds stays in arm/work, bound over
-#	/arm/lib and /arm/bin, so the shared 9front tree is not written:
+#	Run in a p9vm 9front machine by run5e.sh, with this repository
+#	on /n/ottd.  Everything it builds stays in arm/work/$sysname,
+#	which the machine's namespace binds over /arm/lib and /arm/bin,
+#	so the 9front tree is not written:
 #	- 9front's libraries for arm (once: 5c, 5l);
 #	- 5e, from 9front's source with 5e-tsemacquire.diff
 #	  (thread9f.c's tsemacquire is no system call to stock 5e);
 #	- FreeType for arm (the 9front configuration links it), in
-#	  ../phase1/work/freetype9f as ../phase2/build.rc builds amd64's,
+#	  a copy (run5e.sh's), as ../phase2/build.rc builds amd64's,
 #	  and its structs as 5c lays them out against arch=arm
 #	  ../phase1/ft9.sh's clang (layout9.c);
 #	then the trees ../phase0/tu/test.sh and one.sh left with arch=arm
@@ -18,10 +19,7 @@ rfork en
 r=/n/ottd
 p0=$r/phase0
 po=$p0/out/arm
-w=$r/arm/work
-mkdir -p $w/lib $w/bin $w/log
-bind -bc $w/lib /arm/lib
-bind -bc $w/bin /arm/bin
+w=$r/arm/work/$sysname
 fail=0
 date
 
@@ -53,7 +51,7 @@ echo 5e: built
 fe=$e/6.out
 
 # FreeType for arm, natively (its own mkfile)
-ft=$r/phase1/work/freetype9f
+ft=$w/freetype
 if(! @{cd $ft && objtype=arm mk >$w/log/ft.log >[2=1]}){
 	echo freetype mk FAILED
 	grep -v '^warning' $w/log/ft.log | tail -20 | awk '{print substr($0, 1, 300)}'
