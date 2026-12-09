@@ -1,0 +1,37 @@
+tsemacquire for 9front's 5e, which lacks it (5e: no such syscall 52):
+passed to the host as semacquire is.  Against /sys/src/cmd/5e/sys.c
+of 9front 11952; at the root of a 9front tree:
+	patch -p1 <5e-tsemacquire.diff
+	cd /sys/src/cmd/5e && objtype=amd64 mk install
+
+--- a/sys/src/cmd/5e/sys.c
++++ b/sys/src/cmd/5e/sys.c
+@@ -632,6 +632,20 @@
+ }
+ 
+ static void
++systsemacquire(void)
++{
++	u32int addr, ms;
++	long *addrt;
++
++	addr = arg(0);
++	ms = arg(1);
++	if(systrace)
++		fprint(2, "tsemacquire(%#ux, %ud)\n", addr, ms);
++	addrt = vaddrnol(addr, 4);
++	P->R[0] = noteerr(tsemacquire(addrt, ms), 0);
++}
++
++static void
+ syssemrelease(void)
+ {
+ 	u32int addr, count;
+@@ -700,6 +714,7 @@
+ 		[REMOVE] sysremove,
+ 		[ALARM] sysalarm,
+ 		[SEMACQUIRE] syssemacquire,
++		[TSEMACQUIRE] systsemacquire,
+ 		[SEMRELEASE] syssemrelease,
+ 		[FAUTH] sysfauth,
+ 	};

@@ -1,0 +1,92 @@
+# The 32-bit ARM port: plan
+
+Status (2026-12-09): prepared, not started.  The ARM work begins
+after the 386 port (#30), which sets the pattern.  Issues: #31 (the
+parent), #32 (9front), #33 (9legacy).  The emulation findings behind
+the test loop are on #31.
+
+## The test loop: 5e
+
+32-bit ARM builds are tested with 9front's 5e, a user-mode ARM
+emulator whose system calls go to the host kernel, inside the amd64
+9front VM the harness already boots.  Checked under 5e (9front
+11952): fork, rfork(RFMEM), libthread procs and channels; libc's
+atomics under contention, 64-bit acasv/aincv included; semaphores;
+TCP; event libdraw; an ARM rio with mouse and keys injected through
+QEMU's monitor.  Floating point is bit-identical to amd64.
+
+About 180x slower than native: keep the tests small.  QEMU's raspi
+machines cannot boot 9front's or 9legacy's Pi kernels (#31), so the
+final checks are on a Pi, or QEMU -M virt with 9front's arm64 image
+for 7c.
+
+One gap: tsemacquire, which phase0/plan9/thread9f.c calls, is
+missing in stock 5e (no such syscall 52).  5e-tsemacquire.diff,
+here, passes it to the host as semacquire is.
+
+5e binds /arm/bin over /bin, so anything a test execs must exist
+for arm, or the run uses 5e -n.  An emulated rio has redraw
+glitches: screenshots are approximate.
+
+9legacy's 5c binaries run under 5e against 9front's kernel, not
+9legacy's: the 9legacy paths (atomics, keyboard as characters) still
+need a check on 9legacy itself.
+
+## What the port needs
+
+As the 386 commits (13ce16e, 8b8997a, 90b706b, 1e1920a on port-386):
+
+1. phase0/common.sh: an arm case.
+   - O=5 (5c/5l), out=$top/out/arm.
+   - Triple armv7-unknown-linux-gnueabihf: hard-float VFP, which
+     5c emits.
+   - The same ILP32 and 64-bit off_t/time_t flags as 386:
+     -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64.
+   - cbeflags found by trying: ARM has more registers than 386, so
+     -cbe-split-i64 may not be needed; -cbe-fptoi-via-i64 is checked
+     with tests/m2_fptoi.cpp under 5e.
+2. plan9/arm/cabi.h and plan9/arm/glibc.names, from the 386 ones,
+   but the layouts differ: ARM EABI aligns 64-bit types to 8 bytes,
+   i386 to 4, so glibc's struct offsets and sizes change (FILE,
+   struct sigaction, struct stat, struct tm...).  Repeat the 386
+   struct layout check against 5c: do 5c's vlong alignment and
+   padding match EABI?
+3. char signedness: ARM Linux's char is unsigned; check 5c's and
+   pass -fsigned-char or -funsigned-char to match.
+4. plan9/shim/arm/: stdint.h, stdarg.h, setjmp.h for 5c, as
+   plan9/shim/386 for 8c.
+5. plan9/rtarm.c: operator new for ILP32 (_Znwj, as 386), and the
+   EABI helpers clang's output calls and 5c's libc lacks: __aeabi_*
+   (division, uldivmod, the memcpy variants), __aeabi_read_tp.
+6. Exceptions (phase0/eh): ARM uses EHABI (__aeabi_unwind_cpp_pr*,
+   .ARM.exidx), not .eh_frame.  Check what the translated C needs
+   from eh_rt.c once llvm-cbe has lowered it; perhaps nothing
+   arch-specific, as on 386.
+7. Atomics: 9front's arm libc has the 32- and 64-bit ones (aincl,
+   acasl, acasv, aincv); they work under 5e.
+
+## The harness
+
+- The ARM userland in the harness root: ~/9front's /arm/lib and
+  /arm/bin are empty.  Build them once in the VM with objtype=arm:
+  /sys/src/lib*, libcomplete for rio, rc and the commands the tests
+  exec.  This writes the shared root: only while no other run uses
+  it.
+- 5e with 5e-tsemacquire.diff, installed in the harness root
+  (objtype=amd64).
+- The test scripts: for arch=arm, each test binary runs as
+  5e ./t.arm.
+- GUI smoke tests: 5e /arm/bin/rio -i script from a session with
+  /dev/draw, driven by QEMU's monitor (mouse_move, mouse_button,
+  sendkey; mouseport=ps2).
+
+## Order of work, after 386
+
+1. common.sh's arm case, stub cabi/shim/rt files; the phase0 unit
+   tests (tests_tu t1, t2, tests/) built with 5c.
+2. The 5e loop in the harness (the ARM root, the patched 5e); the
+   phase0 tests under 5e.
+3. The struct layout check against 5c; FreeType (phase 1).
+4. Phase 2: translate the translation units and link.
+5. A GUI smoke test under an ARM rio in 5e; then a Pi, or QEMU
+   -M virt, for speed and the hardware.
