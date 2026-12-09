@@ -129,8 +129,11 @@ build wiring:
   kernel starts a process and Linux does not (`tests/m1_double.cpp`).
 - mkinvoke: a byval wrapper is named by its struct's layout, not only its IR
   name: units give one name to different types (`tests_tu/t3`).
-- OpenTTD: explicit instances of `TryGetBaseSetFile`, which i686 code
-  inlines away (`../phase1/patches/base-media-instances.patch`).
+- The inliner at 200 for i686 (`-mllvm -inline-threshold=200`, below its
+  default 225: `../phase1/common.sh`): tcp_content.cpp uses
+  `TryGetBaseSetFile<SoundsSet>`, which it sees only declared, and at 225
+  sound.cpp's implicit instance, the only one, is inlined away (8l:
+  undefined).  A flag, not a patch: OpenTTD's patches stay the Plan 9 ones.
 
 ## The bundle
 

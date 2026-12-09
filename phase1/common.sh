@@ -25,8 +25,12 @@ amd64)
 	tr=$work/386/tr
 	ft9=$work/386/ft9
 	# the native build (build-p9, x86-64) is configured for 64-bit
-	# pointers
-	irflags=-UPOINTER_IS_64BIT
+	# pointers.  The inliner a little below its default (225):
+	# network/core/tcp_content.cpp calls TryGetBaseSetFile<SoundsSet>,
+	# which it sees only declared, and sound.cpp's implicit instance,
+	# the only one, is inlined away for i686 at 225 (8l: undefined);
+	# at 200 sound.cpp keeps it, and the code barely changes
+	irflags="-UPOINTER_IS_64BIT -mllvm -inline-threshold=200"
 	# FreeType's structs as clang lays them out for i686 (layout9.c),
 	# which the 386 Plan 9 build compares 8c's with
 	layoutcc="clang-17 --target=i686-unknown-linux-gnu -static"
