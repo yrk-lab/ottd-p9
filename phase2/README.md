@@ -74,7 +74,7 @@ does one of those right after sending. Three runs since: the client joins and st
 `run9front.sh`'s boot starts two listeners, forwarded to this machine only: `./vmsh` is rc in the VM
 (`./vmsh ps`, `./vmsh 'cat /net/tcp/*/status'`, `./vmsh 'echo lstk() | acid 123'`), and `./vmfs` reads its
 namespace through exportfs with plan9port's 9p (`./vmfs ls /proc`, `./vmfs read /dev/kmesg`). The QEMU monitor
-is `work/qemu.mon` (`screendump`, input). With `keep=1` the VM stays up after build.rc; `./vmsh 'echo reboot
+is p9vm's `work/ottdf/mon` (`screendump`, input). With `keep=1` the VM stays up after build.rc; `./vmsh 'echo reboot
 >/dev/reboot'` ends it. `netdebug=N` sets both sides' network debug level.
 
 ## Phase 2.5: unit by unit (2026-11-27)
@@ -145,7 +145,7 @@ UDP both ways), compared with the same test on Linux:
 
 The full `run9front.sh` then starts `openttd -D` on 9front, and the stock Linux build joins it as a client
 through QEMU's port forward: it joins, starts a company and plays for 60 s; no desync on either side. A
-diskless 9front boot has no loopback interface: termrc.local adds it (127.1), as termrc does on a disk.
+diskless 9front boot has no loopback interface: the instance's termrc (p9vm's) adds it (127.1), as termrc does on a disk.
 
 ## On 9front: the gate passes (2026-11-26)
 

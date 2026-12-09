@@ -110,8 +110,8 @@ console and types `help`: all of it works, except that the arrows do not scroll 
 
 ## 9front
 
-`gui=1 ../phase2/run9front.sh` runs the driver on the bare screen (VGA 1024x768x32, no rio; termrc.local runs
-screenrc first, since termrc only does after termrc.local). With `guiinput=script`, input goes through QEMU's
+`gui=1 ../phase2/run9front.sh` runs the driver on the bare screen (VGA 1024x768x32, no rio; the instance's termrc runs
+screenrc first, since termrc only does after it: ../phase0/plan9/vm.sh). With `guiinput=script`, input goes through QEMU's
 monitor (`at x y` moves the PS/2 mouse there, from the corner, in small steps; `click`; or a monitor command
 such as `sendkey right 2000`), timed from the shim's window, and `guishots="t..."` are screenshots taken on
 that timeline by `screenshot.c | topng` (without rio there is no `/dev/screen`; the tool reads the display's
