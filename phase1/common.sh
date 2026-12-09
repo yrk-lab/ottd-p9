@@ -4,14 +4,16 @@
 #	out	gate runs
 #	tag	OpenTTD release
 #	arch	the Plan 9 architecture (../phase0/common.sh): amd64
-#		(default) or 386.  What is translated for 386 is kept
+#		(default), 386 or arm.  What is translated for 386 is kept
 #		apart: the gate runs in out/386, the translation in
-#		work/386/tr, FreeType's headers in work/386/ft9
+#		work/386/tr, FreeType's headers in work/386/ft9; for arm, the
+#		same in arm
 
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 work=${work:-$top/work}
 tag=${tag:-15.3}
 arch=${arch:-amd64}
+layoutrun=		# what runs layoutcc's program (arm: cat, layoutir.py)
 case $arch in
 amd64)
 	out=${out:-$top/out}
@@ -35,8 +37,21 @@ amd64)
 	# which the 386 Plan 9 build compares 8c's with
 	layoutcc="clang-17 --target=i686-unknown-linux-gnu -static"
 	;;
+arm)
+	# as 386: ILP32, and the inliner as 386's (sound.cpp's instance)
+	out=${out:-$top/out/arm}
+	tr=$work/arm/tr
+	ft9=$work/arm/ft9
+	irflags="-UPOINTER_IS_64BIT -mllvm -inline-threshold=200"
+	# FreeType's structs as clang lays them out for the translation's
+	# ARM target (../phase0/common.sh's archflags), with no ARM linker
+	# here, not linked but read from the IR (layoutir.py); the arm Plan 9
+	# build compares 5c's with them
+	layoutcc="$top/layoutir.py clang-17 --target=armv7-unknown-linux-gnueabihf --sysroot=/usr/arm-linux-gnueabihf -mabi=apcs-gnu -mfloat-abi=hard -fsigned-char"
+	layoutrun=cat
+	;;
 *)
-	echo "common.sh: no architecture $arch: amd64 or 386" >&2
+	echo "common.sh: no architecture $arch: amd64, 386 or arm" >&2
 	exit 1
 esac
 

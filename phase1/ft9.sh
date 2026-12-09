@@ -69,7 +69,7 @@ echo "$final/include"
 # (amd64's, work/layout9.clang, is build_p9.sh's)
 if [ -n "$layoutcc" ]; then
 	$layoutcc -w -I"$final/include" -o "$ft9.layout9" "$top/layout9.c"
-	"$ft9.layout9" >"$(dirname "$ft9")/layout9.clang"
+	$layoutrun "$ft9.layout9" >"$(dirname "$ft9")/layout9.clang"
 	rm -f "$ft9.layout9"
 	echo "$(dirname "$ft9")/layout9.clang"
 fi

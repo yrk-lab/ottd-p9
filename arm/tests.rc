@@ -7,7 +7,9 @@
 #	- 5e, from 9front's source with 5e-tsemacquire.diff
 #	  (thread9f.c's tsemacquire is no system call to stock 5e);
 #	- FreeType for arm (the 9front configuration links it), in
-#	  ../phase1/work/freetype9f as ../phase2/build.rc builds amd64's;
+#	  ../phase1/work/freetype9f as ../phase2/build.rc builds amd64's,
+#	  and its structs as 5c lays them out against arch=arm
+#	  ../phase1/ft9.sh's clang (layout9.c);
 #	then the trees ../phase0/tu/test.sh and one.sh left with arch=arm
 #	(../phase0/out/arm), built with mk SYS=9front, run under 5e and
 #	compared with their expected output: tests_tu's and run_phase0.sh's
@@ -58,6 +60,21 @@ if(! @{cd $ft && objtype=arm mk >$w/log/ft.log >[2=1]}){
 	exit freetype
 }
 echo freetype: built
+# its structs as 5c lays them out, against what the translation was
+# compiled with (../phase1/layout9.c; arch=arm ../phase1/ft9.sh)
+lay=$r/phase1/work/arm/layout9.clang
+ftflags=(-p -I$ft/builds/plan9 -I$ft/include '-DFT_CONFIG_OPTIONS_H=<p9ftopt.h>' '-DFT_CONFIG_STANDARD_LIBRARY_H=<p9lib.h>')
+rm -f $w/layout9.5c
+5c $ftflags -o $w/layout9.5 $r/phase1/layout9.c >>$w/log/ft.log >[2=1] &&
+	5l -o $w/layout9 $w/layout9.5 >>$w/log/ft.log >[2=1] &&
+	$fe -n $w/layout9 >$w/layout9.5c
+if(cmp -s $w/layout9.5c $lay)
+	echo freetype: layout same
+if not{
+	echo freetype: layout DIFFERENT
+	diff $lay $w/layout9.5c | sed 20q
+	fail=1
+}
 
 # t: test; d: tree; e: expected; ex: append the exit status (tests/)
 fn run {
