@@ -22,6 +22,21 @@ return; cabi.h's Launchwords) and misaligned loads and stores, which
 5e, like the Pi with alignment checks, faults on (lower.py
 --strict-align: llvm-cbe's under-aligned accesses a byte at a time).
 
+Steps 3 and 4 are done.  run5e.sh now runs in a p9vm machine, instance
+arm9f (arm9l, 9legacy, is made too), its work in arm/work/arm9f bound
+over /arm/lib and /arm/bin by the instance's namespace: the root is
+not written.  FreeType's layout for arm is i386's, and 5c's is the
+same (phase1/layoutir.py reads clang's from the IR: there is no ARM
+linker here).  arch=arm phase1/translate.sh ir and phase2/buildtu.sh
+translate and link the game; 5c switches on 32 bits at most, so
+lower.py --switch32 narrows llvm-cbe's 64-bit switches.  Under
+qemu-arm the goken build plays the Phase 1 gate (100000 ticks) to the
+native build's saves, byte for byte.  game.rc builds the game with
+9front's 5c and 5l in arm9f and plays the gate under 5e (1000 ticks):
+the saves are the native build's at 1000 ticks.  5e needed a second
+patch, 5e-brk.diff: it reallocated its bss block at each brk, which
+ran the game out of memory.
+
 ## The test loop: 5e
 
 32-bit ARM builds are tested with 9front's 5e, a user-mode ARM

@@ -1,0 +1,45 @@
+5e's brk for a heap that grows a little at a time: 5e keeps the bss
+in one block of its own, realloc'd to the new size at each brk, so a
+heap grown to n bytes by small brks cost copies of every size below
+n and left their blocks in 5e's arena: the translated OpenTTD was
+"Killed: Insufficient physical memory" in a 3 GB machine.  The block
+is now a power of two, reallocated only when the bss outgrows it
+(msize).  Against /sys/src/cmd/5e/sys.c of 9front 11952, after
+5e-tsemacquire.diff or before; at the root of a 9front tree:
+	patch -p1 <5e-brk.diff
+	cd /sys/src/cmd/5e && objtype=amd64 mk install
+
+--- a/sys/src/cmd/5e/sys.c
++++ b/sys/src/cmd/5e/sys.c
+@@ -245,6 +245,21 @@
+ 		exits(vaddrnol(arg(0), 0));
+ }
+ 
++/*
++ * room for a bss of n bytes: a power of two, so that a heap grown a
++ * little at a time is copied and reallocated a few times, not each
++ * time (each copy left the old block behind in our own arena)
++ */
++static ulong
++brkroom(ulong n)
++{
++	ulong r;
++
++	for(r = 1<<20; r < n && r < 1UL<<31; r <<= 1)
++		;
++	return r < n ? n : r;
++}
++
+ static void
+ sysbrk(void)
+ {
+@@ -261,7 +276,8 @@
+ 		sysfatal("bss length < 0, wtf?");
+ 	s = P->S[SEGBSS];
+ 	wlock(&s->rw);
+-	s->dref = realloc(s->dref, v - s->start + sizeof(Ref));
++	if(v - s->start + sizeof(Ref) > msize(s->dref))
++		s->dref = realloc(s->dref, brkroom(v - s->start + sizeof(Ref)));
+ 	if(s->dref == nil)
+ 		sysfatal("error reallocating");
+ 	s->data = s->dref + 1;

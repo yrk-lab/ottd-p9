@@ -5,8 +5,9 @@
 #	which the machine's namespace binds over /arm/lib and /arm/bin,
 #	so the 9front tree is not written:
 #	- 9front's libraries for arm (once: 5c, 5l);
-#	- 5e, from 9front's source with 5e-tsemacquire.diff
-#	  (thread9f.c's tsemacquire is no system call to stock 5e);
+#	- 5e, from 9front's source with 5e-*.diff: tsemacquire
+#	  (thread9f.c's is no system call to stock 5e), brk (a heap
+#	  grown a little at a time ran it out of memory);
 #	- FreeType for arm (the 9front configuration links it), in
 #	  a copy (run5e.sh's), as ../phase2/build.rc builds amd64's,
 #	  and its structs as 5c lays them out against arch=arm
@@ -35,13 +36,14 @@ if(! test -f /arm/lib/libc.a){
 }
 echo arm libraries: `{ls /arm/lib | wc -l}
 
-# 5e with tsemacquire
+# 5e with the patches, again when they are others
 e=$w/5e
-if(! test -x $e/6.out){
+p=`{ls $r/arm/5e-*.diff}
+if(! test -x $e/6.out || ! cmp -s $e/patches <{echo $p}){
 	rm -rf $e
 	mkdir -p $e
 	dircp /sys/src/cmd/5e $e
-	if(! @{cd $e && patch -p5 $r/arm/5e-tsemacquire.diff && objtype=amd64 mk >$w/log/5e.log >[2=1]}){
+	if(! @{cd $e; for(d in $p) if(! patch -p5 $d) exit patch; objtype=amd64 mk >$w/log/5e.log >[2=1] && echo $p >patches}){
 		echo 5e: build FAILED
 		tail -5 $w/log/5e.log
 		exit 5e
