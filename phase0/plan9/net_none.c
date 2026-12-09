@@ -56,7 +56,7 @@ c_close(int fd)
 
 /* FIONBIO succeeds, as for net_p9.c's sockets; nothing else is supported */
 int
-c_ioctl(int, Culong req, ...)
+c_ioctl(int, uintptr req, ...)
 {
 	if(req == Fionbio)
 		return 0;
@@ -103,26 +103,26 @@ c_connect(int, void*, uint)
 	return nosock();
 }
 
-Cssize
-c_send(int, void*, Csize, int)
+intptr
+c_send(int, void*, uintptr, int)
 {
 	return nosock();
 }
 
-Cssize
-c_sendto(int, void*, Csize, int, void*, uint)
+intptr
+c_sendto(int, void*, uintptr, int, void*, uint)
 {
 	return nosock();
 }
 
-Cssize
-c_recv(int, void*, Csize, int)
+intptr
+c_recv(int, void*, uintptr, int)
 {
 	return nosock();
 }
 
-Cssize
-c_recvfrom(int, void*, Csize, int, void*, void*)
+intptr
+c_recvfrom(int, void*, uintptr, int, void*, void*)
 {
 	return nosock();
 }

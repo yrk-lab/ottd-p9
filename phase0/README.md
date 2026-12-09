@@ -93,9 +93,10 @@ arch=386 ./build_libcxx.sh
 arch=386 tu/test.sh      # t1, t2 through goken 8c: obj.goken/8.tN
 ```
 What differs, each in a file of its own that the build picks (no `#ifdef`):
-- `plan9/$arch/cabi.h`: the C ABI the runtime serves: `Csize` (size_t), `Cssize`, `Clong`, `Culong`, `Longbits`, glibc's
+- `plan9/$arch/cabi.h`: the C ABI the runtime serves where u.h does not describe it: glibc's
   `struct stat`, `dirent`, `timespec`, `tm`, `statvfs`, FILE and sigaction sizes, how a `va_list` arrives (`cva`).
-  libc_p9.c, os_p9.c, thread_p9.c, thread_none.c, net_p9.c and net_none.c are written in these.
+  libc_p9.c, os_p9.c, thread_p9.c, thread_none.c, net_p9.c and net_none.c are written in these, and in u.h's
+  `intptr` and `uintptr` for the translated code's `long` and `size_t`, pointer-sized on both.
 - `plan9/386/glibc.names`: glibc's names for calls with 64-bit `off_t` or `time_t` (`lseek64`, `__stat64_time64`),
   which `lower.py --names` maps to the runtime's.
 - `plan9/shim/386/`: `stdint.h`, `stdarg.h`, `setjmp.h` for the translated code, in front of `plan9/shim`.

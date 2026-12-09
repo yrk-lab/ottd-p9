@@ -591,8 +591,8 @@ netflush(void)
 	}
 }
 
-Cssize
-c_send(int fd, void *buf, Csize n, int)
+intptr
+c_send(int fd, void *buf, uintptr n, int)
 {
 	Sock *s;
 
@@ -618,8 +618,8 @@ c_send(int fd, void *buf, Csize n, int)
 	return n;
 }
 
-Cssize
-c_recv(int fd, void *buf, Csize n, int)
+intptr
+c_recv(int fd, void *buf, uintptr n, int)
 {
 	Sock *s;
 	long m;
@@ -650,8 +650,8 @@ c_recv(int fd, void *buf, Csize n, int)
 	return m;
 }
 
-Cssize
-c_sendto(int fd, void *buf, Csize n, int flags, void *sa, uint len)
+intptr
+c_sendto(int fd, void *buf, uintptr n, int flags, void *sa, uint len)
 {
 	Sock *s;
 	Csin *sin, any;
@@ -694,8 +694,8 @@ c_sendto(int fd, void *buf, Csize n, int flags, void *sa, uint len)
 	return r;
 }
 
-Cssize
-c_recvfrom(int fd, void *buf, Csize n, int flags, void *sa, void *lenp)
+intptr
+c_recvfrom(int fd, void *buf, uintptr n, int flags, void *sa, void *lenp)
 {
 	Sock *s;
 	Dgram *d;
@@ -827,7 +827,7 @@ c_close(int fd)
 
 /* FIONBIO: sockets never block */
 int
-c_ioctl(int, Culong req, ...)
+c_ioctl(int, uintptr req, ...)
 {
 	if(req == Fionbio)
 		return 0;

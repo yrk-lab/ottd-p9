@@ -2,9 +2,12 @@
  * ISO C library calls for translated C programs, on top of Plan 9 libc.
  *
  * The programs were compiled by clang for x86_64 Linux (LP64: long and
- * size_t are 64 bits) or i386 Linux (ILP32), and expect that C ABI,
- * which cabi.h describes for the architecture (amd64/cabi.h, 386/cabi.h):
- * Clong is long, Csize size_t.  On Plan 9 long is 32 bits on both, and
+ * size_t are 64 bits) or i386 Linux (ILP32), and expect that C ABI.
+ * Its long and size_t are pointer-sized on both, as u.h's intptr and
+ * uintptr are, so the runtime uses those for them (usize will not do:
+ * it is 32 bits on 9legacy's amd64, and goken has none); cabi.h
+ * describes the rest for the architecture (amd64/cabi.h, 386/cabi.h):
+ * glibc's structures.  On Plan 9 long is 32 bits on both, and
  * there is no printf or FILE.  lower.py --libc renames the
  * affected names (its RENAMED list) to c_name, and this file provides
  * them, using only calls found in both 9front's and goken's libc.
@@ -20,6 +23,12 @@
 
 typedef struct CFile CFile;
 typedef struct Spec Spec;
+
+/* the translated code's long: pointer-sized, as uintptr */
+enum
+{
+	Longbits	= 8*sizeof(uintptr),
+};
 
 enum
 {
@@ -65,7 +74,7 @@ enum
 	Sint,
 	Sshort,		/* h */
 	Schar,		/* hh */
-	Slong,		/* l z t: a long (cabi.h: Clong) */
+	Slong,		/* l z t: a long (intptr) */
 	Svlong,		/* ll j q: 64 bits */
 };
 
@@ -332,7 +341,7 @@ fmtsigned(CFile *f, Spec *sp, va_list *arg)
 	if(sp->size == Svlong)
 		v = va_arg(*arg, vlong);
 	else if(sp->size == Slong)
-		v = va_arg(*arg, Clong);
+		v = va_arg(*arg, intptr);
 	else
 		v = va_arg(*arg, int);
 	if(sp->size == Sshort)
@@ -362,7 +371,7 @@ fmtunsigned(CFile *f, Spec *sp, va_list *arg)
 	if(sp->size == Svlong)
 		u = va_arg(*arg, uvlong);
 	else if(sp->size == Slong)
-		u = va_arg(*arg, Culong);
+		u = va_arg(*arg, uintptr);
 	else
 		u = va_arg(*arg, uint);
 	if(sp->size == Sshort)
@@ -565,7 +574,7 @@ c_vfprintf(CFile *f, char *fmt, void *ap)
 }
 
 static int
-cvsnprintf(char *buf, Csize size, char *fmt, va_list arg)
+cvsnprintf(char *buf, uintptr size, char *fmt, va_list arg)
 {
 	CFile f;
 	char dummy;
@@ -586,13 +595,13 @@ cvsnprintf(char *buf, Csize size, char *fmt, va_list arg)
 }
 
 int
-c_vsnprintf(char *buf, Csize size, char *fmt, void *ap)
+c_vsnprintf(char *buf, uintptr size, char *fmt, void *ap)
 {
 	return cvsnprintf(buf, size, fmt, cva(ap));
 }
 
 int
-c_snprintf(char *buf, Csize size, char *fmt, ...)
+c_snprintf(char *buf, uintptr size, char *fmt, ...)
 {
 	va_list arg;
 	int n;
@@ -643,8 +652,8 @@ c_puts(char *s)
 	return c_putc('\n', c_stdout);
 }
 
-Csize
-c_fwrite(void *p, Csize size, Csize n, CFile *f)
+uintptr
+c_fwrite(void *p, uintptr size, uintptr n, CFile *f)
 {
 	if(cwrite(f, p, size*n) < 0)
 		return 0;
@@ -754,8 +763,8 @@ c_perror(char *s)
  * out-of-line halves of its inline macros.
  */
 
-Csize
-c_fread(void *v, Csize size, Csize n, CFile *f)
+uintptr
+c_fread(void *v, uintptr size, uintptr n, CFile *f)
 {
 	uchar *p;
 	uvlong want, got;
@@ -798,7 +807,7 @@ c_ftello(CFile *f)
 	return pos - (f->n - f->p);
 }
 
-Clong
+intptr
 c_ftell(CFile *f)
 {
 	return c_ftello(f);
@@ -822,7 +831,7 @@ c_fseeko(CFile *f, vlong off, int whence)
 }
 
 int
-c_fseek(CFile *f, Clong off, int whence)
+c_fseek(CFile *f, intptr off, int whence)
 {
 	return c_fseeko(f, off, whence);
 }
@@ -1042,25 +1051,25 @@ cstrtoun(char *s, char **e, int base, int bits)
 	return n;
 }
 
-Clong
+intptr
 c_strtol(char *s, char **e, int base)
 {
 	return cstrtos(s, e, base, Longbits);
 }
 
-Culong
+uintptr
 c_strtoul(char *s, char **e, int base)
 {
 	return cstrtoun(s, e, base, Longbits);
 }
 
-Clong
+intptr
 c_atol(char *s)
 {
 	return cstrtos(s, nil, 10, Longbits);
 }
 
-Clong
+intptr
 __isoc23_strtol(char *s, char **e, int base)
 {
 	return cstrtos(s, e, base, Longbits);
@@ -1072,7 +1081,7 @@ __isoc23_strtoll(char *s, char **e, int base)
 	return cstrtos(s, e, base, 64);
 }
 
-Culong
+uintptr
 __isoc23_strtoul(char *s, char **e, int base)
 {
 	return cstrtoun(s, e, base, Longbits);
@@ -1084,15 +1093,15 @@ __isoc23_strtoull(char *s, char **e, int base)
 	return cstrtoun(s, e, base, 64);
 }
 
-Clong
-c_labs(Clong v)
+intptr
+c_labs(intptr v)
 {
 	if(v < 0)
 		return -v;
 	return v;
 }
 
-Csize
+uintptr
 c_strlen(char *s)
 {
 	return strlen(s);
@@ -1330,7 +1339,7 @@ c_rename(char *old, char *new)
 }
 
 char*
-c_getcwd(char *buf, Csize size)
+c_getcwd(char *buf, uintptr size)
 {
 	if(buf == nil){
 		size = Pathmax;
@@ -1447,7 +1456,7 @@ c_closedir(Cdir *dp)
 
 /* GNU strerror_r (what glibc's headers select for C++): glibc's texts */
 char*
-strerror_r(int e, char *buf, Csize size)
+strerror_r(int e, char *buf, uintptr size)
 {
 	char *s;
 
@@ -1530,7 +1539,7 @@ ceilf(float x)
 
 /* LLVM rewrites memcmp(...) == 0 as bcmp */
 int
-bcmp(void *a, void *b, Csize n)
+bcmp(void *a, void *b, uintptr n)
 {
 	return memcmp(a, b, n);
 }
@@ -1641,7 +1650,7 @@ storeint(void *p, int size, uvlong v)
 		*(ushort*)p = v;
 		break;
 	case Slong:
-		*(Culong*)p = v;
+		*(uintptr*)p = v;
 		break;
 	case Svlong:
 		*(uvlong*)p = v;
@@ -2118,7 +2127,7 @@ __isoc23_strtoull_l(char *s, char **e, int base, void*)
 	return cstrtoun(s, e, base, 64);
 }
 
-Csize
+uintptr
 __ctype_get_mb_cur_max(void)
 {
 	return 1;
@@ -2274,8 +2283,8 @@ strcoll_l(char *a, char *b, void*)
 	return strcmp(a, b);
 }
 
-Csize
-strxfrm_l(char *d, char *s, Csize n, void*)
+uintptr
+strxfrm_l(char *d, char *s, uintptr n, void*)
 {
 	uvlong len;
 
@@ -2286,7 +2295,7 @@ strxfrm_l(char *d, char *s, Csize n, void*)
 }
 
 int
-wmemcmp(int *a, int *b, Csize n)
+wmemcmp(int *a, int *b, uintptr n)
 {
 	for(; n > 0; n--, a++, b++)
 		if(*a != *b)
@@ -2303,8 +2312,8 @@ wcscoll_l(int *a, int *b, void*)
 	return *a < *b ? -1 : 1;
 }
 
-Csize
-wcsxfrm_l(int *d, int *s, Csize n, void*)
+uintptr
+wcsxfrm_l(int *d, int *s, uintptr n, void*)
 {
 	uvlong len;
 
@@ -2337,7 +2346,7 @@ setlocale(int, char *name)
 }
 
 int
-swprintf(int*, Csize, int*, ...)
+swprintf(int*, uintptr, int*, ...)
 {
 	return -1;
 }
@@ -2389,7 +2398,7 @@ __isoc23_wcstoll(int *s, int **ep, int base)
 	return wcstos(s, ep, base, 64);
 }
 
-Clong
+intptr
 __isoc23_wcstol(int *s, int **ep, int base)
 {
 	return wcstos(s, ep, base, Longbits);
@@ -2401,7 +2410,7 @@ __isoc23_wcstoull(int *s, int **ep, int base)
 	return wcstoun(s, ep, base, 64);
 }
 
-Culong
+uintptr
 __isoc23_wcstoul(int *s, int **ep, int base)
 {
 	return wcstoun(s, ep, base, Longbits);
@@ -2447,8 +2456,8 @@ static char	*months[] = { "January", "February", "March", "April", "May", "June"
 	"August", "September", "October", "November", "December" };
 
 /* strftime in the "C" locale: the common conversions */
-Csize
-strftime_l(char *buf, Csize size, char *fmt, Ctm *tm, void*)
+uintptr
+strftime_l(char *buf, uintptr size, char *fmt, Ctm *tm, void*)
 {
 	char *p, *e, tmp[64];
 
@@ -2501,8 +2510,8 @@ strftime_l(char *buf, Csize size, char *fmt, Ctm *tm, void*)
  * byte, and each byte is one character.
  */
 
-Csize
-mbrtowc(int *wc, char *s, Csize n, void*)
+uintptr
+mbrtowc(int *wc, char *s, uintptr n, void*)
 {
 	if(s == nil)
 		return 0;
@@ -2514,7 +2523,7 @@ mbrtowc(int *wc, char *s, Csize n, void*)
 }
 
 int
-mbtowc(int *wc, char *s, Csize n)
+mbtowc(int *wc, char *s, uintptr n)
 {
 	if(s == nil)
 		return 0;
@@ -2525,8 +2534,8 @@ mbtowc(int *wc, char *s, Csize n)
 	return *s != 0;
 }
 
-Csize
-mbsnrtowcs(int *dst, char **src, Csize nms, Csize len, void*)
+uintptr
+mbsnrtowcs(int *dst, char **src, uintptr nms, uintptr len, void*)
 {
 	uvlong i;
 	char *s;
@@ -2546,13 +2555,13 @@ mbsnrtowcs(int *dst, char **src, Csize nms, Csize len, void*)
 	return i;
 }
 
-Csize
-mbsrtowcs(int *dst, char **src, Csize len, void *ps)
+uintptr
+mbsrtowcs(int *dst, char **src, uintptr len, void *ps)
 {
-	return mbsnrtowcs(dst, src, ~(Csize)0, len, ps);
+	return mbsnrtowcs(dst, src, ~(uintptr)0, len, ps);
 }
 
-Csize
+uintptr
 wcrtomb(char *s, int wc, void*)
 {
 	if(s == nil)
@@ -2565,8 +2574,8 @@ wcrtomb(char *s, int wc, void*)
 	return 1;
 }
 
-Csize
-wcsnrtombs(char *dst, int **src, Csize nwc, Csize len, void*)
+uintptr
+wcsnrtombs(char *dst, int **src, uintptr nwc, uintptr len, void*)
 {
 	uvlong i;
 	int *s;
@@ -2590,7 +2599,7 @@ wcsnrtombs(char *dst, int **src, Csize nwc, Csize len, void*)
 	return i;
 }
 
-Csize
+uintptr
 wcslen(int *s)
 {
 	uvlong n;
@@ -2601,7 +2610,7 @@ wcslen(int *s)
 }
 
 int*
-wmemchr(int *s, int c, Csize n)
+wmemchr(int *s, int c, uintptr n)
 {
 	uvlong i;
 

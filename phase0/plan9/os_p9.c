@@ -15,7 +15,7 @@
 
 int	*__errno_location(void);	/* libc_p9.c */
 void	c_seterrno(void);
-char	*strerror_r(int, char*, Csize);
+char	*strerror_r(int, char*, uintptr);
 void	netflush(void);		/* net_p9.c, net_none.c */
 
 enum
@@ -108,7 +108,7 @@ random32(void)
 
 /*
  * Files.  Plan 9's read and write return a long; these return the
- * program's ssize_t (cabi.h: Cssize).  POSIX open flags are mapped to
+ * program's ssize_t (cabi.h: intptr).  POSIX open flags are mapped to
  * Plan 9 modes; a new file is made with create.
  */
 
@@ -151,8 +151,8 @@ c_open(char *path, int flags, ...)
 	return fd;
 }
 
-Cssize
-c_read(int fd, void *buf, Csize n)
+intptr
+c_read(int fd, void *buf, uintptr n)
 {
 	long r;
 
@@ -162,8 +162,8 @@ c_read(int fd, void *buf, Csize n)
 	return r;
 }
 
-Cssize
-c_write(int fd, void *buf, Csize n)
+intptr
+c_write(int fd, void *buf, uintptr n)
 {
 	long r;
 
@@ -268,15 +268,15 @@ symlink(char*, char*)
 }
 
 /* no symbolic links: nothing is one */
-Cssize
-readlink(char*, char*, Csize)
+intptr
+readlink(char*, char*, uintptr)
 {
 	seterr(Einval);
 	return -1;
 }
 
-Cssize
-sendfile(int, int, vlong*, Csize)
+intptr
+sendfile(int, int, vlong*, uintptr)
 {
 	return nosys();
 }
@@ -513,7 +513,7 @@ mempages(int avail)
 	return mem / Pagesize;
 }
 
-Clong
+intptr
 sysconf(int name)
 {
 	vlong n;
@@ -536,12 +536,12 @@ sysconf(int name)
 	return -1;
 }
 
-Cssize
-getrandom(void *buf, Csize n, uint)
+intptr
+getrandom(void *buf, uintptr n, uint)
 {
 	uchar *p;
 	ulong r;
-	Csize i;
+	uintptr i;
 
 	p = buf;
 	for(i = 0; i < n; i++){

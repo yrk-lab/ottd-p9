@@ -247,25 +247,25 @@ c_pthread_create(void*, void*, void *(*)(void*), void*)
 }
 
 int
-c_pthread_join(Culong, void**)
+c_pthread_join(uintptr, void**)
 {
 	return 0;
 }
 
 int
-c_pthread_detach(Culong)
+c_pthread_detach(uintptr)
 {
 	return 0;
 }
 
-Culong
+uintptr
 c_pthread_self(void)
 {
 	return 1;
 }
 
 int
-c_pthread_setname_np(Culong, char*)
+c_pthread_setname_np(uintptr, char*)
 {
 	return 0;
 }

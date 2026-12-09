@@ -1,21 +1,15 @@
 /*
  * The C ABI the translated code was compiled for, i386 Linux (ILP32)
  * with glibc's 64-bit off_t and time_t (-D_FILE_OFFSET_BITS=64
- * -D_TIME_BITS=64: ../../common.sh): the runtime's names for its
- * integer types and its copies of glibc's structures, as
+ * -D_TIME_BITS=64: ../../common.sh), where u.h does not describe it:
+ * the runtime's copies of glibc's structures and sizes, as
  * ../amd64/cabi.h has them for x86-64.  The structures are packed and
  * laid out field by field at glibc's offsets: i386 aligns 64-bit
  * fields to 4 bytes only.
  */
 
-typedef ulong	Csize;		/* size_t */
-typedef long	Cssize;		/* ssize_t */
-typedef long	Clong;		/* long */
-typedef ulong	Culong;		/* unsigned long; pthread_t */
-
 enum
 {
-	Longbits	= 32,	/* long's */
 	Glibcfile	= 148,	/* sizeof(FILE) */
 	Sigactsize	= 140,	/* sizeof(struct sigaction) */
 };

@@ -141,7 +141,7 @@ threadmain(Thread *t)
 }
 
 int
-c_pthread_create(Culong *id, void*, void *(*fn)(void*), void *arg)
+c_pthread_create(uintptr *id, void*, void *(*fn)(void*), void *arg)
 {
 	Thread *t;
 
@@ -154,12 +154,12 @@ c_pthread_create(Culong *id, void*, void *(*fn)(void*), void *arg)
 		free(t);
 		return Eagain;
 	}
-	*id = (Culong)t;
+	*id = (uintptr)t;
 	return 0;
 }
 
 int
-c_pthread_join(Culong id, void **ret)
+c_pthread_join(uintptr id, void **ret)
 {
 	Thread *t;
 
@@ -172,7 +172,7 @@ c_pthread_join(Culong id, void **ret)
 }
 
 int
-c_pthread_detach(Culong id)
+c_pthread_detach(uintptr id)
 {
 	Thread *t;
 	int x;
@@ -187,15 +187,15 @@ c_pthread_detach(Culong id)
 	return 0;
 }
 
-Culong
+uintptr
 c_pthread_self(void)
 {
-	return (Culong)cur();
+	return (uintptr)cur();
 }
 
 /* the program names only itself (SetCurrentThreadName) */
 int
-c_pthread_setname_np(Culong id, char *name)
+c_pthread_setname_np(uintptr id, char *name)
 {
 	if((Thread*)id == cur())
 		tsetname(name);
