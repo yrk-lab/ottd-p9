@@ -1,14 +1,14 @@
-OpenTTD @VERSION@ for Plan 9: the source (9front and 9legacy, amd64 and 386)
+OpenTTD @VERSION@ for Plan 9: the source (9front and 9legacy, amd64, 386 and arm)
 
 This is OpenTTD, the free transport simulation game, as C that
 Plan 9's own compilers build: 6c and 6l for amd64, 8c and 8l for
-386, on 9front or on 9legacy (Plan 9 from Bell Labs, 4th edition,
-with the 9legacy patches).
+386, 5c and 5l for arm (32-bit, with VFP), on 9front or on 9legacy
+(Plan 9 from Bell Labs, 4th edition, with the 9legacy patches).
 Nothing here needs a C++ compiler.
 
 The C in tu is generated
 
-OpenTTD is written in C++.  The C in tu/amd64 and tu/386 was not
+OpenTTD is written in C++.  The C in tu/amd64, tu/386 and tu/arm was not
 written by anyone:
 an automated pipeline translated OpenTTD's own source into it.  It
 is complete and builds as it is, but it is a compiler's output, as
@@ -25,8 +25,9 @@ How it was made (https://github.com/yrk-lab/ottd-p9, commit
    the video, sound and music drivers, Plan 9's paths, web links
    through the plumber.
 2. Each of its source files compiled by clang to LLVM IR (@CLANG@),
-   once for amd64 and once for 386 (i686: its pointers and longs
-   are 32 bits, so its C is another), with libc++ and libc++abi
+   once for each of amd64, 386 (i686: its pointers and longs are
+   32 bits, so its C is another) and arm (ARMv7 with the old APCS,
+   whose structs 5c lays out alike), with libc++ and libc++abi
    (LLVM @LLVM@) as IR too, and zlib (@ZLIB@) and liblzma
    (xz @XZ@) translated with it.
 3. Exceptions lowered: the C that comes out has no unwinding, so
@@ -71,9 +72,10 @@ Build and install it
 
 builds FreeType, then the game for $objtype (a few minutes; the
 link is the longest step), and leaves $O.openttd here (6.openttd,
-8.openttd), next to its data: run it as ./6.openttd or ./8.openttd
-from a rio window or on the bare screen.  objtype=386 mk builds the
-386 game on another architecture too.  The system
+8.openttd, 5.openttd), next to its data: run it as ./6.openttd,
+./8.openttd or ./5.openttd from a rio window or on the bare screen.
+objtype=386 mk builds the 386 game on another architecture too, and
+objtype=arm mk the arm one.  The system
 is found from libc.h (9front has atomic(2)); mk SYS=9front or
 SYS=9legacy says it.  Then
 
@@ -108,8 +110,8 @@ Translating it again
 The repository (https://github.com/yrk-lab/ottd-p9) has the
 pipeline: phase1/setup.sh fetches OpenTTD, the base sets, zlib, xz
 and FreeType; phase1/build_p9.sh and phase1/translate.sh make the
-IR (arch=386 for 386); phase2/buildtu.sh makes the C in tu (the
-same); phase6/srcbundle.sh makes
+IR (arch=386 for 386, arch=arm for arm); phase2/buildtu.sh makes
+the C in tu (the same); phase6/srcbundle.sh makes
 this bundle.  They run on Linux (Debian or Ubuntu, clang 17).
 
 Licences

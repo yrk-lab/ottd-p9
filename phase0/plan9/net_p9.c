@@ -591,7 +591,7 @@ netflush(void)
 	}
 }
 
-intptr
+Clong
 c_send(int fd, void *buf, uintptr n, int)
 {
 	Sock *s;
@@ -618,7 +618,7 @@ c_send(int fd, void *buf, uintptr n, int)
 	return n;
 }
 
-intptr
+Clong
 c_recv(int fd, void *buf, uintptr n, int)
 {
 	Sock *s;
@@ -650,7 +650,7 @@ c_recv(int fd, void *buf, uintptr n, int)
 	return m;
 }
 
-intptr
+Clong
 c_sendto(int fd, void *buf, uintptr n, int flags, void *sa, uint len)
 {
 	Sock *s;
@@ -694,7 +694,7 @@ c_sendto(int fd, void *buf, uintptr n, int flags, void *sa, uint len)
 	return r;
 }
 
-intptr
+Clong
 c_recvfrom(int fd, void *buf, uintptr n, int flags, void *sa, void *lenp)
 {
 	Sock *s;

@@ -37,6 +37,21 @@ the saves are the native build's at 1000 ticks.  5e needed a second
 patch, 5e-brk.diff: it reallocated its bss block at each brk, which
 ran the game out of memory.
 
+Steps 3 and 4 are done.  run5e.sh now runs in a p9vm machine, instance
+arm9f (arm9l, 9legacy, is made too), its work in arm/work/arm9f bound
+over /arm/lib and /arm/bin by the instance's namespace: the root is
+not written.  FreeType's layout for arm is i386's, and 5c's is the
+same (phase1/layoutir.py reads clang's from the IR: there is no ARM
+linker here).  arch=arm phase1/translate.sh ir and phase2/buildtu.sh
+translate and link the game; 5c switches on 32 bits at most, so
+lower.py --switch32 narrows llvm-cbe's 64-bit switches.  Under
+qemu-arm the goken build plays the Phase 1 gate (100000 ticks) to the
+native build's saves, byte for byte.  game.rc builds the game with
+9front's 5c and 5l in arm9f and plays the gate under 5e (1000 ticks):
+the saves are the native build's at 1000 ticks.  5e needed a second
+patch, 5e-brk.diff: it reallocated its bss block at each brk, which
+ran the game out of memory.
+
 Step 5 and the 9legacy build are done.  gui.sh runs gui.rc in arm9f:
 rio, rc, mount, bind, echo and cat built for arm (5e binds /arm/bin
 over /bin), the game in an ARM rio, both under 5e, its input and
@@ -48,7 +63,28 @@ cas32 or cas64 there), and game.rc sys=9legacy plays it under
 9front's 5e, which needed two more patches for 9legacy's libc: its
 CP15 barriers (5e-cp15.diff) and its nsec system call
 (5e-nsec.diff).  Its saves at 1000 ticks are the native build's too.
-Next: a Pi, or QEMU -M virt, for speed and the hardware.
+
+## On a Pi
+
+The 9legacy build runs on a Raspberry Pi (Cortex-A53, 1.2 GHz) with
+9legacy.  pi.sh runs pi.rc there through drawterm (`-O`, the old cpu
+protocol, and `-G`, no graphics; the machine in `$cpu`): the gate's
+scenarios headless, their saves compared on the host, normalized, with
+the native build's.  At 1000 ticks both are the same, about 390 s
+each on an idle machine (0.39 s a tick: 100000 would be some 11 hours
+a scenario).  play.rc plays the game on the Pi's own console, or
+headless.
+
+The arm link is 5l's `-f`, VFP floating point: the configurations link
+with `$LDARCH`, which arm's mkarch sets.  Without it 9legacy's 5l makes
+FPA floating point, which its kernel emulates: the gate's saves were
+the same, but the game's GUI was not right (the first dialog the
+window's width with a black body, the main menu's buttons dead), and
+it was slower.  9front's 5l makes VFP anyway (`-F` for FPA) and takes
+`-f` as nothing.  The VFP build plays on the Pi's console: its menus,
+dialogs and a new game work.  At 640x480 the game loop keeps up
+(13 to 20 ms a tick against 27); drawing and the video driver's output
+(about 40 and 30 ms a frame) are what holds the frame rate down.
 
 ## The test loop: 5e
 

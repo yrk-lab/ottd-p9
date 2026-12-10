@@ -8,6 +8,13 @@
  * fields to 4 bytes only.
  */
 
+/*
+ * The program's long and ssize_t: signed and pointer-sized, as u.h's
+ * uintptr is its size_t (u.h's intptr would do, but 9legacy's older
+ * u.h's have none).
+ */
+typedef long	Clong;
+
 enum
 {
 	Glibcfile	= 148,	/* sizeof(FILE) */

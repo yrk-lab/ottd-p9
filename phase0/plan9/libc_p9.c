@@ -3,7 +3,7 @@
  *
  * The programs were compiled by clang for x86_64 Linux (LP64: long and
  * size_t are 64 bits) or i386 Linux (ILP32), and expect that C ABI.
- * Its long and size_t are pointer-sized on both, as u.h's intptr and
+ * Its long and size_t are pointer-sized on both, as cabi.h's Clong and u.h's
  * uintptr are, so the runtime uses those for them (usize will not do:
  * it is 32 bits on 9legacy's amd64, and goken has none); cabi.h
  * describes the rest for the architecture (amd64/cabi.h, 386/cabi.h):
@@ -74,7 +74,7 @@ enum
 	Sint,
 	Sshort,		/* h */
 	Schar,		/* hh */
-	Slong,		/* l z t: a long (intptr) */
+	Slong,		/* l z t: a long (Clong) */
 	Svlong,		/* ll j q: 64 bits */
 };
 
@@ -341,7 +341,7 @@ fmtsigned(CFile *f, Spec *sp, va_list *arg)
 	if(sp->size == Svlong)
 		v = va_arg(*arg, vlong);
 	else if(sp->size == Slong)
-		v = va_arg(*arg, intptr);
+		v = va_arg(*arg, Clong);
 	else
 		v = va_arg(*arg, int);
 	if(sp->size == Sshort)
@@ -807,7 +807,7 @@ c_ftello(CFile *f)
 	return pos - (f->n - f->p);
 }
 
-intptr
+Clong
 c_ftell(CFile *f)
 {
 	return c_ftello(f);
@@ -831,7 +831,7 @@ c_fseeko(CFile *f, vlong off, int whence)
 }
 
 int
-c_fseek(CFile *f, intptr off, int whence)
+c_fseek(CFile *f, Clong off, int whence)
 {
 	return c_fseeko(f, off, whence);
 }
@@ -1051,7 +1051,7 @@ cstrtoun(char *s, char **e, int base, int bits)
 	return n;
 }
 
-intptr
+Clong
 c_strtol(char *s, char **e, int base)
 {
 	return cstrtos(s, e, base, Longbits);
@@ -1063,13 +1063,13 @@ c_strtoul(char *s, char **e, int base)
 	return cstrtoun(s, e, base, Longbits);
 }
 
-intptr
+Clong
 c_atol(char *s)
 {
 	return cstrtos(s, nil, 10, Longbits);
 }
 
-intptr
+Clong
 __isoc23_strtol(char *s, char **e, int base)
 {
 	return cstrtos(s, e, base, Longbits);
@@ -1093,8 +1093,8 @@ __isoc23_strtoull(char *s, char **e, int base)
 	return cstrtoun(s, e, base, 64);
 }
 
-intptr
-c_labs(intptr v)
+Clong
+c_labs(Clong v)
 {
 	if(v < 0)
 		return -v;
@@ -2398,7 +2398,7 @@ __isoc23_wcstoll(int *s, int **ep, int base)
 	return wcstos(s, ep, base, 64);
 }
 
-intptr
+Clong
 __isoc23_wcstol(int *s, int **ep, int base)
 {
 	return wcstos(s, ep, base, Longbits);

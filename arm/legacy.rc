@@ -21,6 +21,7 @@ if(! @{cd $ft && objtype=arm mk >$w/log/ft.log >[2=1]}){
 echo freetype: built
 cd $tu
 mkdir -p obj.9legacy
+# 5l -f (VFP: LDARCH, ../phase0/plan9/arm/mkarch)
 if(! @{objtype=arm mk 'SYS=9legacy' 'LIBS='$ft/libfreetype.a5 >$w/log/game.log >[2=1]}){
 	echo mk FAILED
 	grep -v '^warning' $w/log/game.log | tail -20 | awk '{print substr($0, 1, 300)}'

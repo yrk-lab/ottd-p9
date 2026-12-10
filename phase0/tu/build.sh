@@ -107,7 +107,7 @@ OBJ=obj.9front
 TARG=$targ
 CFLAGS=-w \$SHIM
 RTCFLAGS=-w -DEH_TLS -I\$P0/eh -I\$P0/eh/plan9 -I\$P0/plan9/\$objtype
-LDFLAGS=
+LDFLAGS=\$LDARCH
 LIBS=/n/ottd/phase1/work/freetype9f/libfreetype.a\$O
 RUNTIME=rt_p9 \$RTARCH libc_p9 os_p9 os9f sig9f thread_p9 thread9f atom_p9 atom9f net_p9 net9f cons9f draw_p9 kbd9f win9f audio9f plumb9f eh_rt
 EOF
@@ -125,7 +125,7 @@ OBJ=obj.9legacy
 TARG=$targ
 CFLAGS=-w \$SHIM
 RTCFLAGS=-w -DEH_TLS -I\$P0/eh -I\$P0/eh/plan9 -I\$P0/plan9/\$objtype
-LDFLAGS=
+LDFLAGS=\$LDARCH
 LIBS=/n/ottd/phase1/work/freetype/libfreetype.a\$O
 RUNTIME=rt_p9 \$RTARCH libc_p9 os_p9 os9f sig9f thread_p9 thread9f atom_p9 \$ATOM9 net_p9 net9f cons9f draw_p9 kbdp9p win9f audio9f plumb9f eh_rt
 EOF

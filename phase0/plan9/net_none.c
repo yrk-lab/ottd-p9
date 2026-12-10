@@ -103,25 +103,25 @@ c_connect(int, void*, uint)
 	return nosock();
 }
 
-intptr
+Clong
 c_send(int, void*, uintptr, int)
 {
 	return nosock();
 }
 
-intptr
+Clong
 c_sendto(int, void*, uintptr, int, void*, uint)
 {
 	return nosock();
 }
 
-intptr
+Clong
 c_recv(int, void*, uintptr, int)
 {
 	return nosock();
 }
 
-intptr
+Clong
 c_recvfrom(int, void*, uintptr, int, void*, void*)
 {
 	return nosock();

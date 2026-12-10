@@ -3,7 +3,8 @@
 #	OpenTTD for 9front (or, with sys=9legacy, 9legacy) as one file,
 #	named for the game's version and the system:
 #	work/openttd-<version>-9front-amd64.tgz, or -plan9-amd64 for 9legacy
-#	(arch=386: -386, the 386 build's binary, 8.openttd)
+#	(arch=386: -386, the 386 build's binary, 8.openttd; arch=arm: -arm,
+#	5.openttd, the binary ../arm/game.rc or legacy.rc built)
 #	(Plan 9 from Bell Labs carried on; the version is
 #	the release's, ../phase1/work/ottdrev), holding the directory
 #	openttd/ with the binary as Plan 9 names it before it
@@ -24,7 +25,8 @@ arch=${arch:-amd64}
 case $arch in
 amd64)	O=6; tu=$here/../phase2/work/tu ;;
 386)	O=8; tu=$here/../phase2/work/386/tu ;;
-*)	fatal "arch=$arch: amd64 or 386" ;;
+arm)	O=5; tu=$here/../phase2/work/arm/tu ;;
+*)	fatal "arch=$arch: amd64, 386 or arm" ;;
 esac
 case $sys in
 9front)	name=9front; title=9front; run=../phase2/run9front.sh ;;

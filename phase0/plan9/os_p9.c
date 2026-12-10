@@ -108,7 +108,7 @@ random32(void)
 
 /*
  * Files.  Plan 9's read and write return a long; these return the
- * program's ssize_t (cabi.h: intptr).  POSIX open flags are mapped to
+ * program's ssize_t (cabi.h: Clong).  POSIX open flags are mapped to
  * Plan 9 modes; a new file is made with create.
  */
 
@@ -151,7 +151,7 @@ c_open(char *path, int flags, ...)
 	return fd;
 }
 
-intptr
+Clong
 c_read(int fd, void *buf, uintptr n)
 {
 	long r;
@@ -162,7 +162,7 @@ c_read(int fd, void *buf, uintptr n)
 	return r;
 }
 
-intptr
+Clong
 c_write(int fd, void *buf, uintptr n)
 {
 	long r;
@@ -268,14 +268,14 @@ symlink(char*, char*)
 }
 
 /* no symbolic links: nothing is one */
-intptr
+Clong
 readlink(char*, char*, uintptr)
 {
 	seterr(Einval);
 	return -1;
 }
 
-intptr
+Clong
 sendfile(int, int, vlong*, uintptr)
 {
 	return nosys();
@@ -513,7 +513,7 @@ mempages(int avail)
 	return mem / Pagesize;
 }
 
-intptr
+Clong
 sysconf(int name)
 {
 	vlong n;
@@ -536,7 +536,7 @@ sysconf(int name)
 	return -1;
 }
 
-intptr
+Clong
 getrandom(void *buf, uintptr n, uint)
 {
 	uchar *p;
