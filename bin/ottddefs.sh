@@ -1,9 +1,11 @@
-# Phase 1 settings shared by the scripts; sourced, not run.
+# ottddefs: the OpenTTD build's settings, shared by the scripts
+# usage: . bin/ottddefs.sh
+
 # These may be set in the environment:
 #	work	OpenTTD clone, source trees, builds, game data
 #	out	gate runs
 #	tag	OpenTTD release, and the other versions in ../pins
-#	arch	the Plan 9 architecture (common.sh): amd64
+#	arch	the Plan 9 architecture (defs.sh): amd64
 #		(default), 386 or arm.  What is translated for 386 is kept
 #		apart: the gate runs in out/386, the translation in
 #		work/386/tr, FreeType's headers in work/386/ft9; for arm, the
@@ -12,6 +14,18 @@
 # repo: this checkout, or (from the environment) another one whose
 # tree and work the scripts then use
 repo=${repo:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
+
+# messages for the scripts that source this: warn goes on, fatal stops
+warn()
+{
+	echo "$(basename "$0"): $*" >&2
+}
+fatal()
+{
+	warn "$@"
+	exit 1
+}
+
 work=${work:-$repo/work}
 . "$repo/pins"
 arch=${arch:-amd64}
@@ -53,15 +67,15 @@ arm)
 	# build-xz): not what it found of x86's
 	xzflags="-UHAVE_CPUID_H -UHAVE_IMMINTRIN_H -UHAVE__MM_MOVEMASK_EPI8"
 	# FreeType's structs as clang lays them out for the translation's
-	# ARM target (common.sh's archflags), with no ARM linker
+	# ARM target (defs.sh's archflags), with no ARM linker
 	# here, not linked but read from the IR (layoutir.py); the arm Plan 9
 	# build compares 5c's with them
 	layoutcc="$repo/sysroot/layoutir.py clang-17 --target=armv7-unknown-linux-gnueabihf --sysroot=/usr/arm-linux-gnueabihf -mabi=apcs-gnu -mfloat-abi=hard -fsigned-char"
 	layoutrun=cat
 	;;
 *)
-	echo "common.sh: no architecture $arch: amd64, 386 or arm" >&2
-	exit 1
+	fatal "no architecture $arch: amd64, 386 or arm"
+	;;
 esac
 
 git=$work/openttd		# clone of the fork
@@ -75,8 +89,3 @@ freetype=$work/freetype		# built natively on 9front; its headers in 6c's model f
 
 PATH=/usr/lib/llvm-17/bin:$PATH
 
-fatal()
-{
-	echo "$(basename "$0"): $*" >&2
-	exit 1
-}

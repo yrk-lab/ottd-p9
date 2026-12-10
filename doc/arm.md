@@ -27,7 +27,7 @@ arm9f (arm9l, 9legacy, is made too), its work in work/armrun/arm9f bound
 over /arm/lib and /arm/bin by the instance's namespace: the root is
 not written.  FreeType's layout for arm is i386's, and 5c's is the
 same (sysroot/layoutir.py reads clang's from the IR: there is no ARM
-linker here).  arch=arm tr/translate.sh ir and tr/buildtu.sh
+linker here).  arch=arm tr/translate.sh and tr/buildtu.sh
 translate and link the game; 5c switches on 32 bits at most, so
 lower.py --switch32 narrows llvm-cbe's 64-bit switches.  Under
 qemu-arm the goken build plays the Phase 1 gate (100000 ticks) to the
@@ -42,7 +42,7 @@ arm9f (arm9l, 9legacy, is made too), its work in work/armrun/arm9f bound
 over /arm/lib and /arm/bin by the instance's namespace: the root is
 not written.  FreeType's layout for arm is i386's, and 5c's is the
 same (sysroot/layoutir.py reads clang's from the IR: there is no ARM
-linker here).  arch=arm tr/translate.sh ir and tr/buildtu.sh
+linker here).  arch=arm tr/translate.sh and tr/buildtu.sh
 translate and link the game; 5c switches on 32 bits at most, so
 lower.py --switch32 narrows llvm-cbe's 64-bit switches.  Under
 qemu-arm the goken build plays the Phase 1 gate (100000 ticks) to the
@@ -117,7 +117,7 @@ need a check on 9legacy itself.
 
 As the 386 port (cb24f6d) did; paths are under phase0/:
 
-1. bin/common.sh: an arm case.
+1. bin/defs.sh: an arm case.
    - O=5 (5c/5l), out=$top/out/arm.
    - Triple armv7-unknown-linux-gnueabihf: hard-float VFP, which
      5c emits.
@@ -153,7 +153,7 @@ As the 386 port (cb24f6d) did; paths are under phase0/:
    main's setting; check ARM's VFP control register likewise.
 9. pmf.py and mkinvoke.py take pointer width and alignments from the
    IR's datalayout: check them on ARM's (i64 and double aligned to 8).
-10. Phase 1: irflags/irtarget for arm in bin/ottd.sh; out/arm,
+10. Phase 1: irflags/irtarget for arm in bin/ottddefs.sh; out/arm,
    work/arm/tr, work/arm/ft9.
 
 ## The harness
@@ -173,7 +173,7 @@ As the 386 port (cb24f6d) did; paths are under phase0/:
 
 ## Order of work, after 386
 
-1. common.sh's arm case, cabi/shim/rt files; the phase0 unit tests
+1. defs.sh's arm case, cabi/shim/rt files; the phase0 unit tests
    (tests_tu t1, t2, tests/, 12) built with goken's 5c, as 386 used
    goken's 8c.  The tests that caught 386 bugs: tests_tu/t3,
    double, fptoi.

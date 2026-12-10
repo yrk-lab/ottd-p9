@@ -1,14 +1,16 @@
-# Settings shared by the scripts; sourced, not run.
+# defs: the translator's settings, shared by the scripts
+# usage: . bin/defs.sh
+
 # These may be set in the environment:
 #	work	clones and builds (llvm-cbe, libc++ sources, goken9cc)
 #	out	per-test output
 #	cbe	the llvm-cbe binary
 #	goken	goken9cc tree (Plan 9 compilers hosted on Linux)
-#	nine	9front root, kernel and u9fs for ../test/vm/run9front.sh
+#	nine	9front root, kernel and u9fs for test/vm/run9front.sh
 #	arch	the Plan 9 architecture, as $objtype names it: amd64
 #		(default), 386 or arm.  It picks the clang target, the
 #		compilers (O=6: 6c, 6l; O=8: 8c, 8l; O=5: 5c, 5l), the
-#		runtime's C ABI header (plan9/$arch/cabi.h); 386 and arm
+#		runtime's C ABI header (rt/$arch/cabi.h); 386 and arm
 #		output is kept apart, in out/386 and out/arm
 #	triple	clang target
 #	run	what runs goken's binaries for $arch on this host: nothing
@@ -17,11 +19,23 @@
 # repo: this checkout, or (from the environment) another one whose
 # tree and work the scripts then use
 repo=${repo:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}
+
+# messages for the scripts that source this: warn goes on, fatal stops
+warn()
+{
+	echo "$(basename "$0"): $*" >&2
+}
+fatal()
+{
+	warn "$@"
+	exit 1
+}
+
 . "$repo/pins"
 work=${work:-$repo/work}
 cbe=${cbe:-$work/llvm-cbe/build/tools/llvm-cbe/llvm-cbe}
 goken=${goken:-$work/goken9cc}
-nine=${nine:-$HOME/9front}
+nine=${nine:-${HOME?}/9front}
 arch=${arch:-amd64}
 export arch	# unit.sh, which mk runs, translates for it
 run=
@@ -71,8 +85,8 @@ arm)
 	run=qemu-arm
 	;;
 *)
-	echo "common.sh: no architecture $arch: amd64, 386 or arm" >&2
-	exit 1
+	fatal "no architecture $arch: amd64, 386 or arm"
+	;;
 esac
 
 PATH=/usr/lib/llvm-17/bin:$PATH
@@ -102,16 +116,10 @@ libcxxsrcs="string hash charconv algorithm memory variant optional system_error
 	mutex mutex_destructor condition_variable condition_variable_destructor thread chrono future
 	ryu/d2fixed ryu/d2s ryu/f2s"
 
-fatal()
-{
-	echo "$(basename "$0"): $*" >&2
-	exit 1
-}
-
 # put goken's 6c, 6l, rc etc. first in PATH
 gokenpath()
 {
-	[ -x "$goken/ROOT/arch/boot-gcc/bin/6c" ] || fatal "no goken9cc in $goken: run bin/setupgoken.sh"
+	test -x "$goken/ROOT/arch/boot-gcc/bin/6c" || fatal "no goken9cc in $goken: run bin/setupgoken.sh"
 	PATH=$goken/bin:$goken/ROOT/arch/boot-gcc/bin:$PATH
 	export objtype=amd64
 }
@@ -128,7 +136,7 @@ lowereh()
 {
 	opt-17 -wasm-lower-em-ehsjlj -enable-emscripten-cxx-exceptions "$1" -S -o - |
 		sed 's/ thread_local / /; s/ cc99 / /; s/ arm_apcscc / /g' >"$2.em" &&
-	[ -s "$2.em" ] &&
+	test -s "$2.em" &&
 	python3 "$repo/tr/pmf.py" "$2.em" "$2.pmf" >/dev/null &&
 	python3 "$repo/tr/mkinvoke.py" "$2.pmf" "$2" "$3"
 }

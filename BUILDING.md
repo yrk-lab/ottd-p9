@@ -21,7 +21,7 @@ bin/prep.sh            the OpenTTD fork's plan9-<tag>
                        -> work/src-p9/
 tr/native.sh           clang 17 + libc++ native build, compile_commands
                        -> work/build-p9/
-tr/translate.sh ir     each unit to LLVM bitcode
+tr/translate.sh        each unit to LLVM bitcode
                        -> work/tr/ir/
 tr/buildtu.sh          each unit to C, then goken's 6c on Linux
                        -> work/tu/
@@ -95,7 +95,7 @@ bin/prep.sh
 # (also the data dirs and compile_commands.json)
 tr/native.sh
 # every unit to bitcode: work/tr/ir (plus zlib and liblzma)
-tr/translate.sh ir
+tr/translate.sh
 # every unit to C in work/tu, and the goken build
 # work/tu/obj.goken/6.openttd
 tr/buildtu.sh
@@ -124,7 +124,7 @@ What to run for each kind of change, and what it rebuilds:
 
 - A `.cpp` changed on the fork's plan9 branch (commit on its topic branch,
   merge into plan9-<tag> in `work/openttd`): run `bin/prep.sh`,
-  `tr/native.sh`, `tr/translate.sh ir`, `tr/buildtu.sh`, then the
+  `tr/native.sh`, `tr/translate.sh`, `tr/buildtu.sh`, then the
   VM. Rebuilds that unit.
 - A header on the plan9 branch: the same, but see "A header, narrowed to its includers"
   below. Rebuilds every unit unless you narrow it.
@@ -142,7 +142,7 @@ How it stays incremental:
 
 - `prep.sh` checks the branch out into `src-p9` with an index of its own, so
   git writes only the files whose text changed; the rest keep their times.
-- `translate.sh ir` (`ir.py`) recompiles a unit when its source is newer than
+- `translate.sh` (`ir.py`) recompiles a unit when its source is newer than
   its bitcode, when its compile command changed, or when any of the program's
   headers (`build-p9/hfiles`, CMake's list) is newer: it does not know which
   units include which header, so it does them all, as an mkfile's `HFILES`.
@@ -188,7 +188,7 @@ t=$(find work/tr/ir -name '*.bc' -printf '%T@\n' | sort -n | sed 1q)
 touch -d "@$(echo "$t - 1" | bc)" "work/src-p9/$h"
 
 # "ir: N units, M compiled now": M should be the count above
-tr/translate.sh ir
+tr/translate.sh
 tr/buildtu.sh
 ```
 

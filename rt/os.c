@@ -555,7 +555,7 @@ getrandom(void *buf, uintptr n, uint)
 
 /*
  * Time.  Plan 9's time() returns a 32-bit long: this one is the
- * program's time_t, 64 bits (on 386 too: ../bin/common.sh).
+ * program's time_t, 64 bits (on 386 too: ../bin/defs.sh).
  */
 
 vlong

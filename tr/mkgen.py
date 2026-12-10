@@ -57,7 +57,7 @@ def wrap(words, indent="\t"):
 	return (" \\\n" + indent).join(lines)
 
 
-# the architecture the units are translated for (../bin/common.sh), kept
+# the architecture the units are translated for (../bin/defs.sh), kept
 # in trans.mk: the translation's, whoever runs it later
 arch = os.environ.get("arch", "amd64")
 repo = os.path.dirname(tu)

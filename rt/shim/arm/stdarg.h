@@ -1,5 +1,5 @@
 /* va_list for translated code on Plan 9 arm, as in 9front's /arm/include/u.h.
- * APCS's va_list (-mabi=apcs-gnu: ../../../bin/common.sh) is this char* itself, as
+ * APCS's va_list (-mabi=apcs-gnu: ../../../bin/defs.sh) is this char* itself, as
  * i386's; amd64's, ../stdarg.h, is a __va_list_tag that holds it. */
 typedef	char*	va_list;
 #define va_start(list, start) list =\

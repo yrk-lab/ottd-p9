@@ -1,7 +1,7 @@
 /*
  * The C ABI the translated code was compiled for, 32-bit ARM Linux
  * (ILP32) with glibc's 64-bit off_t and time_t (-D_FILE_OFFSET_BITS=64
- * -D_TIME_BITS=64) in the old APCS (-mabi=apcs-gnu: ../../bin/common.sh),
+ * -D_TIME_BITS=64) in the old APCS (-mabi=apcs-gnu: ../../bin/defs.sh),
  * where u.h does not describe it: the runtime's copies of glibc's
  * structures and sizes, as ../amd64/cabi.h has them for x86-64.  APCS
  * aligns 64-bit fields to 4 bytes, as i386 and 5c do, so every size

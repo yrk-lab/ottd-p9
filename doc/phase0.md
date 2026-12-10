@@ -59,7 +59,7 @@ plan9/setupvm.sh 9front  # once, and after p9vm changes: its VM, p9vm's instance
 ```
 On 9front and 9legacy the trees one.sh and tu/test.sh leave are built with mk SYS=... (../test/vm/tests.rc,
 ../test/vm/vmsh); the bundle for a 9front run (p9bundle.sh, run_9front.sh) went with the whole-program pipeline.
-Settings (`common.sh`) can be overridden from the environment: `work out cbe goken nine triple`.
+Settings (`bin/defs.sh`) can be overridden from the environment: `work out cbe goken nine triple`.
 Result on the user's WSL (2026-11-26): goken C++ 8/8, CompCert 23/24 (binarytrees: goken's never-freeing malloc);
 **real 9front 32/32**. See plan.md for what 6c and the Plan 9 libc needed.
 
@@ -91,7 +91,7 @@ x86-64 `va_list` is a pointer to a tag (shim/stdarg.h, v*printf take the pointer
 for missing files; 9front's preprocessor garbles a string-literal argument of a macro whose body has a string literal.
 
 ## 386 (i386, for 9legacy and 9front on 32-bit machines)
-`arch=386` (common.sh; default `amd64`) translates for i386 Linux (`i686-unknown-linux-gnu`, ILP32) with glibc's
+`arch=386` (bin/defs.sh; default `amd64`) translates for i386 Linux (`i686-unknown-linux-gnu`, ILP32) with glibc's
 64-bit `off_t` and `time_t` (`-D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64`), compiles with 8c and 8l and keeps its output in
 `out/386`. It needs the 32-bit glibc headers (`sudo apt-get install -y libc6-dev-i386`).
 ```
@@ -121,7 +121,7 @@ give the native (x86-64) build's output and status. The Plan 9 runtime parts com
 `arch=arm` translates for 32-bit ARM Linux (`armv7-unknown-linux-gnueabihf`, ILP32) with glibc's 64-bit `off_t` and
 `time_t`, as 386, compiles with 5c and 5l and keeps its output in `out/arm` (plan: `arm.md`). It needs ARM's
 glibc headers (`sudo apt-get install -y libc6-dev-armhf-cross`, used as `--sysroot`), goken's arm libc built for Linux
-(`plan9/setupgoken.sh`) and QEMU's user-mode emulator, which runs goken's binaries (`qemu-arm`, common.sh's `$run`).
+(`plan9/setupgoken.sh`) and QEMU's user-mode emulator, which runs goken's binaries (`qemu-arm`, defs.sh's `$run`).
 ```
 arch=arm ./libcxx.sh
 arch=arm tu/test.sh      # t1, t2, t3 through goken 5c: qemu-arm obj.goken/5.tN
@@ -150,5 +150,5 @@ Under 9front's 5e: `../test/arm/run5e.sh` (with `ftsrc=` naming a checkout's `wo
 boots the harness VM and runs `../test/arm/tests.rc`: the trees above built with 9front's 5c and 5l, run under 5e
 patched for `tsemacquire`.  Two things only 5e showed: on arm, `longjmp` jumps to the saved pc rather than
 returning to it, so a new thread's first frame sits a word lower (`thread9f.c`, cabi.h's `Launchwords`), and
-a misaligned word load or store faults, so `lower.py --strict-align` (common.sh's `$lowerflags`) makes
+a misaligned word load or store faults, so `lower.py --strict-align` (defs.sh's `$lowerflags`) makes
 llvm-cbe's under-aligned accesses byte-wise.  Result 2026-12-09: t1, t2, t3 and the 15 tests pass under 5e.

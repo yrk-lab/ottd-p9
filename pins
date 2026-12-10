@@ -1,5 +1,5 @@
 # pins: every outside version the build uses, in one place.
-# Sourced by bin/common.sh and bin/ottd.sh; each may be set
+# Sourced by bin/defs.sh and bin/ottddefs.sh; each may be set
 # in the environment instead.
 
 # OpenTTD: the fork (release tags, and plan9-<tag> with the Plan 9

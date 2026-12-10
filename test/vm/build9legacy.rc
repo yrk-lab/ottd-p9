@@ -13,7 +13,7 @@
 #	../../work/out/386).
 rfork en
 r=/n/ottd
-# lists come on the boot line with commas (vm.sh's vars)
+# lists come on the boot line with commas (vmdefs.sh's vars)
 guishots=`{echo $guishots | tr , ' '}
 guifocus=`{echo $guifocus | tr , ' '}
 switch($objtype){

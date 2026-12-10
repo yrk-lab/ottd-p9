@@ -5,7 +5,7 @@ layout9.c's output for a target this host cannot link for (arm: no
 ARM linker here), without running it: compiled to LLVM IR at -O1,
 where its printf calls have only constant arguments, a format and a
 name, both strings, and a number; out gets the lines they would
-print, as text (common.sh's layoutrun for it is cat).  Any other
+print, as text (defs.sh's layoutrun for it is cat).  Any other
 call or argument is an error.
 """
 import re, subprocess, sys

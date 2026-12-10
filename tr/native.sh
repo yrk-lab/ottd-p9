@@ -1,55 +1,50 @@
 #!/bin/bash
-# native
-#	Build OpenTTD the way the translator will see it: clang 17 (the
-#	LLVM llvm-cbe is pinned to) with libc++, exceptions and RTTI on,
-#	the game with its GUI and the Plan 9 video driver (the
-#	OpenTTD fork's plan9-video branch; its draw shim is ../rt/drawnone.c, the
-#	sound and music drivers' (plan9-audio) audionone.c, web
-#	links' (plan9-plumb) plumbnone.c, the console in /srv's
-#	(plan9-console) consnone.c, FreeType's
-#	freetypenone.c (the headers are ft9.sh's, in Plan 9's data
-#	model, which only 9front's native library matches; layout9.c's
-#	output, work/layout9.clang, is what build.rc compares 6c's with)
-#	here, so it does not start on Linux), libraries as ref.sh,
-#	from src-p9 (the fork's plan9-$tag; prep.sh), into
-#	work/build-p9.
-#	No threads: nothreads.c makes pthread_create fail, so OpenTTD's
-#	StartNewThread falls back to running the work inline, as it will
-#	on Plan 9.
-#	Plan 9's paths: the personal directory (configuration, saves,
-#	downloads, data) is $home/lib/openttd, the installed data
-#	/sys/lib/openttd; no XDG directories (WITH_PLAN9).  The tests set
-#	HOME (home on Plan 9) to a directory of their own.
-#	No SSE (Plan 9 compilers have no vector types): the blitters are
-#	not part of the simulation.  compile_commands.json is exported for
-#	translate.sh, which recompiles every unit to LLVM IR.
-#	The build-time tools strgen and settingsgen run on Linux and are
-#	never translated: they are taken from the reference build
-#	(HOST_BINARY_DIR, upstream's cross-compiling mechanism).
-set -euo pipefail
-. "$(dirname "$0")/../bin/ottd.sh"
+# native: build OpenTTD natively the way the translator will see it, into work/build-p9
+# usage: [arch=386|arm] tr/native.sh
+
+# clang 17 (the LLVM llvm-cbe is pinned to) with libc++, exceptions and
+# RTTI on, the game with its GUI, from src-p9 (the fork's plan9-$tag;
+# bin/prep.sh), libraries as test/gate/ref.sh.  The Plan 9 drivers are
+# in, with stubs here so it does not start on Linux: the draw shim
+# rt/drawnone.c (plan9-video), audionone.c (plan9-audio), plumbnone.c
+# (plan9-plumb), consnone.c (plan9-console), freetypenone.c (the
+# headers are ft9.sh's, in Plan 9's data model, which only 9front's
+# native library matches; layout9.c's output, work/layout9.clang, is
+# what build.rc compares 6c's with).
+# No threads: nothreads.c makes pthread_create fail, so OpenTTD's
+# StartNewThread falls back to running the work inline, as it will on
+# Plan 9.  Plan 9's paths: the personal directory is $home/lib/openttd,
+# the installed data /sys/lib/openttd, no XDG directories (WITH_PLAN9);
+# the tests set HOME to a directory of their own.  No SSE (Plan 9
+# compilers have no vector types).  compile_commands.json is exported
+# for translate.sh, which recompiles every unit to LLVM IR.  The
+# build-time tools strgen and settingsgen are the reference build's
+# (HOST_BINARY_DIR, upstream's cross-compiling mechanism): they run on
+# Linux and are never translated.
+. "$(dirname "$0")/../bin/ottddefs.sh"
 
 b=$work/build-p9
 log=$work/build-p9.log
-[ -d "$p9" ] || fatal "no $p9: run prep.sh"
-[ -f "$work/build-ref/strgen.cmake" ] || fatal "no host tools: run ref.sh"
-clang-17 -O1 -c "$repo/rt/nothreads.c" -o "$work/nothreads.o"
-clang-17 -O1 -c "$repo/rt/drawnone.c" -o "$work/drawnone.o"
-clang-17 -O1 -c "$repo/rt/audionone.c" -o "$work/audionone.o"
-clang-17 -O1 -c "$repo/rt/plumbnone.c" -o "$work/plumbnone.o"
-clang-17 -O1 -c "$repo/rt/consnone.c" -o "$work/consnone.o"
-"$repo/sysroot/ft9.sh" >/dev/null
-clang-17 -w -I"$work/ft9/include" -o "$work/layout9" "$repo/sysroot/layout9.c"
-"$work/layout9" >"$work/layout9.clang"
-clang-17 -O1 -c "$repo/rt/freetypenone.c" -o "$work/freetypenone.o"
-rm -f "$work/libfreetypenone.a"
-ar rcs "$work/libfreetypenone.a" "$work/freetypenone.o"
+test -d "$p9" || fatal "no $p9: run bin/prep.sh"
+test -f "$work/build-ref/strgen.cmake" || fatal 'no host tools: run test/gate/ref.sh'
+for s in nothreads drawnone audionone plumbnone consnone freetypenone
+do
+	clang-17 -O1 -c "$repo/rt/$s.c" -o "$work/$s.o" || exit
+done
+{
+	"$repo/sysroot/ft9.sh" >/dev/null &&
+	clang-17 -w -I"$work/ft9/include" -o "$work/layout9" "$repo/sysroot/layout9.c" &&
+	"$work/layout9" >"$work/layout9.clang" &&
+	rm -f "$work/libfreetypenone.a" &&
+	ar rcs "$work/libfreetypenone.a" "$work/freetypenone.o"
+} || exit
+stubs="$work/nothreads.o $work/drawnone.o $work/audionone.o $work/plumbnone.o $work/consnone.o"
 cmake -S "$p9" -B "$b" -G Ninja -Wno-dev \
 	-DCMAKE_BUILD_TYPE=Release \
 	-DCMAKE_C_COMPILER=clang-17 \
 	-DCMAKE_CXX_COMPILER=clang++-17 \
-	-DCMAKE_CXX_FLAGS="-stdlib=libc++" \
-	-DCMAKE_EXE_LINKER_FLAGS="-stdlib=libc++ $work/nothreads.o $work/drawnone.o $work/audionone.o $work/plumbnone.o $work/consnone.o" \
+	-DCMAKE_CXX_FLAGS='-stdlib=libc++' \
+	-DCMAKE_EXE_LINKER_FLAGS="-stdlib=libc++ $stubs" \
 	-DOPTION_DEDICATED=OFF \
 	-DOPTION_PLAN9=ON \
 	-DCMAKE_PROJECT_openttd_INCLUDE="$repo/tr/hfiles.cmake" \
@@ -74,9 +69,13 @@ cmake -S "$p9" -B "$b" -G Ninja -Wno-dev \
 	-DCMAKE_DISABLE_FIND_PACKAGE_CURL=ON \
 	-DCMAKE_DISABLE_FIND_PACKAGE_unofficial-breakpad=ON \
 	-DCMAKE_DISABLE_FIND_PACKAGE_Grfcodec=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_SSE=ON -DSSE_FOUND=OFF \
-	-DCMAKE_EXPORT_COMPILE_COMMANDS=ON >"$log"
-if ! ninja -C "$b" -k 0 openttd >>"$log" 2>&1; then
+	-DCMAKE_DISABLE_FIND_PACKAGE_SSE=ON \
+	-DSSE_FOUND=OFF \
+	-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+	>"$log" ||
+	fatal "cmake failed; log in $log"
+if ! ninja -C "$b" -k 0 openttd >>"$log" 2>&1
+then
 	grep -c 'error:' "$log" | sed 's/^/errors: /'
 	fatal "build failed; log in $log"
 fi

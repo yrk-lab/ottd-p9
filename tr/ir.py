@@ -14,7 +14,7 @@
 #	fwrite and putc (FMT_USE_FALLBACK_FILE: its glibc path works on the
 #	FILE's internal buffer pointers, which the Plan 9 runtime does not
 #	keep), and a fixed target: $irtarget's (default x86-64's; the
-#	triple and flags of ../bin/common.sh's and common.sh's arch).
+#	triple and flags of ../bin/defs.sh's and defs.sh's arch).
 #	$irinclude, old=new, changes an include directory: FreeType's
 #	headers in the architecture's model (ft9.sh).
 #	Units already compiled with the same command and newer than their

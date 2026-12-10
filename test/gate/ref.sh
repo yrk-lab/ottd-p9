@@ -1,20 +1,18 @@
 #!/bin/bash
-# ref
-#	The reference: stock OpenTTD (src-ref) as upstream builds it on
-#	Linux (system compiler, libstdc++, exceptions, threads), the game
-#	with its GUI (no video, sound or music library: the GUI draws to
-#	the null driver, which plays the gate; -D runs a dedicated
-#	server).  Libraries the Plan 9 build will not have are left out
-#	(they do not affect the simulation): only zlib and liblzma (the
-#	system's: the translated build has the same versions), no fonts
-#	library (the built-in sprite font).
-#	ALLEGRO_FOUND only satisfies upstream's "SDL2 or Allegro" check: the
-#	Allegro driver's files test Allegro_FOUND, which stays unset.
-set -euo pipefail
-. "$(dirname "$0")/../../bin/ottd.sh"
+# ref: build the reference, stock OpenTTD (src-ref) as upstream builds it on Linux
+# usage: test/gate/ref.sh
+. "$(dirname "$0")/../../bin/ottddefs.sh"
 
+# System compiler, libstdc++, exceptions, threads; the game with its
+# GUI, which draws to the null driver for the gate (-D runs a
+# dedicated server).  Libraries the Plan 9 build lacks are left out,
+# as they don't affect the simulation: zlib and liblzma are the
+# system's (the translation has the same versions), fonts the built-in
+# sprite font.  ALLEGRO_FOUND only satisfies upstream's "SDL2 or
+# Allegro" check: the Allegro driver tests Allegro_FOUND, still unset
 b=$work/build-ref
-[ -d "$ref" ] || fatal "no $ref: run setup.sh"
+log=$work/build-ref.log
+test -d "$ref" || fatal "no $ref: run bin/setupottd.sh"
 cmake -S "$ref" -B "$b" -G Ninja -Wno-dev \
 	-DCMAKE_BUILD_TYPE=Release \
 	-DOPTION_DEDICATED=OFF \
@@ -33,9 +31,12 @@ cmake -S "$ref" -B "$b" -G Ninja -Wno-dev \
 	-DCMAKE_DISABLE_FIND_PACKAGE_PNG=ON \
 	-DCMAKE_DISABLE_FIND_PACKAGE_CURL=ON \
 	-DCMAKE_DISABLE_FIND_PACKAGE_unofficial-breakpad=ON \
-	-DCMAKE_DISABLE_FIND_PACKAGE_Grfcodec=ON >"$work/build-ref.log"
-ninja -C "$b" openttd >>"$work/build-ref.log" 2>&1 || {
-	tail -20 "$work/build-ref.log"
-	fatal "build failed; log in $work/build-ref.log"
-}
+	-DCMAKE_DISABLE_FIND_PACKAGE_Grfcodec=ON \
+	>"$log" ||
+	fatal "cmake failed; log in $log"
+if ! ninja -C "$b" openttd >>"$log" 2>&1
+then
+	tail -20 "$log"
+	fatal "build failed; log in $log"
+fi
 echo "built $b/openttd"

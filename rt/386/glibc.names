@@ -1,5 +1,5 @@
 # glibc's names on i386 with 64-bit off_t and time_t (-D_FILE_OFFSET_BITS=64
-# -D_TIME_BITS=64: ../../bin/common.sh) for the calls the runtime has under
+# -D_TIME_BITS=64: ../../bin/defs.sh) for the calls the runtime has under
 # their usual names, with those types 64 bits wide as on amd64.
 # lower.py --names maps the first to the second.  Found by the
 # __REDIRECT declarations of glibc's headers for the runtime's names.

@@ -130,7 +130,7 @@ build wiring:
 - mkinvoke: a byval wrapper is named by its struct's layout, not only its IR
   name: units give one name to different types (`tests_tu/t3`).
 - The inliner at 200 for i686 (`-mllvm -inline-threshold=200`, below its
-  default 225: `../bin/ottd.sh`): tcp_content.cpp uses
+  default 225: `../bin/ottddefs.sh`): tcp_content.cpp uses
   `TryGetBaseSetFile<SoundsSet>`, which it sees only declared, and at 225
   sound.cpp's implicit instance, the only one, is inlined away (8l:
   undefined).  A flag, not a patch: OpenTTD's patches stay the Plan 9 ones.
