@@ -88,8 +88,8 @@ ref src9front`):
   about 8 minutes), built; on 9front (648 commands, about 4 minutes), run
   under 5e for 1000 ticks, its saves the same as the native build's, and
   installed and run.  On a Raspberry Pi with 9legacy (Cortex-A53, 1.2 GHz),
-  natively: unpacked in 3 minutes, built in about 20 (the link `5l -f`),
+  natively: unpacked in 3 minutes, built in about 15 (the link `5l -f`),
   installed in a home under /tmp, `-h` and 100 ticks headless run.  That
   machine's `/arm/include/u.h` is older than 9legacy's patch that gives
-  every architecture `intptr`, which the runtime uses: it was built with a
-  copy of u.h that has `typedef long intptr;` bound over it.
+  every architecture `intptr`: the runtime does without it (cabi.h's
+  `Clong`).

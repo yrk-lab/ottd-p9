@@ -1,12 +1,19 @@
 /*
  * The C ABI the translated code was compiled for, x86-64 Linux (LP64),
  * where u.h does not describe it: the runtime's copies of glibc's
- * structures and sizes.  Its long and size_t are u.h's intptr and
- * uintptr (../libc_p9.c).  The runtime (../libc_p9.c, ../os_p9.c, ...)
+ * structures and sizes.  Its long and size_t are Clong (below) and
+ * u.h's uintptr (../libc_p9.c).  The runtime (../libc_p9.c, ../os_p9.c, ...)
  * is written in these, so that it serves every architecture;
  * ../386/cabi.h is i386's.  The build puts this directory in the include path
  * (../../tu/build.sh: -I$P0/plan9/$ARCH).
  */
+
+/*
+ * The program's long and ssize_t: signed and pointer-sized, as u.h's
+ * uintptr is its size_t (u.h's intptr would do, but 9legacy's older
+ * u.h's have none).
+ */
+typedef vlong	Clong;
 
 enum
 {
