@@ -7,7 +7,7 @@ the data it needs (lang, ai, game, media, bin, baseset, with the
 free base sets OpenGFX, OpenSFX and OpenMSX), an mkfile to install
 it, the licences (doc) and OpenTTD's own README.md.  The binary is
 @SYSTEM@'s, for @ARCH@: there are bundles for 9front and 9legacy,
-for amd64 and for 386.
+for amd64, 386 and arm.
 
 Run it in place
 

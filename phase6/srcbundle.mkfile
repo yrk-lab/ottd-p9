@@ -1,5 +1,5 @@
 # Build OpenTTD from its generated C, and install it (README.Plan9).
-#	mk		build for $objtype (amd64 or 386): FreeType
+#	mk		build for $objtype (amd64, 386 or arm): FreeType
 #			(freetype), then the game (tu, with the system's
 #			configuration, the generated C in tu/$objtype),
 #			$O.openttd here, next to its data
@@ -11,7 +11,8 @@
 #	mk uninstall	the same, the other way
 #	mk clean	the objects, of every architecture
 # SYS is 9front where libc has atomic(2), else 9legacy; mk SYS=... to
-# say which.  objtype=386 mk builds for 386 elsewhere too.
+# say which.  objtype=386 mk builds for 386 elsewhere too, objtype=arm
+# mk for arm (5l's VFP floating point, -f, is arm's mkarch's).
 
 </$objtype/mkfile
 

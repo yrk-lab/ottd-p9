@@ -2,22 +2,23 @@
 # srcbundle
 #	OpenTTD's source for Plan 9 as one file: work/openttd-<version>-src.tgz,
 #	the C that the pipeline generated from the release for each
-#	architecture (../phase2/work/tu for amd64, ../phase2/work/386/tu for
-#	386: run ../phase2/buildtu.sh and arch=386 ../phase2/buildtu.sh
-#	first), the hand-written runtime it links with (../phase0/plan9,
+#	architecture of $archs (default amd64 386 arm: ../phase2/work/tu
+#	for amd64, ../phase2/work/$arch/tu for the others: run
+#	arch=... ../phase2/buildtu.sh for each first), the hand-written
+#	runtime it links with (../phase0/plan9,
 #	../phase0/eh), FreeType's source, the data, the licences, and an
 #	mkfile that builds and installs it with the system's own compilers
 #	on 9front or 9legacy, for $objtype.  Only the generated C is the
-#	architecture's (tu/amd64, tu/386: the sizes of its pointers and
-#	longs are in it); the mkfiles, the configurations, the runtime, the
-#	data and FreeType serve both.  README.Plan9 (srcbundle.README) says
+#	architecture's (tu/amd64, tu/386, tu/arm: the sizes of its
+#	pointers and longs are in it); the mkfiles, the configurations, the
+#	runtime, the data and FreeType serve them all.  README.Plan9 (srcbundle.README) says
 #	that the C is generated, how, and from what: this repository's
 #	commit and the tools' versions are filled in.
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(cd "$here/.." && pwd)
 . "$repo/phase1/common.sh"
-archs="amd64 386"
+archs=${archs:-amd64 386 arm}
 tudir()
 {
 	case $1 in
@@ -29,12 +30,13 @@ for a in $archs; do
 	t=$(tudir $a)
 	[ -f "$t/mkfile" ] && [ -f "$t/config.9front" ] || fatal "no $t: run arch=$a ../phase2/buildtu.sh"
 done
-tu=$(tudir amd64)
+first=${archs%% *}
+tu=$(tudir $first)
 # what the bundle shares must be the same in every architecture's tree
 for a in $archs; do
 	for f in mkfile units.link rules.9front rules.9legacy config.9front config.9legacy; do
 		cmp -s "$tu/$f" "$(tudir $a)/$f" ||
-			fatal "$(tudir $a)/$f is not amd64's: run arch=$a ../phase2/buildtu.sh again"
+			fatal "$(tudir $a)/$f is not $first's: run arch=$a ../phase2/buildtu.sh again"
 	done
 done
 for s in opengfx opensfx openmsx; do
@@ -75,12 +77,13 @@ for s in 9front 9legacy; do
 done
 
 # the hand-written runtime: what the two configurations name, with what
-# each architecture adds (plan9/$objtype/mkarch's RTARCH), its headers,
-# the cbe shim
+# each architecture adds or picks (plan9/$objtype/mkarch's RTARCH and
+# ATOM9, which the configurations name as variables), its headers, the
+# cbe shim
 rt=$( {
 	sed -n 's/^RUNTIME=//p' "$tu/config.9front" "$tu/config.9legacy"
 	for a in $archs; do
-		sed -n 's/^RTARCH=//p' "$repo/phase0/plan9/$a/mkarch"
+		sed -n 's/^RTARCH=//p; s/^ATOM9=//p' "$repo/phase0/plan9/$a/mkarch"
 	done
 } | tr ' ' '\n' | grep -v '^\$' | grep . | sort -u)
 for r in $rt; do
@@ -102,7 +105,7 @@ cp "$repo/phase0/eh/eh_rt.h" "$d/runtime/eh/"
 cp -r "$repo/phase0/eh/plan9" "$d/runtime/eh/plan9"
 
 # FreeType's source, with its Plan 9 mkfile (its objects are $O's)
-rsync -a --exclude .git --exclude '*.[68]' --exclude '*.a[68]' --exclude p9ftopt.h \
+rsync -a --exclude .git --exclude '*.[568]' --exclude '*.a[568]' --exclude p9ftopt.h \
 	"$freetype/" "$d/freetype/"
 
 # the data, as the binary bundle's
