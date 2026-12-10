@@ -1,6 +1,6 @@
 # Shared by ../../phase2/run9front.sh and ../../phase5/run9legacy.sh;
 # sourced, not run.  The VM is an instance of p9vm ($p9vm, default
-# ~/p9vm: github.com/yrk-lab/p9vm), made the first time: this
+# ~/p9vm: github.com/yrk-lab/p9vm), made each run: this
 # repository ($repo) is its host dir ottd, on /n/ottd.
 
 p9vm=${p9vm:-$HOME/p9vm}
@@ -14,11 +14,9 @@ vm()
 	export root=$3
 	vmout=$p9vm/work/$2
 	local c=$root/cfg/$2
-	if [ -f "$c/vm" ]; then
-		# the checkout running it, which may be another than last time's
-		sed -i "s|^host=.*|host='ottd=$repo'|" "$c/vm"
-		return
-	fi
+	# ottd-p9 keeps nothing in it: made again each run, from p9vm as
+	# it is now and for the checkout running it
+	[ -d "$c" ] && { "$p9vm/bin/del" $2 || exit 1; }
 	# the root's passwd for u9fs, and its mount point /mnt/host
 	"$p9vm/bin/setup" $1 >/dev/null || exit 1
 	"$p9vm/bin/new" -s $1 $2 ottd="$repo" >/dev/null || exit 1
