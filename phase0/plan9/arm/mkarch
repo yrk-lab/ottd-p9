@@ -6,3 +6,7 @@
 SHIM=-I$P0/plan9/shim/arm -I$P0/plan9/shim
 RTARCH=rt386
 ATOM9=atom9arm
+# 5l's VFP floating point: 9legacy's 5l makes FPA's without -f, which
+# its kernel emulates, slowly and, for the game's GUI, wrongly (dialogs
+# sized wrong, the main menu dead); 9front's 5l makes VFP's anyway
+LDARCH=-f
