@@ -11,6 +11,9 @@ user=${user:-glenda}
 drawterm=${drawterm:-${HOME?}/drawterm/drawterm}
 # the game's data: the main checkout's phase1/work
 main=$(realpath "${main:-${HOME?}/ottd-p9}")
+# a directory on the machine to copy the data to, so that the timed
+# runs read nothing through drawterm (pi.rc)
+pidata=${pidata:-}
 # the native saves at as many ticks (a directory of world.sav and regression.sav)
 ref=${ref:-}
 if test -z "$ref" && [ "$ticks" = 1000 ]; then ref=$repo/phase1/out/arm/ref1k; fi
@@ -25,6 +28,7 @@ ticks=$ticks
 sys=$sys
 r=/mnt/term$repo
 data=/mnt/term$main/phase1/work
+pidata=$pidata
 EOF
 # -O: the old cpu protocol, which 9legacy serves; -G: no graphics, the
 # key from plan9port's factotum

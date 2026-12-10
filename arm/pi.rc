@@ -4,12 +4,15 @@
 #	Run on the machine by pi.sh, through drawterm, from /mnt/term;
 #	work/pi/env, next to it, sets $r (this repository), $data (a
 #	checkout's phase1/work, the game's data), $sys (the build:
-#	obj.$sys) and $ticks.
+#	obj.$sys), $ticks and $pidata.
 #	The binary is copied to /tmp/ottd, with the data bound next to
 #	it; then openttd -h, and the Phase 1 gate scenarios for $ticks
 #	ticks (as game.rc does under 5e), timed, their saves in
 #	/tmp/ottd/gate.$ticks, copied back to $r/arm/work/pi/gate.$ticks
-#	for pi.sh to compare.
+#	for pi.sh to compare.  With $pidata (a directory on the machine)
+#	the data is copied there first, once, and played from there: the
+#	timed runs read nothing through /mnt/term, whose speed is the
+#	host's and the network's.
 rfork en
 . `{basename -d $0}^/work/pi/env
 if(~ $#ticks 0)
@@ -26,6 +29,20 @@ date
 cat /dev/sysname /dev/cputype | tr '\012' ' '
 echo
 cp $r/phase2/work/arm/tu/obj.$sys/5.openttd $o/5.openttd
+if(! ~ $#pidata 0 && ! ~ $pidata ''){
+	if(! test -f $pidata/copied){
+		for(d in lang ai game baseset media bin){
+			mkdir -p $pidata/build-p9/$d
+			dircp $data/build-p9/$d $pidata/build-p9/$d
+		}
+		mkdir -p $pidata/data/openttd/baseset
+		dircp $data/data/openttd/baseset $pidata/data/openttd/baseset
+		cp $data/regression.sav $pidata/regression.sav
+		touch $pidata/copied
+		echo data copied to $pidata
+	}
+	data=$pidata
+}
 # the data OpenTTD finds next to its executable
 for(d in lang ai game baseset media bin){
 	mkdir -p $o/$d
@@ -61,20 +78,21 @@ fn play {
 		game=(-g $data/regression.sav)
 	}
 	start=`{date -n}
-	home=$d $o/5.openttd -x -c $d/openttd.cfg \
-		-v null:ticks^'='^$ticks -s null -m null $game >$d/log >[2=1]
+	{home=$d time $o/5.openttd -x -c $d/openttd.cfg \
+		-v null:ticks^'='^$ticks -s null -m null $game >$d/log} >[2]$d/time
 	st=$status
 	secs=`{echo `{date -n} - $start | hoc}
 	if(test -f $d/save/autosave/exit.sav){
 		cp $d/save/autosave/exit.sav $d.sav
 		cp $d.sav $back/$s.sav
-		echo gate/$s: done in $secs s, status $st
+		echo gate/$s: done in $secs s, status $st, time `{tail -1 $d/time}
 	}
 	if not{
 		echo gate/$s: FAILED in $secs s, status $st
-		tail -5 $d/log
+		tail -5 $d/log $d/time
 	}
 	cp $d/log $back/$s.log
+	cp $d/time $back/$s.time
 }
 for(s in world regression)
 	play $s
