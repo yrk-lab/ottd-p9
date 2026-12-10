@@ -14,9 +14,9 @@ vm()
 	export root=$3
 	vmout=$p9vm/work/$2
 	local c=$root/cfg/$2
-	# made again each run, from p9vm as it is now and for the checkout
-	# running it; nothing in it is kept
-	rm -rf "$c"
+	# ottd-p9 keeps nothing in it: made again each run, from p9vm as
+	# it is now and for the checkout running it
+	[ -d "$c" ] && { "$p9vm/bin/del" $2 || exit 1; }
 	# the root's passwd for u9fs, and its mount point /mnt/host
 	"$p9vm/bin/setup" $1 >/dev/null || exit 1
 	"$p9vm/bin/new" -s $1 $2 ottd="$repo" >/dev/null || exit 1
