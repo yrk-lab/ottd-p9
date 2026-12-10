@@ -1,0 +1,47 @@
+#!/bin/rc
+# play [-b binary] [scenario [ticks]] - the gate scenario (world or
+# regression, default world) for ticks (default 1000), headless, as
+# pi.rc plays it, in /tmp/ottd-con/s.home; or play gui: the game in this
+# window (rio), video driver plan9.  binary: /tmp/ottd-con/bin/5.openttd
+# (VFP), or 5.openttd.fpa (FPA, emulated: slow)
+rfork en
+b=/tmp/ottd-con/bin/5.openttd
+if(! test -x $b)
+	b=/tmp/ottd-con/bin/5.openttd.fpa
+if(~ $1 -b){
+	b=$2
+	shift 2
+}
+s=world
+if(! ~ $#1 0)
+	s=$1
+ticks=1000
+if(! ~ $#2 0)
+	ticks=$2
+d=/tmp/ottd-con/$s.home
+rm -rf $d
+mkdir -p $d/lib/openttd/baseset
+bind /tmp/ottd-con/data/baseset $d/lib/openttd/baseset
+{
+	echo '[misc]'
+	echo 'savegame_format = none'
+	echo 'prefer_sprite_font = true'
+	echo '[gui]'
+	echo 'autosave = off'
+	echo 'autosave_on_exit = true'
+	echo '[game_creation]'
+	echo 'town_name = english'
+	echo '[ai_players]'
+	echo 'none ='
+} >$d/openttd.cfg
+switch($s){
+case world
+	game=(-G 1234567 -g -v null:ticks^'='^$ticks)
+case regression
+	game=(-g /tmp/ottd-con/data/regression.sav -v null:ticks^'='^$ticks)
+case gui
+	game=(-v plan9)
+}
+echo $b $game
+home=$d time $b -x -c $d/openttd.cfg -s null -m null $game
+ls -l $d/save/autosave/exit.sav >[2]/dev/null
