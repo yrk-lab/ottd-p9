@@ -24,12 +24,16 @@ w=$r/arm/work/$sysname
 fail=0
 date
 
-# 9front's libraries for arm, once
+# 9front's libraries for arm, once, each built in a copy of its source
+# (the root's stays as it is)
 if(! test -f /arm/lib/libc.a){
 	for(l in /sys/src/lib*){
 		if(test -f $l/mkfile){
 			n=`{basename $l}
-			if(! @{cd $l && objtype=arm mk install >$w/log/$n.log >[2=1]})
+			rm -rf $w/src/$n
+			mkdir -p $w/src/$n
+			dircp $l $w/src/$n
+			if(! @{cd $w/src/$n && objtype=arm mk install >$w/log/$n.log >[2=1]})
 				echo arm $n: mk FAILED
 		}
 	}

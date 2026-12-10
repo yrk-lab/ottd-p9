@@ -11,12 +11,19 @@
 #	their saves in arm/work/$sysname/gate/s.sav, for the host to
 #	compare with ../phase1/gate.sh's at as many ticks.  The game's
 #	data is the main checkout's (/n/main/phase1/work).
+#	With sys=9legacy, the binary legacy.rc built in arm9l
+#	(obj.9legacy) is not built here but played, its saves in gate.9legacy.
 rfork en
 r=/n/ottd
 w=$r/arm/work/$sysname
 data=/n/main/phase1/work
 tu=$r/phase2/work/arm/tu
-o=$tu/obj.9front
+if(~ $#sys 0)
+	sys=9front
+o=$tu/obj.$sys
+g=$w/gate
+if(! ~ $sys 9front)
+	g=$w/gate.$sys
 fe=$w/5e/6.out
 if(~ $#ticks 0)
 	ticks=1000
@@ -27,20 +34,26 @@ if(! test -x $fe){
 	exit 5e
 }
 
-bind $w/freetype $r/phase1/work/freetype9f
-if(! @{cd $w/freetype && objtype=arm mk >$w/log/ft.log >[2=1]}){
-	echo freetype mk FAILED
-	exit freetype
+if(~ $sys 9front){
+	bind $w/freetype $r/phase1/work/freetype9f
+	if(! @{cd $w/freetype && objtype=arm mk >$w/log/ft.log >[2=1]}){
+		echo freetype mk FAILED
+		exit freetype
+	}
+	cd $tu
+	mkdir -p $o
+	if(! @{objtype=arm mk 'SYS=9front' >$w/log/game.log >[2=1]}){
+		echo mk FAILED
+		grep -v '^warning' $w/log/game.log | tail -20 | awk '{print substr($0, 1, 300)}'
+		exit mk
+	}
+	echo mk: `{grep -c '^5[cl] ' $w/log/game.log} commands
+	date
 }
-cd $tu
-mkdir -p $o
-if(! @{objtype=arm mk 'SYS=9front' >$w/log/game.log >[2=1]}){
-	echo mk FAILED
-	grep -v '^warning' $w/log/game.log | tail -20 | awk '{print substr($0, 1, 300)}'
-	exit mk
+if not if(! test -x $o/5.openttd){
+	echo no $o/5.openttd
+	exit build
 }
-echo mk: `{grep -c '^5[cl] ' $w/log/game.log} commands
-date
 
 # the data OpenTTD finds next to its executable
 for(d in lang ai game baseset media bin){
@@ -55,7 +68,7 @@ sed 1q $w/h.txt
 # ../phase2/build.rc); the save is gate/s.sav
 fn play {
 	s=$1
-	d=$w/gate/$s
+	d=$g/$s
 	rm -rf $d
 	mkdir -p $d/lib/openttd/baseset
 	bind $data/data/openttd/baseset $d/lib/openttd/baseset
@@ -90,7 +103,7 @@ fn play {
 		tail -5 $d/log
 	}
 }
-mkdir -p $w/gate
+mkdir -p $g
 for(s in world regression)
 	play $s
 date

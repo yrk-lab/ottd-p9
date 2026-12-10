@@ -27,18 +27,20 @@ w=$here/work/$inst
 [ -x "$p9vm/bin/run" ] || fatal "no p9vm in $p9vm"
 [ -f "$repo/$script" ] || fatal "no $script in the repository"
 
-c=$p9vm/9front/cfg/$inst
-if [ ! -d "$c" ]; then
+# the instance, in either root (a 9legacy one, as arm9l, is made with
+# p9vm's new -s 9legacy); a 9front one is made here
+c=$(ls -d "$p9vm"/*/cfg/"$inst" 2>/dev/null | sed 1q)
+if [ -z "$c" ]; then
+	c=$p9vm/9front/cfg/$inst
 	"$p9vm/bin/new" "$inst" ottd="$repo" main="$main" || exit 1
 	sed -i 's/^mem=${mem:-1G}/mem=${mem:-2G}/' "$c/vm"	# 5l links the game
 fi
-grep -q "^bind -bc /n/ottd/arm/work/$inst/lib /arm/lib" "$c/ns" ||
-	cat >>"$c/ns" <<EOF
-bind /n/host/ottd /n/ottd
-bind /n/host/main /n/main
-bind -bc /n/ottd/arm/work/$inst/lib /arm/lib
-bind -bc /n/ottd/arm/work/$inst/bin /arm/bin
-EOF
+grep -q "^bind /mnt/host/ottd /n/ottd" "$c/ns" ||
+	printf '%s\n' "bind /mnt/host/ottd /n/ottd" "bind /mnt/host/main /n/main" >>"$c/ns"
+# 9front's root has no ARM libraries: the instance's own (9legacy's
+# root has them)
+[[ $c == */9front/cfg/* ]] && ! grep -q "^bind -bc /n/ottd/arm/work/$inst/lib /arm/lib" "$c/ns" &&
+	printf '%s\n' "bind -bc /n/ottd/arm/work/$inst/lib /arm/lib" "bind -bc /n/ottd/arm/work/$inst/bin /arm/bin" >>"$c/ns"
 mkdir -p "$w/lib" "$w/bin" "$w/log"
 
 # FreeType for 9front builds in a copy of the tree, sources only, as
