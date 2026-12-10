@@ -3,9 +3,9 @@
 # usage: test/arm/run5e.sh [script [var=value...]]
 
 # The script (default test/arm/tests.rc: the unit tests for arm under
-# 5e) runs in the 9front instance $inst (default arm9f) of p9vm
-# (https://github.com/yrk-lab/p9vm, $p9vm, default ~/p9vm), made here
-# if it is not there, with this repository on /n/ottd and, for the
+# 5e) runs in the instance $inst (default arm9f) of p9vm
+# (https://github.com/yrk-lab/p9vm, $p9vm, default ~/p9vm), made by its
+# first run in root $sys (default 9front) if it is not there, with this repository on /n/ottd and, for the
 # game's data, the checkout $main (default ~/ottd-p9) on /n/main.  What
 # it builds is in work/armrun/$inst, bound over /arm/lib and /arm/bin by
 # the instance's namespace (cfg/$inst/ns): the root is not written, and
@@ -27,16 +27,20 @@ w=$repo/work/armrun/$inst
 test -x "$p9vm/bin/run" || fatal "no p9vm in $p9vm"
 test -f "$repo/$script" || fatal "no $script in the repository"
 
-# the instance, in either root (a 9legacy one, as arm9l, is made with
-# p9vm's new -s 9legacy); a 9front one is made here, with the memory
-# 5l needs to link the game
+# the instance, in either root; p9vm's run makes a new one in $sys's
+# (default 9front) on its first run, keeping the ns written here
 c=$(ls -d "$p9vm"/*/cfg/"$inst" 2>/dev/null | sed 1q)
 if ! test -n "$c"
 then
-	c=$p9vm/9front/cfg/$inst
+	c=$p9vm/${sys:-9front}/cfg/$inst
+fi
+sys=${c%/cfg/*}
+sys=${sys##*/}
+if ! test -f "$c/ns"
+then
 	{
-		"$p9vm/bin/new" "$inst" ottd="$repo" main="$main" &&
-		sed -i 's/^mem=${mem:-1G}/mem=${mem:-2G}/' "$c/vm"
+		mkdir -p "$c" &&
+		cp "$p9vm/lib/ns" "$c/ns"
 	} || exit
 fi
 if ! grep -q '^bind /mnt/host/ottd /n/ottd' "$c/ns"
@@ -61,7 +65,9 @@ test -d "$ftsrc" || fatal "no FreeType in $ftsrc: bin/setupottd.sh"
 rsync -a --exclude .git --exclude '*.[5678]' --exclude '*.a[5678]' \
 	--exclude p9ftopt.h "$ftsrc/" "$w/freetype/" || exit
 
-"$p9vm/bin/run" "$inst" "ottd/$script" "$@"
+# 5l needs 2 GB to link the game
+sys=$sys host="ottd=$repo main=$main" mem=${mem:-2G} \
+	"$p9vm/bin/run" "$inst" "ottd/$script" "$@"
 st=$?
 if grep -q 'DIFFERENT\|FAILED\|no tree' "$p9vm/work/$inst/log"
 then

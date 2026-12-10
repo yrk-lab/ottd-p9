@@ -6,15 +6,23 @@
 # ($repo) is its host dir ottd, on /n/ottd.
 p9vm=${p9vm:-${HOME?}/p9vm}
 
-# vm sys name root: instance name of root ($root, exported for p9vm),
-# its host dir the checkout running it ($repo).  vmout is its p9vm
-# output directory: the console, the QEMU monitor.
+# vm sys name root: instance name of root ($root, exported for p9vm).
+# Its host dir, the checkout running it ($repo), and its system are
+# named on run's command line: vmrun.  vmout is its p9vm output
+# directory: the console, the QEMU monitor.
 vm()
 {
 	export root=$3
+	vmsys=$1
+	vmname=$2
 	vmout=$p9vm/work/$2
 	test -f "$root/cfg/$2/vm" || fatal "no VM $2: run bin/setupvm.sh $1"
-	sed -i "s|^host=.*|host='ottd=$repo'|" "$root/cfg/$2/vm" || exit
+}
+
+# vmrun script [var=value...]: p9vm's run of the instance vm named
+vmrun()
+{
+	sys=$vmsys host="ottd=$repo" "$p9vm/bin/run" "$vmname" "$@"
 }
 
 # the variables on the boot line, for build.rc: each of the names set

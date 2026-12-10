@@ -124,7 +124,7 @@ fi
 ticks=${ticks:-100000}
 netdebug=${netdebug:-3}
 timeout=${timeout:-7200} \
-	"$p9vm/bin/run" ottdf "ottd/${script:-test/vm/build9front.rc}" objtype=amd64 NPROC=2 $audio \
+	vmrun "ottd/${script:-test/vm/build9front.rc}" objtype=amd64 NPROC=2 $audio \
 	$(vars ticks guitime guishots guirio guiresize guifocus guiaudio netdebug keep) >/dev/null &
 qemu=$!
 

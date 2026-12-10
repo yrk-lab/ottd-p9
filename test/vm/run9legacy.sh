@@ -53,7 +53,7 @@ gui=${gui:-0}
 guiaudio=${guiaudio:-0}
 guirio=${guirio:-0}
 guitime=${guitime:-60}
-timeout=${timeout:-600} "$p9vm/bin/run" ottdl "ottd/$script" \
+timeout=${timeout:-600} vmrun "ottd/$script" \
 	$(vars ticks gui guiaudio guirio guifocus guitime guishots keep) >/dev/null &
 qemu=$!
 
