@@ -112,7 +112,7 @@ LIBS=/n/ottd/phase1/work/freetype9f/libfreetype.a\$O
 RUNTIME=rt_p9 \$RTARCH libc_p9 os_p9 os9f sig9f thread_p9 thread9f atom_p9 atom9f net_p9 net9f cons9f draw_p9 kbd9f win9f audio9f plumb9f eh_rt
 EOF
 # 9legacy (Plan 9 4th edition, amd64 and 386: ../../phase5): 9front's, but its
-# own compare and swap (no atomic(2)), the keyboard as event(2)'s
+# own compare and swap (no atomic(2): $ATOM9, from the arch's mkarch), the keyboard as event(2)'s
 # characters (no /dev/kbd), 9front's sound (no music: no games/dmid), and
 # FreeType built by its own 6c, in the FreeType tree itself (9front builds in a copy: freetype9f)
 cat >"$dir/config.9legacy.new" <<EOF
@@ -127,7 +127,7 @@ CFLAGS=-w \$SHIM
 RTCFLAGS=-w -DEH_TLS -I\$P0/eh -I\$P0/eh/plan9 -I\$P0/plan9/\$objtype
 LDFLAGS=
 LIBS=/n/ottd/phase1/work/freetype/libfreetype.a\$O
-RUNTIME=rt_p9 \$RTARCH libc_p9 os_p9 os9f sig9f thread_p9 thread9f atom_p9 atom9 net_p9 net9f cons9f draw_p9 kbdp9p win9f audio9f plumb9f eh_rt
+RUNTIME=rt_p9 \$RTARCH libc_p9 os_p9 os9f sig9f thread_p9 thread9f atom_p9 \$ATOM9 net_p9 net9f cons9f draw_p9 kbdp9p win9f audio9f plumb9f eh_rt
 EOF
 # Linux with its own C library (the fast loop for what libdraw does:
 # plan9port's, through devdraw): the units' c_ names are the C

@@ -5,3 +5,4 @@
 # every 32-bit target).  No FPU setup: VFP doubles are IEEE doubles.
 SHIM=-I$P0/plan9/shim/arm -I$P0/plan9/shim
 RTARCH=rt386
+ATOM9=atom9arm
