@@ -40,6 +40,7 @@ export objtype=$arch
 # (rt386: operator new as ILP32 mangles it).  The Plan 9 configurations
 # take the same from plan9/$objtype/mkarch, so that one serves every
 # architecture (the source bundle: ../../phase6)
+ldgoken=
 case $arch in
 amd64)
 	shim='-I$P0/plan9/shim'
@@ -52,6 +53,16 @@ amd64)
 	# the x87 in double precision (cabi.h's p9archinit): goken's
 	# libc has no setfcr
 	fpgoken=' fpdouble_goken'
+	;;
+arm)
+	# ILP32 as 386, with its operator new (rt386); VFP needs no
+	# setup.  goken's 5l writes the old FPA's instructions unless
+	# told VFP (-f), as 9front's 5l does by default: under qemu-arm's
+	# FPA emulation float-to-int conversions round, not truncate
+	shim='-I$P0/plan9/shim/arm -I$P0/plan9/shim'
+	rtarch=' rt386'
+	fpgoken=
+	ldgoken=' -f'
 	;;
 esac
 
@@ -82,7 +93,7 @@ LD=$goken/ROOT/arch/boot-gcc/bin/${O}l
 AS=$goken/ROOT/arch/boot-gcc/bin/${O}a
 CFLAGS=-w $shim
 RTCFLAGS=-w -D$arch -I$goken/include -I$goken/include/ALL -I$goken/include/arch/$arch -DEH_TLS -I\$P0/eh -I\$P0/eh/plan9 -I\$P0/plan9/$arch
-LDFLAGS=-L$goken/ROOT/arch/$arch/lib -H7 -E _main
+LDFLAGS=-L$goken/ROOT/arch/$arch/lib -H7 -E _main$ldgoken
 LIBS=-lc
 RUNTIME=rt_p9$rtarch$fpgoken libc_p9 os_p9 sig_none thread_none net_none draw_none audio_none plumb_none cons_none freetype_none malloc_goken eh_rt
 EOF
@@ -101,7 +112,7 @@ LIBS=/n/ottd/phase1/work/freetype9f/libfreetype.a\$O
 RUNTIME=rt_p9 \$RTARCH libc_p9 os_p9 os9f sig9f thread_p9 thread9f atom_p9 atom9f net_p9 net9f cons9f draw_p9 kbd9f win9f audio9f plumb9f eh_rt
 EOF
 # 9legacy (Plan 9 4th edition, amd64 and 386: ../../phase5): 9front's, but its
-# own compare and swap (no atomic(2)), the keyboard as event(2)'s
+# own compare and swap (no atomic(2): $ATOM9, from the arch's mkarch), the keyboard as event(2)'s
 # characters (no /dev/kbd), 9front's sound (no music: no games/dmid), and
 # FreeType built by its own 6c, in the FreeType tree itself (9front builds in a copy: freetype9f)
 cat >"$dir/config.9legacy.new" <<EOF
@@ -116,7 +127,7 @@ CFLAGS=-w \$SHIM
 RTCFLAGS=-w -DEH_TLS -I\$P0/eh -I\$P0/eh/plan9 -I\$P0/plan9/\$objtype
 LDFLAGS=
 LIBS=/n/ottd/phase1/work/freetype/libfreetype.a\$O
-RUNTIME=rt_p9 \$RTARCH libc_p9 os_p9 os9f sig9f thread_p9 thread9f atom_p9 atom9 net_p9 net9f cons9f draw_p9 kbdp9p win9f audio9f plumb9f eh_rt
+RUNTIME=rt_p9 \$RTARCH libc_p9 os_p9 os9f sig9f thread_p9 thread9f atom_p9 \$ATOM9 net_p9 net9f cons9f draw_p9 kbdp9p win9f audio9f plumb9f eh_rt
 EOF
 # Linux with its own C library (the fast loop for what libdraw does:
 # plan9port's, through devdraw): the units' c_ names are the C

@@ -105,3 +105,11 @@ struct Cstatvfs
 
 /* what main (libc_p9.c) sets up first for the architecture: nothing */
 #define p9archinit()
+
+/*
+ * thread9f.c's first frame for a thread: longjmp returns to the pc it
+ * finds at j[JMPBUFSP], which leaves the stack a word higher, at the
+ * first argument's word: the stack pointer to give it is this many
+ * words below the frame
+ */
+#define Launchwords	2

@@ -26,7 +26,7 @@ llvm-dis-17 -o - "$bc" | python3 "$tu/localize.py" "$home" |
 	opt-17 -passes=elim-avail-extern -S -o "$t/loc.ll" &&
 lowereh "$t/loc.ll" "$t/eh.ll" "$t/inv" &&
 "$cbe" -cbe-explicit-padding $cbeflags "$t/eh.ll" -o "$t/cbe.c" &&
-python3 "$top/plan9/lower.py" --libc "--unit=$name,$t/ctors" "--names=$top/plan9/$arch/glibc.names" <"$t/cbe.c" >"$t/c" ||
+python3 "$top/plan9/lower.py" --libc "--unit=$name,$t/ctors" "--names=$top/plan9/$arch/glibc.names" $lowerflags <"$t/cbe.c" >"$t/c" ||
 	fatal "$bc: translation failed"
 update "$t/c" "$dir/$name.c"
 update "$t/inv" "$dir/$name.inv"

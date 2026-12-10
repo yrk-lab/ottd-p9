@@ -1,0 +1,11 @@
+# the smoke test: title screen, survey "No", New Game, the new world
+# (seconds from the game window being up; 5e draws the title at ~20 min)
+1500 shot
+1560 at 367 375
+1570 click
+1800 shot
+1830 at 437 217
+1840 click
+2200 shot
+2600 shot
+3000 shot

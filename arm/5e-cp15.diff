@@ -1,0 +1,22 @@
+The ARMv6 barriers, as coprocessor 15 operations (MCR p15, 0, Rt, C7,
+C10, 4 and 5, DSB and DMB; C7, C5, 4, ISB), which an ARMv7 runs in user
+mode as it does DSB, DMB and ISB, and 9legacy's ARM libc uses (atom.s,
+tas.s): to 5e they were an undefined instruction.  5e takes them as the
+ARMv7 barriers.  Against /sys/src/cmd/5e/arm.c of 9front 11952; at the
+root of a 9front tree:
+	patch -p1 <5e-cp15.diff
+	cd /sys/src/cmd/5e && objtype=amd64 mk install
+
+--- a/sys/src/cmd/5e/arm.c
++++ b/sys/src/cmd/5e/arm.c
+@@ -556,6 +556,10 @@
+ 		syscall();
+ 	else if((instr & (7<<25)) == (4 << 25))
+ 		block(instr);
++	else if((instr & 0x0FFF0F1F) == 0x0E070F1A && ((instr>>5 & 7) == 4 || (instr>>5 & 7) == 5))
++		barrier();	/* MCR p15 c7 c10 4 and 5: DSB and DMB (ARMv6) */
++	else if((instr & 0x0FFF0FFF) == 0x0E070F95)
++		barrier();	/* MCR p15 c7 c5 4: ISB (ARMv6) */
+ 	else if((instr & 0x0E000F00) == 0x0C000100)
+ 		fpatransfer(instr);
+ 	else if((instr & 0x0E000F10) == 0x0E000100)

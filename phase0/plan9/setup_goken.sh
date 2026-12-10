@@ -21,5 +21,9 @@ export objtype=amd64 cputype=amd64
 mk >build.log 2>&1
 mk install >>build.log 2>&1
 (cd lib_core/libc && mk objtype=amd64 cputype=amd64 install) >>build.log 2>&1
+# arm's for Linux (arch=arm: binaries run under qemu-arm).  The
+# syscall stubs are chosen by cputype, so it must be arm: with amd64's,
+# the archive gets Plan 9's system calls, which Linux traps as illegal
+(cd lib_core/libc && mk objtype=arm cputype=arm GOOS=linux install) >>build.log 2>&1
 
 echo "goken ready: $goken/ROOT/arch/boot-gcc/bin/6c, $goken/ROOT/arch/amd64/lib/libc.a"

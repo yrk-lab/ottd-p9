@@ -4,14 +4,17 @@
 #	out	gate runs
 #	tag	OpenTTD release, and the other versions in ../pins
 #	arch	the Plan 9 architecture (../phase0/common.sh): amd64
-#		(default) or 386.  What is translated for 386 is kept
+#		(default), 386 or arm.  What is translated for 386 is kept
 #		apart: the gate runs in out/386, the translation in
-#		work/386/tr, FreeType's headers in work/386/ft9
+#		work/386/tr, FreeType's headers in work/386/ft9; for arm, the
+#		same in arm
 
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 work=${work:-$top/work}
 . "$top/../pins"
 arch=${arch:-amd64}
+xzflags=		# liblzma's flags for the architecture (translate.sh)
+layoutrun=		# what runs layoutcc's program (arm: cat, layoutir.py)
 case $arch in
 amd64)
 	out=${out:-$top/out}
@@ -35,8 +38,27 @@ amd64)
 	# which the 386 Plan 9 build compares 8c's with
 	layoutcc="clang-17 --target=i686-unknown-linux-gnu -static"
 	;;
+arm)
+	# as 386: ILP32, and the inliner as 386's (sound.cpp's instance).
+	# ARM's glibc headers (--sysroot) have no zlib.h or lzma.h, which
+	# 386 takes from the host's: those of the sources translated with
+	# the program (the same versions)
+	out=${out:-$top/out/arm}
+	tr=$work/arm/tr
+	ft9=$work/arm/ft9
+	irflags="-UPOINTER_IS_64BIT -mllvm -inline-threshold=200 -idirafter $work/zlib -idirafter $work/xz/src/liblzma/api"
+	# liblzma's configuration is the x86-64 host's (translate.sh,
+	# build-xz): not what it found of x86's
+	xzflags="-UHAVE_CPUID_H -UHAVE_IMMINTRIN_H -UHAVE__MM_MOVEMASK_EPI8"
+	# FreeType's structs as clang lays them out for the translation's
+	# ARM target (../phase0/common.sh's archflags), with no ARM linker
+	# here, not linked but read from the IR (layoutir.py); the arm Plan 9
+	# build compares 5c's with them
+	layoutcc="$top/layoutir.py clang-17 --target=armv7-unknown-linux-gnueabihf --sysroot=/usr/arm-linux-gnueabihf -mabi=apcs-gnu -mfloat-abi=hard -fsigned-char"
+	layoutrun=cat
+	;;
 *)
-	echo "common.sh: no architecture $arch: amd64 or 386" >&2
+	echo "common.sh: no architecture $arch: amd64, 386 or arm" >&2
 	exit 1
 esac
 

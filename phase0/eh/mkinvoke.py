@@ -88,6 +88,10 @@ def ctype(t):
 				return (c, n, a)
 	if t.startswith("{") and t.endswith("}"):
 		return struct(t)
+	if t.startswith("[") and t.endswith("]"):
+		# an array by value (32-bit ARM passes a small struct as
+		# [n x i32]): a struct around it, as llvm-cbe wraps one
+		return struct("{ %s }" % t, key=t)
 	if t.startswith("<{") and t.endswith("}>"):
 		return struct(t, packed=True)
 	if t.startswith("%"):
@@ -195,11 +199,12 @@ def findcatch(name, n):
 # the type of one call argument: "ptr noundef nonnull %3" -> "ptr"
 def argtype(a):
 	a = a.strip()
-	if a.startswith("{"):
+	if a[:1] in "{[<":
+		# a struct, or an array (32-bit ARM: [1 x i64])
 		depth = 0
 		for i, c in enumerate(a):
-			depth += c == "{"
-			depth -= c == "}"
+			depth += c in "{[<"
+			depth -= c in "}]>"
 			if depth == 0:
 				return a[:i+1]
 	return a.split()[0]

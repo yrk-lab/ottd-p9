@@ -1,0 +1,8 @@
+# What the Plan 9 configurations (../../tu/build.sh's config.9front and
+# config.9legacy) take from the architecture, as $P0/plan9/$objtype/mkarch:
+# ARM's headers for the translated code (../shim/arm, before the shared
+# ones) and operator new as ILP32 mangles it (../rt386.c: the same on
+# every 32-bit target).  No FPU setup: VFP doubles are IEEE doubles.
+SHIM=-I$P0/plan9/shim/arm -I$P0/plan9/shim
+RTARCH=rt386
+ATOM9=atom9arm

@@ -34,8 +34,10 @@ for f in "$@"; do
 	*.cpp)	cc="clang++-17 $cxxflags" ;;
 	*)	cc="clang-17 $cflags" ;;
 	esac
+	ncc=${cc/--target=$triple/--target=$native}
+	[ -z "$targetflags" ] || ncc=${ncc/"$targetflags"/}
 	$cc $xflags -c -emit-llvm "$f" -o "$d/ir/main.bc.new" &&
-		${cc/--target=$triple/--target=$native} $nativeld $xflags "$f" -o "$d/ref" -lm || {
+		$ncc $nativeld $xflags "$f" -o "$d/ref" -lm || {
 		echo "$t: CLANG FAILED"; fail=1; continue
 	}
 	cmp -s "$d/ir/main.bc.new" "$d/ir/main.bc" || mv "$d/ir/main.bc.new" "$d/ir/main.bc"
@@ -49,7 +51,7 @@ for f in "$@"; do
 	# the output, and the exit status apart (the output may not end
 	# in a newline); tests.rc compares 9legacy's with ref.out, both
 	(cd "$(dirname "$f")" && timeout 300 "$d/ref" </dev/null >"$d/ref.out" 2>&1; echo rc=$? >"$d/ref.rc")
-	(cd "$(dirname "$f")" && timeout 300 "$d/obj.goken/$O.$t" </dev/null >"$d/out" 2>&1; echo rc=$? >"$d/rc")
+	(cd "$(dirname "$f")" && timeout 300 $run "$d/obj.goken/$O.$t" </dev/null >"$d/out" 2>&1; echo rc=$? >"$d/rc")
 	if ! cmp -s "$d/ref.out" "$d/out" || ! cmp -s "$d/ref.rc" "$d/rc"; then
 		echo "$t: DIFFERENT"
 		diff "$d/ref.out" "$d/out" | head -6

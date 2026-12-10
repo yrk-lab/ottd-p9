@@ -2,7 +2,8 @@
  * The program's atomics on Plan 9 (9front and 9legacy alike): thread.h's
  * tcas and tadd, and the __atomic_* calls cbe makes of atomic
  * instructions, on a system's compare and swap (atom9f.c: 9front's
- * atomic(2); atom9.c: 9legacy's cas32 and casp).
+ * atomic(2); atom9.c: 9legacy's cas32 and casp; atom9arm.c: its cas and a
+ * lock).
  */
 #include <u.h>
 #include <libc.h>

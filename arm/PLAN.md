@@ -1,9 +1,54 @@
 # The 32-bit ARM port: plan
 
-Status (2026-12-09): prepared, not started.  The ARM work begins
-after the 386 port (#30), which sets the pattern.  Issues: #31 (the
+Status (2026-12-09): started.  The 386 port (#30, cb24f6d) is
+merged and sets the pattern.  Issues: #31 (the
 parent), #32 (9front), #33 (9legacy).  The emulation findings behind
 the test loop are on #31.
+
+Step 1 (below) is done: arch=arm translates with the old APCS, whose
+4-byte alignment of 64-bit values is 5c's; tests_tu t1-t3 and the 15
+tests/ pass on goken's 5c (5l -f, VFP) under qemu-arm, a quicker loop
+than 5e for translation bugs (../phase0/README.md, "arm").
+
+Step 2 is done: run5e.sh boots the harness VM and runs tests.rc, which
+builds 9front's libraries for arm, 5e with 5e-tsemacquire.diff and
+FreeType into arm/work (bound over /arm/lib and /arm/bin: the shared
+root is not written, apart from termrc.local as by every run), then
+builds the phase0 trees with 9front's 5c and 5l and runs them under
+5e: t1-t3 and the 15 tests/ give the native build's output.  It
+took two fixes, which goken under qemu-arm did not show: a new
+thread's first frame (thread9f.c: arm's longjmp jumps, it does not
+return; cabi.h's Launchwords) and misaligned loads and stores, which
+5e, like the Pi with alignment checks, faults on (lower.py
+--strict-align: llvm-cbe's under-aligned accesses a byte at a time).
+
+Steps 3 and 4 are done.  run5e.sh now runs in a p9vm machine, instance
+arm9f (arm9l, 9legacy, is made too), its work in arm/work/arm9f bound
+over /arm/lib and /arm/bin by the instance's namespace: the root is
+not written.  FreeType's layout for arm is i386's, and 5c's is the
+same (phase1/layoutir.py reads clang's from the IR: there is no ARM
+linker here).  arch=arm phase1/translate.sh ir and phase2/buildtu.sh
+translate and link the game; 5c switches on 32 bits at most, so
+lower.py --switch32 narrows llvm-cbe's 64-bit switches.  Under
+qemu-arm the goken build plays the Phase 1 gate (100000 ticks) to the
+native build's saves, byte for byte.  game.rc builds the game with
+9front's 5c and 5l in arm9f and plays the gate under 5e (1000 ticks):
+the saves are the native build's at 1000 ticks.  5e needed a second
+patch, 5e-brk.diff: it reallocated its bss block at each brk, which
+ran the game out of memory.
+
+Step 5 and the 9legacy build are done.  gui.sh runs gui.rc in arm9f:
+rio, rc, mount, bind, echo and cat built for arm (5e binds /arm/bin
+over /bin), the game in an ARM rio, both under 5e, its input and
+screendumps through QEMU's monitor.  The title screen is drawn some
+20 minutes after the window is up; newgame.input closes the survey
+and opens World Generation.  legacy.rc builds the game with
+9legacy's own 5c, 5l and ARM libraries in arm9l (atom9arm.c: no
+cas32 or cas64 there), and game.rc sys=9legacy plays it under
+9front's 5e, which needed two more patches for 9legacy's libc: its
+CP15 barriers (5e-cp15.diff) and its nsec system call
+(5e-nsec.diff).  Its saves at 1000 ticks are the native build's too.
+Next: a Pi, or QEMU -M virt, for speed and the hardware.
 
 ## The test loop: 5e
 
@@ -34,7 +79,7 @@ need a check on 9legacy itself.
 
 ## What the port needs
 
-As the 386 commits (13ce16e, 8b8997a, 90b706b, 1e1920a on port-386):
+As the 386 port (cb24f6d) did; paths are under phase0/:
 
 1. phase0/common.sh: an arm case.
    - O=5 (5c/5l), out=$top/out/arm.
@@ -45,7 +90,8 @@ As the 386 commits (13ce16e, 8b8997a, 90b706b, 1e1920a on port-386):
    - cbeflags found by trying: ARM has more registers than 386, so
      -cbe-split-i64 may not be needed; -cbe-fptoi-via-i64 is checked
      with tests/m2_fptoi.cpp under 5e.
-2. plan9/arm/cabi.h and plan9/arm/glibc.names, from the 386 ones,
+2. plan9/arm/cabi.h, plan9/arm/glibc.names and plan9/arm/mkarch
+   (SHIM, RTARCH), from the 386 ones,
    but the layouts differ: ARM EABI aligns 64-bit types to 8 bytes,
    i386 to 4, so glibc's struct offsets and sizes change (FILE,
    struct sigaction, struct stat, struct tm...).  Repeat the 386
@@ -63,7 +109,16 @@ As the 386 commits (13ce16e, 8b8997a, 90b706b, 1e1920a on port-386):
    from eh_rt.c once llvm-cbe has lowered it; perhaps nothing
    arch-specific, as on 386.
 7. Atomics: 9front's arm libc has the 32- and 64-bit ones (aincl,
-   acasl, acasv, aincv); they work under 5e.
+   acasl, acasv, aincv); they work under 5e.  9legacy's arm libc:
+   check for cas64 (atom9.c uses it); 64-bit loads go through a
+   compare and swap on 32-bit targets (atom_p9.c, as 386).
+8. The FPU mode at start (p9archinit in cabi.h): on 9legacy 386 each
+   forked process starts with FPU traps on and thread9f.c copies
+   main's setting; check ARM's VFP control register likewise.
+9. pmf.py and mkinvoke.py take pointer width and alignments from the
+   IR's datalayout: check them on ARM's (i64 and double aligned to 8).
+10. Phase 1: irflags/irtarget for arm in phase1/common.sh; out/arm,
+   work/arm/tr, work/arm/ft9.
 
 ## The harness
 
@@ -82,8 +137,10 @@ As the 386 commits (13ce16e, 8b8997a, 90b706b, 1e1920a on port-386):
 
 ## Order of work, after 386
 
-1. common.sh's arm case, stub cabi/shim/rt files; the phase0 unit
-   tests (tests_tu t1, t2, tests/) built with 5c.
+1. common.sh's arm case, cabi/shim/rt files; the phase0 unit tests
+   (tests_tu t1, t2, tests/, 12) built with goken's 5c, as 386 used
+   goken's 8c.  The tests that caught 386 bugs: tests_tu/t3,
+   m1_double, m2_fptoi.
 2. The 5e loop in the harness (the ARM root, the patched 5e); the
    phase0 tests under 5e.
 3. The struct layout check against 5c; FreeType (phase 1).

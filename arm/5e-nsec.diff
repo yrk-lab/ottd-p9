@@ -1,0 +1,39 @@
+nsec for 5e, which lacks it (5e: no such syscall 53): 9legacy's libc
+makes nsec a system call (9front's reads /dev/bintime), its 64-bit
+time returned where the argument points, as seek's offset is; the
+host's nsec gives it.  Against /sys/src/cmd/5e/sys.c of 9front 11952,
+with the other 5e-*.diff or without; at the root of a 9front tree:
+	patch -p1 <5e-nsec.diff
+	cd /sys/src/cmd/5e && objtype=amd64 mk install
+
+--- a/sys/src/cmd/5e/sys.c
++++ b/sys/src/cmd/5e/sys.c
+@@ -138,6 +138,20 @@
+ 	segunlock(seg);
+ }
+ 
++/* 9legacy's nsec, the time returned where its argument points, as seek's offset is */
++static void
++sysnsec(void)
++{
++	vlong *ret;
++	Segment *seg;
++
++	ret = vaddr(arg(0), 8, &seg);
++	if(systrace)
++		fprint(2, "nsec()\n");
++	*ret = nsec();
++	segunlock(seg);
++}
++
+ static void
+ sysfd2path(void)
+ {
+@@ -670,6 +685,7 @@
+ {
+ 	u32int n;
+ 	static void (*calls[])(void) = {
++		[_NSEC] sysnsec,
+ 		[EXITS] sysexits,
+ 		[CLOSE] sysclose,
+ 		[OPEN] sysopen,
