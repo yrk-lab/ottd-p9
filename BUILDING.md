@@ -52,6 +52,8 @@ phase0/setup.sh
 phase0/plan9/setup_goken.sh
 # 9front 11952 root, kernel and u9fs in ~/9front (rel=... for another)
 phase0/plan9/setup_9front.sh
+# its VM, p9vm's instance ottdf (again after p9vm changes)
+phase0/plan9/setup_vm.sh 9front
 ```
 
 Also needed, not installed by the scripts:
@@ -62,8 +64,9 @@ Also needed, not installed by the scripts:
   `xdotool` for the plan9port GUI loop (`phase3/run_p9p.sh`).
 - p9vm (https://github.com/yrk-lab/p9vm) in `~/p9vm` (or `$p9vm`): it boots
   the VMs, as its instances `ottdf` (9front, root `~/9front/root`) and
-  `ottdl` (9legacy, root `phase5/work/root`, see 5.2), which the run scripts
-  make the first time.  `git clone https://github.com/yrk-lab/p9vm ~/p9vm`.
+  `ottdl` (9legacy, root `phase5/work/root`, see 5.2), which
+  `phase0/plan9/setup_vm.sh 9front` and `9legacy` make (again after p9vm
+  changes: it removes the old one first).  `git clone https://github.com/yrk-lab/p9vm ~/p9vm`.
 
 ## 2. Once per OpenTTD release
 
@@ -267,6 +270,7 @@ sha256sum work/dl/9legacy.iso.bz2
 bunzip2 -k work/dl/9legacy.iso.bz2 && mv work/dl/9legacy.iso work/
 # the whole tree, about 800 MB
 root=$PWD/work/root iso=$PWD/work/9legacy.iso ~/p9vm/bin/setup 9legacy
+../phase0/plan9/setup_vm.sh 9legacy
 ```
 
 A tree unpacked by 7z has no exec modes, which u9fs needs: make it again

@@ -1,39 +1,19 @@
 # Shared by ../../phase2/run9front.sh and ../../phase5/run9legacy.sh;
 # sourced, not run.  The VM is an instance of p9vm ($p9vm, default
-# ~/p9vm: github.com/yrk-lab/p9vm), made each run: this
+# ~/p9vm: github.com/yrk-lab/p9vm), made by setup_vm.sh: this
 # repository ($repo) is its host dir ottd, on /n/ottd.
 
 p9vm=${p9vm:-$HOME/p9vm}
 
-# vm sys name root vmsh vmfs game args: instance name of root ($root,
-# exported for p9vm), its rc on host port vmsh (vmsh, vmfs: exportfs
-# on vmfs), OpenTTD's port 3979 on game, args added to its boot line.
-# vmout is its p9vm output directory: the console, the QEMU monitor.
+# vm sys name root: instance name of root ($root, exported for p9vm),
+# its host dir the checkout running it ($repo).  vmout is its p9vm
+# output directory: the console, the QEMU monitor.
 vm()
 {
 	export root=$3
 	vmout=$p9vm/work/$2
-	local c=$root/cfg/$2
-	# ottd-p9 keeps nothing in it: made again each run, from p9vm as
-	# it is now and for the checkout running it
-	[ -d "$c" ] && { "$p9vm/bin/del" $2 || exit 1; }
-	# the root's passwd for u9fs, and its mount point /mnt/host
-	"$p9vm/bin/setup" $1 >/dev/null || exit 1
-	"$p9vm/bin/new" -s $1 $2 ottd="$repo" >/dev/null || exit 1
-	sed -i "s/^mem=.*/mem=\${mem:-4G}/
-		s/^vmsh=.*/vmsh=$4/
-		s/^args='\(.*\)'/args='\1 $7'/
-		s/^args=' /args='/
-		s/^fwd=.*/fwd=hostfwd=tcp:127.0.0.1:$6-:3979,hostfwd=udp:127.0.0.1:$6-:3979,hostfwd=tcp:127.0.0.1:$5-:17564/" "$c/vm"
-	echo 'bind /mnt/host/ottd /n/ottd' >>"$c/ns"
-	# before the script: the screen (9front's screenrc: termrc's is
-	# after), the sound card if QEMU has one, exportfs for vmfs
-	sed -i '/^if(! ~ $"script/i\
-if(test -x /rc/bin/screenrc)\
-	screenrc\
-bind -a '"'#A'"' /dev >[2]/dev/null\
-aux/listen1 -t tcp!*!17564 /bin/exportfs -s \&\
-' "$c/termrc"
+	[ -f "$root/cfg/$2/vm" ] || { echo "no VM $2: run phase0/plan9/setup_vm.sh $1" >&2; exit 1; }
+	sed -i "s|^host=.*|host='ottd=$repo'|" "$root/cfg/$2/vm"
 }
 
 # the variables on the boot line, for build.rc: each of the names set

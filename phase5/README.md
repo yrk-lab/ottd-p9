@@ -8,7 +8,7 @@ The translated OpenTTD on 9legacy: Plan 9 from Bell Labs, 4th edition, with the 
 and arm binaries; its amd64 kernel is 9k's k10: `amd64/9k10f` is a terminal (draw with VESA, mouse, kbd, ether,
 sd, and virtio9p). `run9legacy.sh` boots it directly in QEMU (multiboot, `-kernel amd64/9k10f.elf`) as p9vm's instance `ottdl`:
 its root the CD image's tree on the host (`work/root`), served by u9fs over TCP, and this repository a host dir
-on `/n/ottd` (`../phase0/plan9/vm.sh`). The instance's termrc (`work/root/cfg/ottdl/termrc`) starts vmsh's
+on `/n/ottd` (`../phase0/plan9/setup_vm.sh 9legacy` makes it). The instance's termrc (`work/root/cfg/ottdl/termrc`) starts vmsh's
 listener, runs `$script` and reboots, which ends QEMU; with `keep=1` the VM stays, and `vmport=17020
 ../phase2/vmsh` is a shell in it. (Until 2026-12-09 the root and the repository came over virtio9p, whose
 devices must be modern-only, `disable-legacy=on`, and a termrc.local written by run9legacy.sh ran the script.)

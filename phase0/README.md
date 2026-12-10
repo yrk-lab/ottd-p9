@@ -55,6 +55,7 @@ tu/one.sh                 # C++ tests through 6c (fast loop); output must equal 
 plan9/run_compcert.sh     # goken's 24 CompCert benchmarks (ISO C) the same way
 tu/one.sh f.cpp           # one test (.cpp or .c)
 plan9/setup_9front.sh     # once: 9front root, kernel, u9fs in ~/9front (needs sudo)
+plan9/setup_vm.sh 9front  # once, and after p9vm changes: its VM, p9vm's instance ottdf
 ```
 On 9front and 9legacy the trees one.sh and tu/test.sh leave are built with mk SYS=... (../phase5/tests.rc,
 ../phase2/vmsh); the bundle for a 9front run (p9bundle.sh, run_9front.sh) went with the whole-program pipeline.

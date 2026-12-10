@@ -2,7 +2,7 @@
 # run9legacy
 #	Boot 9legacy (Plan 9 from Bell Labs, 4th edition, with the
 #	9legacy patches) on amd64 under QEMU, as ../phase2/run9front.sh
-#	boots 9front: instance ottdl of p9vm (../phase0/plan9/vm.sh), the
+#	boots 9front: instance ottdl of p9vm (../phase0/plan9/setup_vm.sh 9legacy), the
 #	kernel 9k's k10f (a terminal), its root the CD image's tree on
 #	the host (work/root: p9vm's setup, root=work/root
 #	iso=work/9legacy.iso), served by u9fs, and this repository its
@@ -24,7 +24,7 @@ repo=${repo:-$(cd "$here/.." && pwd)}
 w=$repo/phase5/work
 arch=${arch:-amd64}
 [ -d "$w/root/rc" ] || { echo "run9legacy: no $w/root: p9vm's setup (see above)" >&2; exit 1; }
-vm 9legacy ottdl "$w/root" 17020 17565 13980 'monitor=vesa vgasize=1024x768x32 mouseport=ps2'
+vm 9legacy ottdl "$w/root"
 [ $arch = 386 ] && export kernel=386/9pcf.elf mem=2G	# a 386 kernel maps less than 4 GB
 script=${script:-phase5/probe.rc}
 # what build.rc writes in: the translated tree's objects (FreeType's go
