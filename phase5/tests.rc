@@ -5,7 +5,7 @@
 #	9legacy configuration links it), then the trees the host left,
 #	built with mk SYS=9legacy: ../phase0/tu/test.sh's (tests_tu, compared
 #	with their expected) and ../phase0/tu/one.sh's (tests/, compared
-#	with run_phase0.sh's ref.out).  For 386 they are in
+#	with the native output it left).  For 386 they are in
 #	../phase0/out/386 (arch=386 on the host).  Output: a line a test.
 rfork en
 r=/n/ottd
@@ -86,8 +86,11 @@ fn run {
 }
 for(t in `{cd $p0/tests_tu && ls})
 	run $t $po/tu/$t $p0/tests_tu/$t/expected 0
-for(t in `{cd $p0/tests && ls | sed -n 's/\.cpp$//p'})
-	run $t $po/one/$t $p0/out/$t/ref.out 1
+# the native output and exit status, as one.sh left them
+for(t in `{cd $p0/tests && ls | sed -n 's/\.cpp$//p'}){
+	cat $po/one/$t/ref.out $po/one/$t/ref.rc >/tmp/$t.expected >[2]/dev/null
+	run $t $po/one/$t /tmp/$t.expected 1
+}
 date
 if(! ~ $fail 0)
 	exit fail

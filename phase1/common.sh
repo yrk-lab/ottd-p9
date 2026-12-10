@@ -2,7 +2,7 @@
 # These may be set in the environment:
 #	work	OpenTTD clone, source trees, builds, game data
 #	out	gate runs
-#	tag	OpenTTD release
+#	tag	OpenTTD release, and the other versions in ../pins
 #	arch	the Plan 9 architecture (../phase0/common.sh): amd64
 #		(default), 386 or arm.  What is translated for 386 is kept
 #		apart: the gate runs in out/386, the translation in
@@ -11,7 +11,7 @@
 
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 work=${work:-$top/work}
-tag=${tag:-15.3}
+. "$top/../pins"
 arch=${arch:-amd64}
 xzflags=		# liblzma's flags for the architecture (translate.sh)
 layoutrun=		# what runs layoutcc's program (arm: cat, layoutir.py)
@@ -62,19 +62,13 @@ arm)
 	exit 1
 esac
 
-git=$work/openttd		# clone of the release tag
+git=$work/openttd		# clone of the fork
 ref=$work/src-ref		# stock source, no .git
-p9=$work/src-p9			# with patches/series applied
+p9=$work/src-p9			# the fork's plan9-$tag (prep.sh)
 data=$work/data			# XDG_DATA_HOME for test runs: baseset
 
-opengfx=7.1
-opensfx=1.0.3			# the free sound set (Phase 3, sound)
-openmsx=0.4.2			# the free music set (MIDI)
-zlibtag=v1.3.1			# the system's version, so native and translated builds agree
 zlib=$work/zlib			# its sources, translated with the program
-xztag=v5.8.3			# liblzma: the system's version too
 xz=$work/xz			# its sources, translated with the program
-fttag=VER-2-15-0		# FreeType: the first release with a Plan 9 port (its mkfile)
 freetype=$work/freetype		# built natively on 9front; its headers in 6c's model for the translation
 
 PATH=/usr/lib/llvm-17/bin:$PATH

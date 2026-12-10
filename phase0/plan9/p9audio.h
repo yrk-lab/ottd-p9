@@ -1,7 +1,7 @@
 /*
  * The shim under OpenTTD's Plan 9 sound and music drivers
- * (src/sound/plan9_s.cpp, src/music/plan9_m.cpp, patches/plan9-audio.patch
- * in phase1): ints and pointers only, so the translated C++ and the
+ * (src/sound/plan9_s.cpp, src/music/plan9_m.cpp, the OpenTTD
+ * fork's plan9-audio branch): ints and pointers only, so the translated C++ and the
  * native C agree without a struct between them.  Samples are 16-bit
  * signed stereo frames, as OpenTTD's mixer makes them.
  *	audio9f.c	9front: /dev/audio; music by games/dmid | games/opl3

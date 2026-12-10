@@ -1,18 +1,10 @@
 #!/bin/bash
-# translate [step...]
-#	OpenTTD through the translator, into work/tr:
-#	ir	every unit of build-p9 (compile_commands.json), zlib and
-#		liblzma to LLVM bitcode
-#	link	link them, with what they need of the libc++/libc++abi IR
-#		archive (phase0 linkcxx), into one module; internalize
-#		everything but main; drop dead code
-#	lower	exception lowering (phase0 lowereh): eh.ll + invoke.c
-#	cbe	llvm-cbe: openttd.c
-#	Default: all steps.  link writes externals.txt, the functions and
-#	data the program still needs from outside: the OS layer that the
-#	Plan 9 runtime has to provide.
+# translate [ir]
+#	OpenTTD's units to LLVM bitcode, into work/tr/ir: every unit of
+#	build-p9 (compile_commands.json), zlib and liblzma, for the unit
+#	by unit translation (../phase2/buildtu.sh).
 set -uo pipefail
-# phase0's settings (lowereh, linkcxx, cbe) with phase0's own paths,
+# phase0's settings (triple, cflags) with phase0's own paths,
 # then phase1's
 p0=$(cd "$(dirname "$0")/../phase0" && pwd)
 out= work=
@@ -99,30 +91,7 @@ for c in json.load(open(sys.argv[1])):
 	echo "liblzma: $n units"
 }
 
-do_link()
-{
-	[ -f "$tr/ir/units.txt" ] || fatal "no unit list: run the ir step"
-	linkcxx "$tr/all.bc" $(cat "$tr/ir/units.txt") &&
-	opt-17 -passes=internalize,globaldce --internalize-public-api-list=main,eh_can_catch \
-		"$tr/all.bc" -o "$tr/pruned.bc" &&
-	llvm-nm --undefined-only "$tr/pruned.bc" | awk '{print $NF}' | sort -u >"$tr/externals.txt" &&
-	echo "$(wc -l <"$tr/ir/units.txt") units; $(llvm-nm --defined-only "$tr/pruned.bc" | wc -l) symbols defined;" \
-		"$(wc -l <"$tr/externals.txt") external (externals.txt)"
-}
-
-do_lower()
-{
-	llvm-dis "$tr/pruned.bc" -o "$tr/pruned.ll" &&
-	lowereh "$tr/pruned.ll" "$tr/eh.ll" "$tr/invoke.c"
-}
-
-do_cbe()
-{
-	"$cbe" "$tr/eh.ll" -o "$tr/openttd.c" &&
-	echo "openttd.c: $(wc -l <"$tr/openttd.c") lines, $(du -h "$tr/openttd.c" | cut -f1)"
-}
-
-steps=${*:-ir link lower cbe}
+steps=${*:-ir}
 for s in $steps; do
 	step $s
 done

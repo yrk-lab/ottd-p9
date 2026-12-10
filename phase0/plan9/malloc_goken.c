@@ -3,7 +3,7 @@
  * allocator; free does nothing, realloc copies the new size): enough
  * for a benchmark, not for a program that frees and allocates for a
  * long time.  9front's libc has the real pool allocator: this file is
- * linked into goken builds only (phase2/build9.sh).
+ * linked into goken builds only (tu/build.sh).
  *
  * Blocks come in power-of-two classes from 16 bytes up; a free block
  * goes on its class's list and is used again for the same class.

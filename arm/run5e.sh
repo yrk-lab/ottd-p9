@@ -12,7 +12,7 @@
 #	of the same root run side by side.  The script's output is
 #	p9vm's work/$inst/log, printed.  First, on the host: arch=arm
 #	../phase0/tu/test.sh and tu/one.sh, which leave the trees
-#	(../phase0/out/arm), and run_phase0.sh's ref.out.
+#	(../phase0/out/arm) and, in one.sh's, the native output (ref.out).
 set -uo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 repo=$(realpath "$here/..")

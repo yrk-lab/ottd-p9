@@ -25,6 +25,9 @@
 #	  done (9f/ded/done) or after $dedtime seconds (default 600).
 rfork en
 r=/n/ottd
+# lists come on the boot line with commas (../phase0/plan9/vm.sh's vars)
+guishots=`{echo $guishots | tr , ' '}
+guifocus=`{echo $guifocus | tr , ' '}
 tu=$r/phase2/work/tu
 o=$tu/obj.9front
 out=$r/phase2/work/9f

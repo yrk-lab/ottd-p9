@@ -1,6 +1,6 @@
 # Phase 3: the video driver
 
-OpenTTD's own video driver for Plan 9, `src/video/plan9_v.cpp` (in `../phase1/patches/plan9-video.patch`), is
+OpenTTD's own video driver for Plan 9, `src/video/plan9_v.cpp` (in the fork's `plan9-video` branch), is
 translated with the rest of the game. It draws with the 32 bpp blitter into a buffer and talks to a small
 hand-written C shim on libdraw through ints and pointers only (`../phase0/plan9/p9draw.h`):
 
@@ -84,7 +84,7 @@ dedicated server takes the line as cin's next (`cons9f.c`, which now gives cin a
 stays true; the line has run when the loop asks again), and its standard output is its console (`libc_p9.c`);
 with the console posted, the end of standard input is not the end, so a background server with `</dev/null`
 still listens. The GUI game runs the line in the video driver's `PollEvent`, where the game state is locked,
-and its console output reaches `p9cmdout` through `VideoDriver::ConsolePrint` (`plan9-console.patch`). goken, plan9port and the native builds have `cons_none.c`.
+and its console output reaches `p9cmdout` through `VideoDriver::ConsolePrint` (the fork's `plan9-console` branch). goken, plan9port and the native builds have `cons_none.c`.
 
 Esc, for example, is rune 0x1B,
 `WKC_ESC`: in the game it cancels the tool in hand (the main toolbar's "reset_object_to_place" hotkey), in a query
@@ -110,8 +110,8 @@ console and types `help`: all of it works, except that the arrows do not scroll 
 
 ## 9front
 
-`gui=1 ../phase2/run9front.sh` runs the driver on the bare screen (VGA 1024x768x32, no rio; termrc.local runs
-screenrc first, since termrc only does after termrc.local). With `guiinput=script`, input goes through QEMU's
+`gui=1 ../phase2/run9front.sh` runs the driver on the bare screen (VGA 1024x768x32, no rio; the instance's termrc runs
+screenrc first, since termrc only does after it: ../phase0/plan9/vm.sh). With `guiinput=script`, input goes through QEMU's
 monitor (`at x y` moves the PS/2 mouse there, from the corner, in small steps; `click`; or a monitor command
 such as `sendkey right 2000`), timed from the shim's window, and `guishots="t..."` are screenshots taken on
 that timeline by `screenshot.c | topng` (without rio there is no `/dev/screen`; the tool reads the display's
@@ -162,7 +162,7 @@ The title screen's game plays (liblzma, ../phase2/README.md).
 
 ## Sound and music (issue #9)
 
-`src/sound/plan9_s.cpp` and `src/music/plan9_m.cpp` (`../phase1/patches/plan9-audio.patch`), translated with
+`src/sound/plan9_s.cpp` and `src/music/plan9_m.cpp` (the fork's `plan9-audio` branch), translated with
 the game, over a shim of ints and pointers (`../phase0/plan9/p9audio.h`):
 
 - sound: there are no threads, so the mixer runs in the game's process, in the sound driver's MainLoop (once a
@@ -194,7 +194,7 @@ pipeline is killed.
 
 The programs are named as Plan 9 names a binary until it is installed: `6.openttd` (kencc, goken and 9front),
 `o.openttd` (gcc: the Linux build of the fast loop, as plan9port's `o.` prefix). The game keeps Plan 9's paths
-(`../phase1/patches/plan9-paths.patch`, build_p9.sh): its own directory, configuration, saves and downloads
+(the fork's `plan9-paths` branch, build_p9.sh): its own directory, configuration, saves and downloads
 included, is `$home/lib/openttd`, and installed data is searched in `/sys/lib/openttd`; no XDG directories. The
 tests give each run a home of its own (`HOME` on Linux, `home` on 9front).
 
@@ -250,7 +250,7 @@ the work runs inline, as before).
 ## Web links (issue #13)
 
 OpenTTD opens a URL (Help & Manuals' websites, the online content, a readme's links) by running xdg-open; on Plan 9
-it plumbs it (`../phase1/patches/plan9-plumb.patch`, `OSOpenBrowser`), and the plumber passes it on as the user's
+it plumbs it (the fork's `plan9-plumb` branch, `OSOpenBrowser`), and the plumber passes it on as the user's
 rules say (9front's basic rules: `http(s)://...` to the web port, a browser). `../phase0/plan9/plumb9f.c` does it
 from the game with libplumb; with plan9port `plumbp9p.c` runs its plumb(1) with posix_spawnp (its libplumb needs
 libthread, whose main would be the program's); goken and the native builds have none (`plumb_none.c`). Checked:

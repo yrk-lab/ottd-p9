@@ -4,7 +4,7 @@
 #	out	per-test output
 #	cbe	the llvm-cbe binary
 #	goken	goken9cc tree (Plan 9 compilers hosted on Linux)
-#	nine	9front root, kernel and u9fs for run_9front.sh
+#	nine	9front root, kernel and u9fs for ../phase2/run9front.sh
 #	arch	the Plan 9 architecture, as $objtype names it: amd64
 #		(default), 386 or arm.  It picks the clang target, the
 #		compilers (O=6: 6c, 6l; O=8: 8c, 8l; O=5: 5c, 5l), the
@@ -15,6 +15,7 @@
 #		(natively) or QEMU's user-mode emulator (arm: qemu-arm)
 
 top=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+. "$top/../pins"
 ehdir=$top/eh		# the exception runtime (kept when another phase sets top)
 work=${work:-$top/work}
 cbe=${cbe:-$work/llvm-cbe/build/tools/llvm-cbe/llvm-cbe}
@@ -25,6 +26,7 @@ export arch	# unit.sh, which mk runs, translates for it
 run=
 ld64=-mlong-double-64
 lowerflags=
+targetflags=	# archflags only the target takes (not a native build)
 case $arch in
 amd64)
 	O=6
@@ -57,7 +59,8 @@ arm)
 	O=5
 	out=${out:-$top/out/arm}
 	triple=${triple:-armv7-unknown-linux-gnueabihf}
-	archflags="--sysroot=/usr/arm-linux-gnueabihf -mabi=apcs-gnu -mfloat-abi=hard -fsigned-char -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64"
+	targetflags="--sysroot=/usr/arm-linux-gnueabihf -mabi=apcs-gnu -mfloat-abi=hard"
+	archflags="$targetflags -fsigned-char -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64"
 	cbeflags=
 	ld64=
 	# ARM faults on a misaligned word: llvm-cbe's under-aligned
@@ -129,13 +132,6 @@ lowereh()
 	python3 "$ehdir/mkinvoke.py" "$2.pmf" "$2" "$3"
 }
 
-# linkcxx out.bc program...: link a C++ program with what it needs from
-# the libc++/libc++abi IR archive (build_libcxx.sh), like a static linker
+# the libc++/libc++abi IR modules (build_libcxx.sh), from which
+# tu/libunits.py takes what a program needs, as a static linker would
 libir=$out/libcxx-ir
-linkcxx()
-{
-	local o=$1
-	shift
-	[ -f "$libir/stamp" ] || "$ehdir/../build_libcxx.sh" >/dev/null || return 1
-	python3 "$ehdir/../arlink.py" "$o" "$@" -- "$libir"/*.bc
-}

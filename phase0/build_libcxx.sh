@@ -4,7 +4,7 @@
 #	libc++abi the translated programs need (std exception classes,
 #	typeinfo and dynamic_cast) and eh/eh_match.cpp to LLVM IR, with
 #	exceptions and RTTI: one bitcode module per source in out/libcxx-ir/,
-#	an archive for linkcxx (arlink.py) to take what a program needs from.
+#	an archive for tu/libunits.py to take what a program needs from.
 set -euo pipefail
 . "$(dirname "$0")/common.sh"
 

@@ -7,15 +7,17 @@
 #	- 9front's libraries for arm (once: 5c, 5l);
 #	- 5e, from 9front's source with 5e-*.diff: tsemacquire
 #	  (thread9f.c's is no system call to stock 5e), brk (a heap
-#	  grown a little at a time ran it out of memory);
+#	  grown a little at a time ran it out of memory), and for
+#	  9legacy's ARM programs cp15 (its barriers) and nsec;
 #	- FreeType for arm (the 9front configuration links it), in
 #	  a copy (run5e.sh's), as ../phase2/build.rc builds amd64's,
 #	  and its structs as 5c lays them out against arch=arm
 #	  ../phase1/ft9.sh's clang (layout9.c);
 #	then the trees ../phase0/tu/test.sh and one.sh left with arch=arm
 #	(../phase0/out/arm), built with mk SYS=9front, run under 5e and
-#	compared with their expected output: tests_tu's and run_phase0.sh's
-#	ref.out (tests/, with the exit status).  Output: a line a test.
+#	compared with their expected output: tests_tu's, and for tests/
+#	the native output and exit status one.sh left (ref.out, ref.rc).
+#	Output: a line a test.
 rfork en
 r=/n/ottd
 p0=$r/phase0
@@ -118,8 +120,11 @@ fn check {
 }
 for(t in `{cd $p0/tests_tu && ls})
 	run $t $po/tu/$t $p0/tests_tu/$t/expected 0
-for(t in `{cd $p0/tests && ls | sed -n 's/\.cpp$//p'})
-	run $t $po/one/$t $p0/out/$t/ref.out 1
+# the native output and exit status, as one.sh left them
+for(t in `{cd $p0/tests && ls | sed -n 's/\.cpp$//p'}){
+	cat $po/one/$t/ref.out $po/one/$t/ref.rc >/tmp/$t.expected >[2]/dev/null
+	run $t $po/one/$t /tmp/$t.expected 1
+}
 date
 if(! ~ $fail 0)
 	exit fail

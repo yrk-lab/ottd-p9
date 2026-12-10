@@ -2,16 +2,16 @@
 # build_p9
 #	Build OpenTTD the way the translator will see it: clang 17 (the
 #	LLVM llvm-cbe is pinned to) with libc++, exceptions and RTTI on,
-#	the game with its GUI and the Plan 9 video driver (patches/
-#	plan9-video.patch; its draw shim is ../phase0/plan9/draw_none.c, the
-#	sound and music drivers' (plan9-audio.patch) audio_none.c, web
-#	links' (plan9-plumb.patch) plumb_none.c, the console in /srv's
-#	(plan9-console.patch) cons_none.c, FreeType's
+#	the game with its GUI and the Plan 9 video driver (the
+#	OpenTTD fork's plan9-video branch; its draw shim is ../phase0/plan9/draw_none.c, the
+#	sound and music drivers' (plan9-audio) audio_none.c, web
+#	links' (plan9-plumb) plumb_none.c, the console in /srv's
+#	(plan9-console) cons_none.c, FreeType's
 #	freetype_none.c (the headers are ft9.sh's, in Plan 9's data
 #	model, which only 9front's native library matches; layout9.c's
 #	output, work/layout9.clang, is what build.rc compares 6c's with)
 #	here, so it does not start on Linux), libraries as build_ref.sh,
-#	from src-p9 (src-ref with patches/series applied; prep.sh), into
+#	from src-p9 (the fork's plan9-$tag; prep.sh), into
 #	work/build-p9.
 #	No threads: nothreads.c makes pthread_create fail, so OpenTTD's
 #	StartNewThread falls back to running the work inline, as it will
