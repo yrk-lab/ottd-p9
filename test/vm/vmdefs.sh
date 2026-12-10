@@ -8,8 +8,8 @@ p9vm=${p9vm:-${HOME?}/p9vm}
 
 # vm sys name root: instance name of root ($root, exported for p9vm).
 # Its host dir, the checkout running it ($repo), and its system are
-# named on run's command line: vmrun.  vmout is its p9vm output
-# directory: the console, the QEMU monitor.
+# named on run's command line (vols=, sys=): vmrun.  vmout is its p9vm
+# output directory: the console, the QEMU monitor.
 vm()
 {
 	export root=$3
@@ -22,7 +22,7 @@ vm()
 # vmrun script [var=value...]: p9vm's run of the instance vm named
 vmrun()
 {
-	sys=$vmsys host="ottd=$repo" "$p9vm/bin/run" "$vmname" "$@"
+	sys=$vmsys vols="ottd=$repo" "$p9vm/bin/run" "$vmname" "$@"
 }
 
 # the variables on the boot line, for build.rc: each of the names set

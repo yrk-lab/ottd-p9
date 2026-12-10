@@ -66,7 +66,7 @@ rsync -a --exclude .git --exclude '*.[5678]' --exclude '*.a[5678]' \
 	--exclude p9ftopt.h "$ftsrc/" "$w/freetype/" || exit
 
 # 5l needs 2 GB to link the game
-sys=$sys host="ottd=$repo main=$main" mem=${mem:-2G} \
+sys=$sys vols="ottd=$repo main=$main" mem=${mem:-2G} \
 	"$p9vm/bin/run" "$inst" "ottd/$script" "$@"
 st=$?
 if grep -q 'DIFFERENT\|FAILED\|no tree' "$p9vm/work/$inst/log"

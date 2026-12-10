@@ -8,7 +8,7 @@
 # work/9legacy/root.  The instance is written here, not by p9vm's run
 # on its first boot: its termrc and port forwards are this
 # repository's.  run9front.sh and run9legacy.sh still name sys= and
-# host= on run's command line.
+# vols= on run's command line.
 . "$(dirname "$0")/defs.sh"
 p9vm=${p9vm:-${HOME?}/p9vm}
 # sys name root vmsh vmfs game args: the instance's rc on host port
@@ -52,7 +52,7 @@ nic=\${nic:-$nic}
 args=\${args:-'${args:+$args }$7'}
 vmsh=\${vmsh:-$4}
 fwd=hostfwd=tcp:127.0.0.1:$6-:3979,hostfwd=udp:127.0.0.1:$6-:3979,hostfwd=tcp:127.0.0.1:$5-:17564
-host=\${host-'ottd=$repo'}
+vols=\${vols-'ottd=$repo'}
 END
 )
 
