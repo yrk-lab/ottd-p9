@@ -37,6 +37,19 @@ the saves are the native build's at 1000 ticks.  5e needed a second
 patch, 5e-brk.diff: it reallocated its bss block at each brk, which
 ran the game out of memory.
 
+Step 5 and the 9legacy build are done.  gui.sh runs gui.rc in arm9f:
+rio, rc, mount, bind, echo and cat built for arm (5e binds /arm/bin
+over /bin), the game in an ARM rio, both under 5e, its input and
+screendumps through QEMU's monitor.  The title screen is drawn some
+20 minutes after the window is up; newgame.input closes the survey
+and opens World Generation.  legacy.rc builds the game with
+9legacy's own 5c, 5l and ARM libraries in arm9l (atom9arm.c: no
+cas32 or cas64 there), and game.rc sys=9legacy plays it under
+9front's 5e, which needed two more patches for 9legacy's libc: its
+CP15 barriers (5e-cp15.diff) and its nsec system call
+(5e-nsec.diff).  Its saves at 1000 ticks are the native build's too.
+Next: a Pi, or QEMU -M virt, for speed and the hardware.
+
 ## The test loop: 5e
 
 32-bit ARM builds are tested with 9front's 5e, a user-mode ARM
