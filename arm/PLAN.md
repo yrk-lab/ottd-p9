@@ -19,8 +19,12 @@ builds the phase0 trees with 9front's 5c and 5l and runs them under
 took two fixes, which goken under qemu-arm did not show: a new
 thread's first frame (thread9f.c: arm's longjmp jumps, it does not
 return; cabi.h's Launchwords) and misaligned loads and stores, which
-5e, like the Pi with alignment checks, faults on (lower.py
---strict-align: llvm-cbe's under-aligned accesses a byte at a time).
+5e faulted on (lower.py --strict-align: llvm-cbe's under-aligned
+accesses a byte at a time).  On a Pi (below) the kernels leave
+SCTLR.A clear, and 16- and 32-bit loads and stores work at any
+address; LDM and STM, which 5c moves a vlong with, and VFP loads and
+stores fault below a word's alignment.  5e-unaligned.diff makes 5e do
+the same, and --strict-align=64 keeps only the vlongs (as two words).
 
 Steps 3 and 4 are done.  run5e.sh now runs in a p9vm machine, instance
 arm9f (arm9l, 9legacy, is made too), its work in arm/work/arm9f bound

@@ -1,0 +1,31 @@
+Unaligned LDR, STR, LDRH and STRH for 5e, as ARMv7 does them where the
+kernel leaves SCTLR.A clear, as the Pi's 9legacy and 9front kernels do
+(sys/src/9/bcm: armv7.s never sets CpCalign).  LDM and STM, LDREX and
+STREX, VLDR and VSTR (vfp.c) still fault unaligned, as on the Pi, and so
+do a load of the PC.  Against /sys/src/cmd/5e/arm.c of 9front 11952,
+after the other 5e-*.diff; at the root of a 9front tree:
+	patch -p1 <5e-unaligned.diff
+	cd /sys/src/cmd/5e && objtype=amd64 mk install
+
+--- a/sys/src/cmd/5e/arm.c
++++ b/sys/src/cmd/5e/arm.c
+@@ -122,7 +122,8 @@
+ 		addr = *Rn;
+ 	if(instr & fP)
+ 		addr += offset;
+-	if((instr & fB) == 0)
++	/* ARMv7 with SCTLR.A clear, as the Pi's kernels leave it: LDR and STR at any address, but not of the PC */
++	if((instr & fB) == 0 && Rd == P->R + 15)
+ 		addr = evenaddr(addr, 3);
+ 	targ = vaddr(addr, (instr & fB) == 0 ? 4 : 1, &seg);
+ 	switch(instr & (fB | fL)) {
+@@ -310,8 +311,7 @@
+ 	target = *Rn;
+ 	if(instr & fP)
+ 		target += offset;
+-	if(instr & fH)
+-		target = evenaddr(target, 1);
++	/* LDRH and STRH at any address, as LDR and STR (single) */
+ 	switch(instr & (fSg | fH | fL)) {
+ 	case fSg: *(u8int*) vaddr(target, 1, &seg) = *Rd; break;
+ 	case fSg | fL: *Rd = (long) *(char*) vaddr(target, 1, &seg); break;
