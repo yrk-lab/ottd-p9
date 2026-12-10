@@ -67,9 +67,13 @@ lzma_ir()
 			fatal "cannot configure xz: $work/build-xz.log"
 		echo "$xzopts" >"$b/opts"
 	fi
-	# a line each: the source, a tab, its defines and includes, quoted
+	# a line each: the source, a tab, its defines and includes, quoted;
+	# the unit is named for its path under src/ (compile_commands.json
+	# has real paths, and $xz may be through a link)
+	local xzsrc
+	xzsrc=$(realpath "$xz")/src/
 	while IFS=$'\t' read -r src cmd; do
-		out=$o/${src#"$xz/src/"}
+		out=$o/${src#"$xzsrc"}
 		out=${out%.c}.bc
 		mkdir -p "$(dirname "$out")"
 		eval "flags=($cmd)"	# shell-quoted: PACKAGE_NAME is "XZ Utils"

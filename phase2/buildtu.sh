@@ -26,6 +26,8 @@ amd64)
 	ir=$p1/$arch/tr/ir
 	d=$here/work/$arch/tu
 esac
+# units.txt names the IR by its real path: work/tr may be a link
+ir=$(realpath "$ir" 2>/dev/null || echo "$ir")
 [ -f "$ir/units.txt" ] || fatal "no $ir/units.txt: run ../phase1/translate.sh ir"
 mkdir -p "$d"
 
