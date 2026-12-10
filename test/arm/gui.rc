@@ -1,0 +1,111 @@
+#!/bin/rc
+# gui.rc - the translated OpenTTD for 32-bit ARM in an ARM rio, both
+# under 5e
+#	Run in the p9vm instance by gui.sh (with a screen: vgasize,
+#	monitor and mouseport on the boot line), after tests.rc and
+#	game.rc have built 5e and the game (obj.9front/5.openttd).
+#	Builds rio and the commands its window runs for arm (in
+#	work/armrun/$sysname/src, installed in its /arm/bin: 5e loads what an
+#	ARM program execs from there), starts the screen, runs 5e rio
+#	with the game in an 800x600 window at 40,40 (the Plan 9 video
+#	driver), and stops them after $guitime seconds (default 900).
+#	The draw shim's ready file (its window is up) is gui/shot.ready,
+#	which gui.sh waits for to send its input and take the screen
+#	through QEMU's monitor; the game's log is gui/log, the window's
+#	mount and bind gui/rioinit.log.  5e being an interpreter, the
+#	title screen is drawn some 20 minutes after the window is up.
+rfork en
+r=/n/ottd
+w=$r/work/armrun/$sysname
+data=/n/main/work
+o=$r/work/arm/tu/obj.9front
+fe=$w/5e/6.out
+d=$w/gui
+if(~ $#guitime 0)
+	guitime=900
+date
+if(! test -x $fe || ! test -x $o/5.openttd){
+	echo no 5e or no game: run tests.rc and game.rc first
+	exit build
+}
+
+# rio for arm, and what runs in it: 5e loads what an ARM program
+# execs from /arm/bin (rio's rc, window's commands).  Each built in
+# a copy of its source (a directory with a mkfile, or one file)
+fn armcmd {
+	c=$1
+	s=$w/src/$c
+	if(test -d /sys/src/cmd/$c){
+		rm -rf $s
+		mkdir -p $s
+		dircp /sys/src/cmd/$c $s
+		@{cd $s && objtype=arm mk install}
+	}
+	if not{
+		mkdir -p $s
+		@{cd $s && 5c -FTVw -o $c.5 /sys/src/cmd/$c.c && 5l -o /arm/bin/$c $c.5}
+	}
+}
+for(c in rio rc mount bind echo cat){
+	if(! test -x /arm/bin/$c){
+		if(! armcmd $c >$w/log/cmd.$c.log >[2=1]){
+			echo arm $c: build FAILED
+			tail -5 $w/log/cmd.$c.log
+			exit $c
+		}
+	}
+}
+echo arm commands: built
+
+# the game's data next to it, its home with the gate's base set
+for(x in lang ai game baseset media bin){
+	mkdir -p $o/$x
+	bind $data/build-p9/$x $o/$x
+}
+rm -rf $d
+mkdir -p $d/lib/openttd/baseset
+bind $data/data/openttd/baseset $d/lib/openttd/baseset
+{
+	echo '[misc]'
+	echo 'savegame_format = none'
+	echo 'prefer_sprite_font = true'
+	echo '[gui]'
+	echo 'autosave = off'
+} >$d/openttd.cfg
+
+screenrc
+rm -f /tmp/shot.*
+# the game, run by rc in its window (5e runs no #! file: rc reads it)
+{
+	# quoted: a word with = in it is an assignment or an error to rc
+	echo 'home='$d' p9drawshot=/tmp/shot p9drawshotat=100000' 		$o/5.openttd -x -c $d/openttd.cfg -v plan9 -s null -m null -d '''driver=3''' '>'$d/log '>[2=1]'
+} >/tmp/game
+# the window, as window -m makes one (its script is a #! file)
+{
+	echo 'mount $wsys /mnt/wsys ''new -r 40 40 840 640'' >>'$d/rioinit.log' >[2=1]'
+	echo 'echo mount $status $wsys >>'$d/rioinit.log
+	echo 'bind -b /mnt/wsys /dev >>'$d/rioinit.log' >[2=1]'
+	echo 'echo bind $status `{cat /dev/winname} >>'$d/rioinit.log
+	echo 'rc /tmp/game </dev/cons >/dev/cons >[2]/dev/cons'
+} >/tmp/rioinit
+@{rfork s; $fe /arm/bin/rio -i 'rc /tmp/rioinit' </dev/null >$d/rio.log >[2=1]} &
+rio=$apid
+start=`{date -n}
+while(! test -f /tmp/shot.ready && test `{date -n} -lt `{echo $start + $guitime | hoc})
+	sleep 1
+if(test -f /tmp/shot.ready){
+	echo game window up after `{echo `{date -n} - $start | hoc} s
+	touch $d/shot.ready
+}
+if not
+	echo game window not up after $guitime s
+while(test `{date -n} -lt `{echo $start + $guitime | hoc})
+	sleep 5
+echo rio: `{ps | grep -c ' 6\.out$'} 5e processes
+echo kill >/proc/$rio/notepg >[2]/dev/null
+sleep 2
+echo game log:
+grep -v '^$' $d/log | tail -10
+echo rio log:
+tail -5 $d/rio.log
+date

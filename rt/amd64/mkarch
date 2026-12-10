@@ -1,0 +1,7 @@
+# What the Plan 9 configurations (../../tr/build.sh's config.9front and
+# config.9legacy) take from the architecture, as $RT/$objtype/mkarch:
+# amd64's (../386/mkarch is i386's)
+SHIM=-I$RT/shim
+RTARCH=
+ATOM9=atom9
+LDARCH=
