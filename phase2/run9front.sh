@@ -2,8 +2,8 @@
 # run9front
 #	Build and run the translated OpenTTD on real 9front, in place:
 #	boot 9front diskless under QEMU, as instance ottdf of p9vm
-#	(../phase0/plan9/vm.sh; the root $nine/root, made the first
-#	time), with this repository its host dir ottd, on /n/ottd, and
+#	(../phase0/plan9/setup_vm.sh 9front makes it; the root
+#	$nine/root), with this repository its host dir ottd, on /n/ottd, and
 #	run build.rc.  build.rc compiles work/tu (buildtu.sh's
 #	translation) with mk SYS=9front, so a boot compiles only what
 #	changed, and nothing is copied: the data, base set and
@@ -55,8 +55,7 @@ repo=${repo:-$(realpath "$here/..")}
 here=$repo/phase2
 f9=$here/work/9f
 [ -f "$here/work/tu/mkfile" ] || fatal "no work/tu: run buildtu.sh"
-[ -d "$nine/root/rc" ] || fatal "no 9front in $nine: run ../phase0/plan9/setup_9front.sh"
-vm 9front ottdf "$nine/root" 17019 17564 13979 'vgasize=1024x768x32 monitor=vesa mouseport=ps2intellimouse'
+vm 9front ottdf "$nine/root"
 
 # the socket tests: translated as ../phase0/plan9/p9check.sh does (each
 # written only if it changed), and their output on Linux
