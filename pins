@@ -30,3 +30,12 @@ gokenrev=${gokenrev:-d2474e56e4d2d5b31076b273966ab3b0e3c597dc}
 
 # 9front release for the VM
 rel=${rel:-11952}
+
+# plan9port: its mk drives the unit-by-unit build, its 9p reads a VM's
+# namespace (test/vm/vmfs)
+p9pgit=${p9pgit:-https://github.com/9fans/plan9port}
+p9prev=${p9prev:-460578a60d9134715472e769fda992f669c18db6}
+
+# p9vm: boots the VMs (bin/setupvm.sh); the image's copy
+p9vmgit=${p9vmgit:-https://github.com/yrk-lab/p9vm}
+p9vmrev=${p9vmrev:-92da1e722b6a3f96f170b18be3834f8203b6d183}

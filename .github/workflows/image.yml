@@ -1,0 +1,83 @@
+# The toolchain image (image/Dockerfile) and its per-system tags: built
+# on each pull request and run through bin/check.sh, goken's gate in
+# the toolchain, each system's VM gate in its own tag; on a tag v*,
+# published as ghcr.io/yrk-lab/ottd-p9:<tag>, :<tag>-9front,
+# :<tag>-9legacy (and latest).
+name: image
+on:
+  pull_request:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: toolchain
+            sys: goken
+            suffix: ''
+          - target: vm
+            sys: 9front
+            suffix: -9front
+          - target: vm
+            sys: 9legacy
+            suffix: -9legacy
+    env:
+      target: ${{ matrix.target }}
+      sys: ${{ matrix.sys }}
+      image: ottd-p9:check${{ matrix.suffix }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: kvm
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: docker/setup-buildx-action@v4
+      - name: build
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: image/Dockerfile
+          target: ${{ matrix.target }}
+          build-args: sys=${{ matrix.sys }}
+          tags: ${{ env.image }}
+          load: true
+          cache-from: type=gha,scope=${{ matrix.sys }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.sys }}
+      - name: check
+        run: |
+          docker run --rm --device /dev/kvm -e sys \
+            -v ottdwork:/ottd-p9/work "$image" bin/check.sh
+      - if: always()
+        name: results
+        run: |
+          mkdir -p results
+          docker run --rm -v ottdwork:/ottd-p9/work -v "$PWD/results:/out" "$image" sh -c \
+            'cp -r work/gate work/9f/results.txt work/9legacy/out.txt /out/ 2>/dev/null; true'
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: results-${{ matrix.sys }}
+          path: results/
+      - name: publish
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tag: ${{ github.ref_name }}
+          suffix: ${{ matrix.suffix }}
+        run: |
+          echo "$token" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for t in "$tag$suffix" "latest$suffix"
+          do
+            docker tag "$image" "ghcr.io/yrk-lab/ottd-p9:$t"
+            docker push "ghcr.io/yrk-lab/ottd-p9:$t"
+          done

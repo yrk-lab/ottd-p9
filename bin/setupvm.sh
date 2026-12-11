@@ -49,6 +49,7 @@ cpus=\${cpus:-2}
 kernel=\${kernel:-$kernel}
 qemu=\${qemu:-}
 nic=\${nic:-$nic}
+rootfs=\${rootfs:-$rootfs}
 args=\${args:-'${args:+$args }$7'}
 vmsh=\${vmsh:-$4}
 fwd=hostfwd=tcp:127.0.0.1:$6-:3979,hostfwd=udp:127.0.0.1:$6-:3979,hostfwd=tcp:127.0.0.1:$5-:17564
