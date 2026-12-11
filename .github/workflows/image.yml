@@ -55,7 +55,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.sys }}
       - name: check
         run: |
-          docker run --rm --device /dev/kvm -e sys \
+          docker run --rm --device /dev/kvm --shm-size=2g -e sys \
             -v ottdwork:/ottd-p9/work "$image" bin/check.sh
       - if: always()
         name: results

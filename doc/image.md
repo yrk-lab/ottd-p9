@@ -40,10 +40,14 @@ on each system in `$sys` (default `goken`; `9front` and `9legacy` boot
 their VM).
 
 ```
-docker run --rm -v ottdwork:/ottd-p9/work ottd-p9 bin/check.sh
-docker run --rm --device /dev/kvm -e sys=9front -v ottdwork9f:/ottd-p9/work \
+docker run --rm --shm-size=2g -v ottdwork:/ottd-p9/work ottd-p9 bin/check.sh
+docker run --rm --device /dev/kvm --shm-size=2g -e sys=9front \
+	-v ottdwork9f:/ottd-p9/work \
 	ottd-p9:9front bin/check.sh
 ```
+
+`--shm-size`: each unit is translated in `/dev/shm`, and Docker's
+default of 64 MB is too small for the larger ones.
 
 A named volume on `/ottd-p9/work` starts as a copy of the image's
 `work/` and keeps what the runs build, so the next run is incremental, as
@@ -54,7 +58,7 @@ empty, without the toolchain's parts.
 Any script runs the same way, for example a shell in the container:
 
 ```
-docker run --rm -it -v ottdwork:/ottd-p9/work ottd-p9 bash
+docker run --rm -it --shm-size=2g -v ottdwork:/ottd-p9/work ottd-p9 bash
 ```
 
 ## Publishing
