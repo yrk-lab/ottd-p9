@@ -92,6 +92,17 @@ then
 	echo '== dedicated server'
 	ded "$w/out/ded/log" || fail=1
 fi
+if grep -q '^t2' "$w/out.txt"
+then
+	echo '== t2'
+	if grep -q '^t2: 10 of 10' "$w/out.txt"
+	then
+		echo 't2: 10 of 10 as expected: PASS'
+	else
+		echo 't2: FAILED'
+		fail=1
+	fi
+fi
 if grep -q 'quit on interrupt\|did not quit\|killed by' "$w/out.txt"
 then
 	echo '== stops'

@@ -54,7 +54,8 @@ test -f "$work/tu/mkfile" || fatal 'no work/tu: run tr/buildtu.sh'
 vm 9front ottdf "$nine/root"
 
 # the socket tests: translated as a whole (each written only if it
-# changed), and their output on Linux
+# changed), and their output on Linux (the native program in $t, not
+# /dev/shm: a container's is noexec)
 t=$work/nettest
 mkdir -p "$t" || exit
 for f in "$repo"/test/unit/net/*.c
@@ -68,10 +69,10 @@ do
 			&&
 		"$cbe" -cbe-explicit-padding "$s.pruned.ll" -o "$s.cbe.c" &&
 		python3 "$repo/tr/lower.py" --libc <"$s.cbe.c" >"$s.c" &&
-		gcc -O1 -U_FORTIFY_SOURCE -o "$s.native" "$f"
+		gcc -O1 -U_FORTIFY_SOURCE -o "$t/$n.native" "$f"
 	} || fatal "cannot translate $f"
 	cmp -s "$s.c" "$t/$n.c" || cp "$s.c" "$t/$n.c"
-	timeout 60 "$s.native" >"$t/$n.expected" 2>&1
+	timeout 60 "$t/$n.native" >"$t/$n.expected" 2>&1
 	rm -f "$s".*
 done
 
