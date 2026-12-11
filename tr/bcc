@@ -1,0 +1,68 @@
+#!/bin/bash
+# bcc: clang that compiles to LLVM bitcode, for plan9.cmake; its link lists the inputs
+# usage: [cc=clang++-17] tr/bcc clang-args...
+
+# The build's flags are kept but for what the translation sets itself:
+# -O1 -g0 as the rest of the pipeline, no warnings, not position
+# independent (for PIC, LLVM makes relative lookup tables, which are no
+# C constants), no _FORTIFY_SOURCE (glibc's __*_chk variants).  The
+# precompiled header is not used: its header is included instead.  The
+# target and the rest come in CMAKE_<LANG>_FLAGS from p9cmake.
+cc=${cc:-clang-17}
+# CMake's checks: real objects (plan9.cmake)
+case $PWD in
+*/CMakeFiles/*)
+	exec $cc "$@"
+	;;
+esac
+args=()
+compile=
+pch=
+out=
+while [ $# -gt 0 ]
+do
+	case $1 in
+	-Xclang)
+		case $2 in
+		-include-pch)
+			shift 4
+			continue
+			;;
+		-emit-pch)
+			pch=1
+			;;
+		esac
+		;;
+	-c)
+		compile=1
+		;;
+	-o)
+		out=$2
+		;;
+	-O*|-W*|-D_FORTIFY_SOURCE*|-flto*|-fPIC|-fPIE|-fpic|-fpie|-g)
+		shift
+		continue
+		;;
+	esac
+	args+=("$1")
+	shift
+done
+test -n "$out" || exec $cc "${args[@]}"
+# the precompiled header itself: nothing uses it
+if test -n "$pch"
+then
+	exec cp /dev/null "$out"
+fi
+if test -n "$compile"
+then
+	exec $cc "${args[@]}" -O1 -g0 -w -fno-pic -fno-pie -U_FORTIFY_SOURCE -emit-llvm
+fi
+# the link: the inputs, a line each
+for a in "${args[@]}"
+do
+	case $a in
+	*.o|*.a|*.so*)
+		echo "$a"
+		;;
+	esac
+done >"$out"

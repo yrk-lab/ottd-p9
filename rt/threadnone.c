@@ -1,7 +1,7 @@
 /*
  * Threads where there are none: goken's Linux-hosted libc has no
- * rfork'd processes sharing memory.  Thread creation fails, as
- * nothreads.c makes it on Linux, and everything else is
+ * rfork'd processes sharing memory.  Thread creation fails, and
+ * everything else is
  * the single-threaded case: one errno, one exception state
  * (../eh/eh.h, EH_TLS).  The pthread calls are the program's,
  * renamed c_pthread_* by lower.py.  On 9front and with plan9port,
@@ -224,8 +224,8 @@ __atomic_store_1(uchar *p, uchar v, int)
 }
 
 /*
- * pthreads, single threaded.  Thread creation fails (Linux EAGAIN), as
- * nothreads.c makes it on Linux: libc++'s std::thread then
+ * pthreads, single threaded.  Thread creation fails (Linux EAGAIN):
+ * libc++'s std::thread then
  * throws std::system_error, OpenTTD's StartNewThread catches it and runs
  * the work inline.  Mutexes and condition variables have nothing to wait
  * for; thread keys are a small table.

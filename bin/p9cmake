@@ -1,0 +1,20 @@
+#!/bin/bash
+# p9cmake: run cmake with the bitcode toolchain and the translator's flags for $arch
+# usage: [arch=386|arm] bin/p9cmake cmake -S src -B build [args...]
+
+# As emcmake: the command gets -DCMAKE_TOOLCHAIN_FILE (tr/plan9.cmake)
+# and the C and C++ flags the translation needs (bin/defs.sh): the
+# target, long double as double ($ld64), libc++ configured without
+# __int128 (Plan 9 compilers have none).  Flags in the environment's
+# CFLAGS and CXXFLAGS come after them.
+# defs' own out and work, not the caller's
+out= work=
+. "$(dirname "$0")/defs.sh"
+[ $# -ge 1 ] || fatal 'usage: p9cmake cmake -S src -B build [args...]'
+flags="--target=$triple $archflags $ld64 -D_LIBCPP_DISABLE_EXTERN_TEMPLATE -D_LIBCPP_HAS_NO_INT128"
+cmd=$1
+shift
+exec "$cmd" "-DCMAKE_TOOLCHAIN_FILE=$repo/tr/plan9.cmake" \
+	"-DCMAKE_C_FLAGS=$flags${CFLAGS:+ $CFLAGS}" \
+	"-DCMAKE_CXX_FLAGS=$flags -stdlib=libc++${CXXFLAGS:+ $CXXFLAGS}" \
+	"$@"

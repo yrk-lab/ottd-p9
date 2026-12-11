@@ -34,22 +34,24 @@ layoutrun=		# what runs layoutcc's program (arm: cat, layoutir.py)
 case $arch in
 amd64)
 	out=${out:-$work/gate}
+	bc=$work/build-p9	# the bitcode build (bitcode.sh)
 	tr=$work/tr		# translate.sh's
 	ft9=$work/ft9		# FreeType's headers in Plan 9's model (ft9.sh)
 	irflags=
-	layoutcc=		# ft9.sh's layout9.c (native.sh's on amd64)
+	# ft9.sh's layout9.c, compiled and run here
+	layoutcc=clang-17
 	;;
 386)
 	out=${out:-$work/gate/386}
+	bc=$work/386/build-p9
 	tr=$work/386/tr
 	ft9=$work/386/ft9
-	# the native build (build-p9, x86-64) is configured for 64-bit
-	# pointers.  The inliner a little below its default (225):
+	# The inliner a little below its default (225):
 	# network/core/tcp_content.cpp calls TryGetBaseSetFile<SoundsSet>,
 	# which it sees only declared, and sound.cpp's implicit instance,
 	# the only one, is inlined away for i686 at 225 (8l: undefined);
 	# at 200 sound.cpp keeps it, and the code barely changes
-	irflags="-UPOINTER_IS_64BIT -mllvm -inline-threshold=200"
+	irflags="-mllvm -inline-threshold=200"
 	# FreeType's structs as clang lays them out for i686 (layout9.c),
 	# which the 386 Plan 9 build compares 8c's with
 	layoutcc="clang-17 --target=i686-unknown-linux-gnu -static"
@@ -60,9 +62,10 @@ arm)
 	# 386 takes from the host's: those of the sources translated with
 	# the program (the same versions)
 	out=${out:-$work/gate/arm}
+	bc=$work/arm/build-p9
 	tr=$work/arm/tr
 	ft9=$work/arm/ft9
-	irflags="-UPOINTER_IS_64BIT -mllvm -inline-threshold=200 -idirafter $work/zlib -idirafter $work/xz/src/liblzma/api"
+	irflags="-mllvm -inline-threshold=200 -idirafter $work/zlib -idirafter $work/xz/src/liblzma/api"
 	# liblzma's configuration is the x86-64 host's (translate.sh,
 	# build-xz): not what it found of x86's
 	xzflags="-UHAVE_CPUID_H -UHAVE_IMMINTRIN_H -UHAVE__MM_MOVEMASK_EPI8"

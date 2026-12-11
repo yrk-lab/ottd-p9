@@ -1,0 +1,4 @@
+#!/bin/bash
+# bcxx: bcc for C++
+# usage: tr/bcxx clang-args...
+cc=clang++-17 exec "$(dirname "$0")/bcc" "$@"

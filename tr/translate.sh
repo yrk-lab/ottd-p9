@@ -1,8 +1,8 @@
 #!/bin/bash
-# translate: OpenTTD's units, zlib's and liblzma's to LLVM bitcode, into work/tr/ir
+# translate: OpenTTD's bitcode units, zlib's and liblzma's, listed in work/tr/ir
 # usage: [arch=386|arm] tr/translate.sh
 
-# Every unit of build-p9 (compile_commands.json), zlib and liblzma, for
+# OpenTTD's units are the bitcode build's (tr/bitcode.sh, compile_commands.json); zlib and liblzma are compiled here, for
 # the unit by unit translation (buildtu.sh).  defs.sh first for the
 # translator's settings (triple, cflags), then ottddefs.sh for
 # OpenTTD's; each its own out and work, not the caller's or the other's.
@@ -74,17 +74,13 @@ for c in json.load(open(sys.argv[1])):
 	echo "liblzma: $n units"
 }
 
-test -f "$work/build-p9/compile_commands.json" || fatal 'no compile_commands.json: run tr/native.sh'
+test -f "$bc/compile_commands.json" || fatal 'no compile_commands.json: run tr/bitcode.sh'
 test -d "$zlib" || fatal "no $zlib: run bin/setupottd.sh"
 test -d "$xz" || fatal "no $xz: run bin/setupottd.sh"
-mkdir -p "$tr/ir/zlib" || exit
-# the target and the architecture's flags (defs.sh, ottddefs.sh);
-# FreeType's headers this architecture's (ft9.sh)
-irtarget="--target=$triple $archflags $irflags" \
-irld64=$ld64 \
-irinclude="$work/ft9/include=$ft9/include" \
-	python3 "$repo/tr/ir.py" "$work/build-p9/compile_commands.json" "$tr/ir" ||
-	fatal 'ir failed'
+{
+	mkdir -p "$tr/ir/zlib" &&
+	python3 "$repo/tr/units.py" "$bc/compile_commands.json" "$tr/ir"
+} || fatal 'ir failed'
 for f in $zlibsrcs
 do
 	# as zlib's configure would on Linux

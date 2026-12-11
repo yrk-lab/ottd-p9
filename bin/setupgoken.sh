@@ -20,13 +20,15 @@ fi
 	. ./env.sh
 } || exit
 export objtype=amd64 cputype=amd64
-# arm's libc is for Linux (arch=arm runs binaries under qemu-arm).  Its
-# syscall stubs follow cputype, so that must be arm: amd64's would put
-# Plan 9's system calls in it, which Linux traps as illegal
+# 386's libc is for arch=386 builds.  arm's libc is for Linux (arch=arm
+# runs binaries under qemu-arm).  Its syscall stubs follow cputype, so that
+# must be arm: amd64's would put Plan 9's system calls in it, which Linux
+# traps as illegal
 {
 	mk &&
 	mk install &&
 	(cd lib_core/libc && mk objtype=amd64 cputype=amd64 install) &&
+	(cd lib_core/libc && mk objtype=386 cputype=386 install) &&
 	(cd lib_core/libc && mk objtype=arm cputype=arm GOOS=linux install)
 } >build.log 2>&1 &&
 	echo "goken ready: $goken/ROOT/arch/boot-gcc/bin/6c, $goken/ROOT/arch/amd64/lib/libc.a"

@@ -70,8 +70,8 @@ else
 fi
 echo "$final/include"
 # FreeType's structs as the translation sees them (layout9.c), for the
-# Plan 9 build to compare its compiler's with: work/386/layout9.clang
-# (amd64's, work/layout9.clang, is native.sh's)
+# Plan 9 build to compare its compiler's with: work/layout9.clang
+# (arch=386: work/386/layout9.clang)
 if test -n "$layoutcc"
 then
 	$layoutcc -w -I"$final/include" -o "$ft9.layout9" "$repo/sysroot/layout9.c" &&

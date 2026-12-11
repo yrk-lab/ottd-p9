@@ -109,7 +109,7 @@ Translating it again
 
 The repository (https://github.com/yrk-lab/ottd-p9) has the
 pipeline: bin/setupottd.sh fetches OpenTTD, the base sets, zlib, xz
-and FreeType; tr/native.sh and tr/translate.sh make the
+and FreeType; tr/bitcode.sh and tr/translate.sh make the
 IR (arch=386 for 386, arch=arm for arm); tr/buildtu.sh makes
 the C in tu (the same); dist/srcbundle.sh makes
 this bundle.  They run on Linux (Debian or Ubuntu, clang 17).
