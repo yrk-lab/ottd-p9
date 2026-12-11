@@ -261,7 +261,8 @@ image (sudo), which keeps the files' modes; u9fs serves them to the VM:
 w=work/9legacy
 mkdir -p $w/dl
 curl -fL -o $w/dl/9legacy.iso.bz2 http://9legacy.org/download/9legacy.iso.bz2
-# fb7e5c9e... for the 2026-11-26 image
+# the image is rebuilt now and then: 72b46258... as fetched on
+# 2026-12-10, fb7e5c9e... on 2026-11-26; both pass the gates
 sha256sum $w/dl/9legacy.iso.bz2
 bunzip2 -k $w/dl/9legacy.iso.bz2 && mv $w/dl/9legacy.iso $w/
 # the whole tree, about 800 MB
