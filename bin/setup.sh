@@ -9,7 +9,8 @@ cbedir=$work/llvm-cbe
 	sudo apt-get update -qq &&
 	sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 		clang-17 llvm-17 llvm-17-dev libclang-rt-17-dev libc++-17-dev libc++abi-17-dev libunwind-17-dev \
-		cmake ninja-build git ca-certificates gcc python3 libzstd-dev zlib1g-dev
+		cmake ninja-build git ca-certificates gcc python3 libzstd-dev zlib1g-dev \
+		libc6-dev-i386
 } || exit
 
 # the fork's branch at the pinned commit (../pins); no patches here
