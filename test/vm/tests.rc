@@ -32,8 +32,8 @@ if(! @{cd $ft && mk >$out/ft.$O.log >[2=1]}){
 }
 echo freetype: built
 # its structs as the native compiler lays them out, against what the
-# translation was compiled with (../../sysroot/layout9.c; ../../sysroot/ft9.sh
-# for 386, native.sh for amd64)
+# translation was compiled with (../../sysroot/layout9.c,
+# ../../sysroot/ft9.sh)
 lay=$r/work/layout9.clang
 if(~ $objtype 386)
 	lay=$r/work/386/layout9.clang

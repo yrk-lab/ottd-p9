@@ -19,9 +19,9 @@ test/gate/ref.sh       the stock build, the reference
                        -> work/build-ref/openttd
 bin/prep.sh            the OpenTTD fork's plan9-<tag>
                        -> work/src-p9/
-tr/native.sh           clang 17 + libc++ native build, compile_commands
+tr/bitcode.sh          each unit to LLVM bitcode (CMake, bin/p9cmake)
                        -> work/build-p9/
-tr/translate.sh        each unit to LLVM bitcode
+tr/translate.sh        the units listed, zlib and liblzma to bitcode
                        -> work/tr/ir/
 tr/buildtu.sh          each unit to C, then goken's 6c on Linux
                        -> work/tu/
@@ -91,10 +91,10 @@ although file times come from the release's commit, there is nothing to gain.
 ```
 # work/src-p9: the fork's plan9-15.3 branch
 bin/prep.sh
-# native clang 17 + libc++ build: work/build-p9
+# every unit to bitcode with the bitcode toolchain: work/build-p9
 # (also the data dirs and compile_commands.json)
-tr/native.sh
-# every unit to bitcode: work/tr/ir (plus zlib and liblzma)
+tr/bitcode.sh
+# the units listed in work/tr/ir (plus zlib and liblzma)
 tr/translate.sh
 # every unit to C in work/tu, and the goken build
 # work/tu/obj.goken/6.openttd
@@ -124,10 +124,10 @@ What to run for each kind of change, and what it rebuilds:
 
 - A `.cpp` changed on the fork's plan9 branch (commit on its topic branch,
   merge into plan9-<tag> in `work/openttd`): run `bin/prep.sh`,
-  `tr/native.sh`, `tr/translate.sh`, `tr/buildtu.sh`, then the
+  `tr/bitcode.sh`, `tr/translate.sh`, `tr/buildtu.sh`, then the
   VM. Rebuilds that unit.
-- A header on the plan9 branch: the same, but see "A header, narrowed to its includers"
-  below. Rebuilds every unit unless you narrow it.
+- A header on the plan9 branch: the same. Rebuilds the units that include
+  it (every unit for `stdafx.h` and what it includes).
 - The hand-written runtime (`rt/*.c`, `rt/eh/*.c`): only the VM
   (`test/vm/run9front.sh`, `test/vm/run9legacy.sh`); `tr/buildtu.sh` first for
   the goken build. Rebuilds that object, and the link.
@@ -136,16 +136,16 @@ What to run for each kind of change, and what it rebuilds:
 - The translator (`tr/lower.py`, `tr/*`, llvm-cbe):
   `tr/buildtu.sh`, then the VM. Every unit is translated again, but only C
   files whose text changed are written, so only those are compiled again.
-- Nothing: anything you run finds everything up to date (mk, ir.py).
+- Nothing: anything you run finds everything up to date (ninja, mk).
 
 How it stays incremental:
 
 - `prep.sh` checks the branch out into `src-p9` with an index of its own, so
   git writes only the files whose text changed; the rest keep their times.
-- `translate.sh` (`ir.py`) recompiles a unit when its source is newer than
-  its bitcode, when its compile command changed, or when any of the program's
-  headers (`build-p9/hfiles`, CMake's list) is newer: it does not know which
-  units include which header, so it does them all, as an mkfile's `HFILES`.
+- `bitcode.sh` builds with ninja, whose dependency records recompile a
+  unit when its source or any header it includes changed, or its command.
+  `tr/bcc`, the compiler of the toolchain (`tr/plan9.cmake`), writes
+  bitcode where CMake expects an object.
 - `buildtu.sh` (`trans.mk`) translates the units whose bitcode changed and
   writes a unit's `.c` only if its text changed; `mk` compiles only `.c` files
   newer than their objects. Each system has its own object directory
@@ -153,49 +153,9 @@ How it stays incremental:
   dirties another.
 
 Things that cause a full rebuild, and so should be avoided unless meant: `touch`
-on sources or headers, deleting `work/tr`, `work/build-p9` or
-`work/tu`, an edit of a header in a patch, and a change to `ir.py`'s
-flags.
-
-### A header, narrowed to its includers
-
-`ir.py` redoes every unit when a header changes (over 500 units: the full ~40
-minutes). When the header is included by only some units, this does only those.
-It relies on ninja's dependency records from `native.sh`, so run it right
-after `native.sh`. If the header is part of the precompiled header (`stdafx.h`
-or anything it includes), every unit includes it: skip this and let `ir.py` do
-them all.
-
-```
-bin/prep.sh && tr/native.sh
-# the header, as it is under work/src-p9
-h=src/console_func.h
-
-# 1. the units that include it, from ninja's records (object -> source)
-ninja -C work/build-p9 -t deps | awk -v h="/$h" '
-	/^[^ ].*: #deps/ { o = $1; sub(/:$/, "", o) }
-	/^    / && o !~ /openttd_test/ && length($1) >= length(h) &&
-	    index($1, h) == length($1) - length(h) + 1 { print o }' |
-	sed -n 's,.*\.dir/src/\(.*\)\.o$,\1,p' | sort -u >/tmp/units
-wc -l </tmp/units
-
-# 2. drop their bitcode, so ir.py compiles them again
-sed 's,^,work/tr/ir/,; s,$,.bc,' /tmp/units | xargs rm -f
-
-# 3. give the header a time older than all the bitcode,
-#    so ir.py does not take it for new
-t=$(find work/tr/ir -name '*.bc' -printf '%T@\n' | sort -n | sed 1q)
-touch -d "@$(echo "$t - 1" | bc)" "work/src-p9/$h"
-
-# "ir: N units, M compiled now": M should be the count above
-tr/translate.sh
-tr/buildtu.sh
-```
-
-Step 3 only changes the time of `src-p9`'s copy; the next `prep.sh` keeps it
-while the branch's text stays the same. If `M` comes out as every unit, a header
-is still newer than the bitcode: find it with `find work/src-p9 -newer
-work/tr/ir/flags.txt -name '*.h*'`.
+on sources or headers included everywhere (`stdafx.h`), deleting
+`work/build-p9` or `work/tu`, and a change to the translator's flags
+(`tr/bcc`, `bin/p9cmake`, `bin/defs.sh`).
 
 ## 5. Testing
 
@@ -375,8 +335,8 @@ test/gate/gate.sh cmp ref src$sys
 ## 7. When something goes wrong
 
 - A script stops with `no ...: run X.sh`: run X first (the order in section 3).
-- `work/build-p9.log`, `work/build-ref.log`: the native builds'
-  logs.
+- `work/build-p9.log`, `work/build-ref.log`: the bitcode and the
+  reference builds' logs.
 - In the VMs: `work/9f/mk.log` and `ft.log` (9front),
   `work/9legacy/out/mk.log` and `ft.log` (9legacy); the build scripts print the
   last lines of a failed `mk`.
