@@ -43,14 +43,31 @@
 # bundle's test); its output is work/9f/results.txt.  With keep=1 the
 # VM stays up after build9front.rc, for a look around: vmsh 'echo
 # reboot >/dev/reboot' ends it.  repo runs another checkout's tree
-# (built there) by this one's scripts.
+# (built there) by this one's scripts.  With fe=edg it builds and
+# tests edg/build.sh's translation instead (edg/plan9/mkfile, objects
+# in work/edg/obj.9front), without the socket tests, which are the cbe
+# runtime's.
 here=$(cd "$(dirname "$0")" && pwd)
 # defs' own out and work, not the caller's
 out= work=
 . "$here/../../bin/defs.sh"
 . "$here/vmdefs.sh"
 f9=$work/9f
-test -f "$work/tu/mkfile" || fatal 'no work/tu: run tr/buildtu.sh'
+case $fe in
+cbe)
+	test -f "$work/tu/mkfile" || fatal 'no work/tu: run tr/buildtu.sh'
+	obj=$work/tu/obj.9front
+	;;
+edg)
+	test -f "$work/edg/out/amd64/units.game" || fatal 'no work/edg/out: run edg/build.sh'
+	obj=$work/edg/obj.9front
+	# 6l is killed for memory in 4G (p9vm's instance takes mem=)
+	export mem=${mem:-6G}
+	;;
+*)
+	fatal "fe=$fe: cbe or edg"
+	;;
+esac
 vm 9front ottdf "$nine/root"
 
 # the socket tests: translated as a whole (each written only if it
@@ -60,6 +77,7 @@ t=$work/nettest
 mkdir -p "$t" || exit
 for f in "$repo"/test/unit/net/*.c
 do
+	[ "$fe" = cbe ] || break
 	n=$(basename "${f%.c}")
 	s=/dev/shm/nettest.$$
 	{
@@ -105,7 +123,7 @@ fi
 # tree itself is 9legacy's (run9legacy.sh), whose objects are another
 # compiler's
 {
-	mkdir -p "$work/tu/obj.9front" &&
+	mkdir -p "$obj" &&
 	rsync -a \
 		--exclude .git \
 		--exclude '*.6' \
@@ -123,10 +141,12 @@ then
 	audio=audio0=type=hda
 fi
 ticks=${ticks:-100000}
+# fe as build9front.rc's frontend: a name vars puts on the boot line
+frontend=$fe
 netdebug=${netdebug:-3}
 timeout=${timeout:-7200} \
 	vmrun "ottd/${script:-test/vm/build9front.rc}" objtype=amd64 NPROC=2 $audio \
-	$(vars ticks guitime guishots guirio guiresize guifocus guiaudio netdebug keep) >/dev/null &
+	$(vars frontend ticks guitime guishots guirio guiresize guifocus guiaudio netdebug keep) >/dev/null &
 qemu=$!
 
 player=
@@ -153,6 +173,7 @@ fail=0
 echo '== socket tests'
 for f in "$t"/*.expected
 do
+	[ "$fe" = cbe ] || break
 	n=$(basename "${f%.expected}")
 	if cmp -s "$f" "$f9/$n.out"
 	then
