@@ -1,0 +1,463 @@
+diff --git a/include/__algorithm/sort.h b/include/__algorithm/sort.h
+index e3aed5f..4af9244 100644
+--- a/include/__algorithm/sort.h
++++ b/include/__algorithm/sort.h
+@@ -849,23 +849,23 @@ template <class _Comp, class _RandomAccessIterator>
+ void __sort(_RandomAccessIterator, _RandomAccessIterator, _Comp);
+ 
+ #if 0 // edg9: no extern templates (see <string>)
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<char>&, char*>(char*, char*, __less<char>&);
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<char>&, char*>(char*, char*, __less<char>&))
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<wchar_t>&, wchar_t*>(wchar_t*, wchar_t*, __less<wchar_t>&);
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<wchar_t>&, wchar_t*>(wchar_t*, wchar_t*, __less<wchar_t>&))
+ #endif
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<signed char>&, signed char*>(signed char*, signed char*, __less<signed char>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned char>&, unsigned char*>(unsigned char*, unsigned char*, __less<unsigned char>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<short>&, short*>(short*, short*, __less<short>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned short>&, unsigned short*>(unsigned short*, unsigned short*, __less<unsigned short>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<int>&, int*>(int*, int*, __less<int>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned>&, unsigned*>(unsigned*, unsigned*, __less<unsigned>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<long>&, long*>(long*, long*, __less<long>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned long>&, unsigned long*>(unsigned long*, unsigned long*, __less<unsigned long>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<long long>&, long long*>(long long*, long long*, __less<long long>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned long long>&, unsigned long long*>(unsigned long long*, unsigned long long*, __less<unsigned long long>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<float>&, float*>(float*, float*, __less<float>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<double>&, double*>(double*, double*, __less<double>&);
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __sort<__less<long double>&, long double*>(long double*, long double*, __less<long double>&);
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<signed char>&, signed char*>(signed char*, signed char*, __less<signed char>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned char>&, unsigned char*>(unsigned char*, unsigned char*, __less<unsigned char>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<short>&, short*>(short*, short*, __less<short>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned short>&, unsigned short*>(unsigned short*, unsigned short*, __less<unsigned short>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<int>&, int*>(int*, int*, __less<int>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned>&, unsigned*>(unsigned*, unsigned*, __less<unsigned>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<long>&, long*>(long*, long*, __less<long>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned long>&, unsigned long*>(unsigned long*, unsigned long*, __less<unsigned long>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<long long>&, long long*>(long long*, long long*, __less<long long>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<unsigned long long>&, unsigned long long*>(unsigned long long*, unsigned long long*, __less<unsigned long long>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<float>&, float*>(float*, float*, __less<float>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<double>&, double*>(double*, double*, __less<double>&))
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __sort<__less<long double>&, long double*>(long double*, long double*, __less<long double>&))
+ #endif // edg9
+ 
+ template <class _AlgPolicy, class _RandomAccessIterator, class _Comp>
+diff --git a/include/__iterator/wrap_iter.h b/include/__iterator/wrap_iter.h
+index 774276b..edbb456 100644
+--- a/include/__iterator/wrap_iter.h
++++ b/include/__iterator/wrap_iter.h
+@@ -16,6 +16,8 @@
+ #include <__memory/pointer_traits.h>
+ #include <__type_traits/enable_if.h>
+ #include <__type_traits/is_convertible.h>
++#include <__type_traits/remove_const.h>
++#include <__type_traits/remove_pointer.h>
+ #include <cstddef>
+ 
+ #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
+@@ -198,7 +200,14 @@ typename __wrap_iter<_Iter1>::difference_type
+ operator-(const __wrap_iter<_Iter1>& __x, const __wrap_iter<_Iter2>& __y) _NOEXCEPT
+ #endif // C++03
+ {
++#ifdef __EDG__
++    // edg9: 6c cannot subtract pointers to a const struct whose const
++    // type was made before the struct was complete; unqualified, it can
++    return const_cast<typename remove_const<typename remove_pointer<_Iter1>::type>::type*>(__x.base()) -
++           const_cast<typename remove_const<typename remove_pointer<_Iter2>::type>::type*>(__y.base());
++#else
+     return __x.base() - __y.base();
++#endif
+ }
+ 
+ template <class _Iter1>
+diff --git a/include/__locale b/include/__locale
+index 5c060ab..b5abbcc 100644
+--- a/include/__locale
++++ b/include/__locale
+@@ -50,6 +50,11 @@
+ # include <__support/musl/xlocale.h>
+ #elif defined(_LIBCPP_HAS_MUSL_LIBC)
+ # include <__support/musl/xlocale.h>
++#elif defined(_LIBCPP_EDG9_C_LOCALE)
++// edg9: the "C" locale only, as newlib before 2.5
++# include <__support/xlocale/__nop_locale_mgmt.h>
++# include <__support/xlocale/__posix_l_fallback.h>
++# include <__support/xlocale/__strtonum_fallback.h>
+ #endif
+ 
+ #if !defined(_LIBCPP_HAS_NO_PRAGMA_SYSTEM_HEADER)
+@@ -290,9 +295,9 @@ collate<_CharT>::do_hash(const char_type* __lo, const char_type* __hi) const
+     return static_cast<long>(__h);
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS collate<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS collate<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS collate<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS collate<wchar_t>)
+ #endif
+ 
+ // template <class CharT> class collate_byname;
+@@ -1454,15 +1459,15 @@ codecvt_byname<_InternT, _ExternT, _StateT>::~codecvt_byname()
+ }
+ _LIBCPP_SUPPRESS_DEPRECATED_POP
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char, char, mbstate_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char, char, mbstate_t>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<wchar_t, char, mbstate_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<wchar_t, char, mbstate_t>)
+ #endif
+-extern template class _LIBCPP_DEPRECATED_IN_CXX20 _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char16_t, char, mbstate_t>; // deprecated in C++20
+-extern template class _LIBCPP_DEPRECATED_IN_CXX20 _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char32_t, char, mbstate_t>; // deprecated in C++20
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_DEPRECATED_IN_CXX20 _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char16_t, char, mbstate_t>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_DEPRECATED_IN_CXX20 _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char32_t, char, mbstate_t>)
+ #ifndef _LIBCPP_HAS_NO_CHAR8_T
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char16_t, char8_t, mbstate_t>; // C++20
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char32_t, char8_t, mbstate_t>; // C++20
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char16_t, char8_t, mbstate_t>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS codecvt_byname<char32_t, char8_t, mbstate_t>)
+ #endif
+ 
+ template <size_t _Np>
+diff --git a/include/fstream b/include/fstream
+index d30575e..09505d2 100644
+--- a/include/fstream
++++ b/include/fstream
+@@ -1735,9 +1735,9 @@ basic_fstream<_CharT, _Traits>::close()
+ }
+ 
+ #if defined(_LIBCPP_ABI_ENABLE_ADDITIONAL_IOSTREAM_EXPLICIT_INSTANTIATIONS_1)
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ifstream<char>;
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ofstream<char>;
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_filebuf<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ifstream<char>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ofstream<char>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_filebuf<char>)
+ #endif
+ 
+ _LIBCPP_END_NAMESPACE_STD
+diff --git a/include/ios b/include/ios
+index 156f685..e80aad6 100644
+--- a/include/ios
++++ b/include/ios
+@@ -847,10 +847,10 @@ basic_ios<_CharT, _Traits>::set_rdbuf(basic_streambuf<char_type, traits_type>* _
+     ios_base::set_rdbuf(__sb);
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ios<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ios<char>)
+ 
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ios<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ios<wchar_t>)
+ #endif
+ 
+ _LIBCPP_HIDE_FROM_ABI inline
+diff --git a/include/istream b/include/istream
+index 8b440c0..07f64bd 100644
+--- a/include/istream
++++ b/include/istream
+@@ -1634,11 +1634,11 @@ operator>>(basic_istream<_CharT, _Traits>& __is, bitset<_Size>& __x)
+     return __is;
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_istream<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_istream<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_istream<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_istream<wchar_t>)
+ #endif
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_iostream<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_iostream<char>)
+ 
+ _LIBCPP_END_NAMESPACE_STD
+ 
+diff --git a/include/locale b/include/locale
+index e8ce282..87a0767 100644
+--- a/include/locale
++++ b/include/locale
+@@ -582,9 +582,9 @@ __num_get<_CharT>::__stage2_float_loop(_CharT __ct, bool& __in_units, char& __ex
+     return 0;
+ }
+ 
+-extern template struct _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __num_get<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(struct _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __num_get<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template struct _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __num_get<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(struct _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __num_get<wchar_t>)
+ #endif
+ 
+ template <class _CharT, class _InputIterator = istreambuf_iterator<_CharT> >
+@@ -1121,9 +1121,9 @@ num_get<_CharT, _InputIterator>::do_get(iter_type __b, iter_type __e,
+     return __b;
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS num_get<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS num_get<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS num_get<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS num_get<wchar_t>)
+ #endif
+ 
+ struct _LIBCPP_EXPORTED_FROM_ABI __num_put_base
+@@ -1273,9 +1273,9 @@ __num_put<_CharT>::__widen_and_group_float(char* __nb, char* __np, char* __ne,
+         __op = __ob + (__np - __nb);
+ }
+ 
+-extern template struct _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __num_put<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(struct _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __num_put<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template struct _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __num_put<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(struct _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __num_put<wchar_t>)
+ #endif
+ 
+ template <class _CharT, class _OutputIterator = ostreambuf_iterator<_CharT> >
+@@ -1638,9 +1638,9 @@ num_put<_CharT, _OutputIterator>::do_put(iter_type __s, ios_base& __iob,
+     return std::__pad_and_output(__s, __o, __op, __oe, __iob, __fl);
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS num_put<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS num_put<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS num_put<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS num_put<wchar_t>)
+ #endif
+ 
+ template <class _CharT, class _InputIterator>
+@@ -2327,9 +2327,9 @@ time_get<_CharT, _InputIterator>::do_get(iter_type __b, iter_type __e,
+     return __b;
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_get<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_get<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_get<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_get<wchar_t>)
+ #endif
+ 
+ class _LIBCPP_EXPORTED_FROM_ABI __time_get
+@@ -2375,11 +2375,11 @@ template <> _LIBCPP_EXPORTED_FROM_ABI __time_get_storage<_CharT>::__time_get_sto
+ template <> _LIBCPP_EXPORTED_FROM_ABI __time_get_storage<_CharT>::__time_get_storage(const string&); \
+ template <> _LIBCPP_EXPORTED_FROM_ABI void __time_get_storage<_CharT>::init(const ctype<_CharT>&); \
+ template <> _LIBCPP_EXPORTED_FROM_ABI __time_get_storage<_CharT>::string_type __time_get_storage<_CharT>::__analyze(char, const ctype<_CharT>&); \
+-extern template _LIBCPP_EXPORTED_FROM_ABI time_base::dateorder __time_get_storage<_CharT>::__do_date_order() const; \
+-extern template _LIBCPP_EXPORTED_FROM_ABI __time_get_storage<_CharT>::__time_get_storage(const char*); \
+-extern template _LIBCPP_EXPORTED_FROM_ABI __time_get_storage<_CharT>::__time_get_storage(const string&); \
+-extern template _LIBCPP_EXPORTED_FROM_ABI void __time_get_storage<_CharT>::init(const ctype<_CharT>&); \
+-extern template _LIBCPP_EXPORTED_FROM_ABI __time_get_storage<_CharT>::string_type __time_get_storage<_CharT>::__analyze(char, const ctype<_CharT>&); \
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI time_base::dateorder __time_get_storage<_CharT>::__do_date_order() const)\
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI __time_get_storage<_CharT>::__time_get_storage(const char*))\
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI __time_get_storage<_CharT>::__time_get_storage(const string&))\
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void __time_get_storage<_CharT>::init(const ctype<_CharT>&))\
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI __time_get_storage<_CharT>::string_type __time_get_storage<_CharT>::__analyze(char, const ctype<_CharT>&))\
+ /**/
+ 
+ _LIBCPP_TIME_GET_STORAGE_EXPLICIT_INSTANTIATION(char)
+@@ -2422,9 +2422,9 @@ private:
+     _LIBCPP_HIDE_FROM_ABI_VIRTUAL const string_type& __X() const override      {return this->__X_;}
+ };
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_get_byname<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_get_byname<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_get_byname<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_get_byname<wchar_t>)
+ #endif
+ 
+ class _LIBCPP_EXPORTED_FROM_ABI __time_put
+@@ -2538,9 +2538,9 @@ time_put<_CharT, _OutputIterator>::do_put(iter_type __s, ios_base&,
+     return _VSTD::copy(__nb, __ne, __s);
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_put<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_put<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_put<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_put<wchar_t>)
+ #endif
+ 
+ template <class _CharT, class _OutputIterator = ostreambuf_iterator<_CharT> >
+@@ -2560,9 +2560,9 @@ protected:
+     _LIBCPP_HIDE_FROM_ABI_VIRTUAL ~time_put_byname() override {}
+ };
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_put_byname<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_put_byname<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_put_byname<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS time_put_byname<wchar_t>)
+ #endif
+ 
+ // money_base
+@@ -2628,11 +2628,11 @@ template <class _CharT, bool _International>
+ const bool
+ moneypunct<_CharT, _International>::intl;
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct<char, false>;
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct<char, true>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct<char, false>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct<char, true>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct<wchar_t, false>;
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct<wchar_t, true>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct<wchar_t, false>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct<wchar_t, true>)
+ #endif
+ 
+ // moneypunct_byname
+@@ -2683,14 +2683,14 @@ private:
+ 
+ template<> _LIBCPP_EXPORTED_FROM_ABI void moneypunct_byname<char, false>::init(const char*);
+ template<> _LIBCPP_EXPORTED_FROM_ABI void moneypunct_byname<char, true>::init(const char*);
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct_byname<char, false>;
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct_byname<char, true>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct_byname<char, false>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct_byname<char, true>)
+ 
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+ template<> _LIBCPP_EXPORTED_FROM_ABI void moneypunct_byname<wchar_t, false>::init(const char*);
+ template<> _LIBCPP_EXPORTED_FROM_ABI void moneypunct_byname<wchar_t, true>::init(const char*);
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct_byname<wchar_t, false>;
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct_byname<wchar_t, true>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct_byname<wchar_t, false>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS moneypunct_byname<wchar_t, true>)
+ #endif
+ 
+ // money_get
+@@ -2747,9 +2747,9 @@ __money_get<_CharT>::__gather_info(bool __intl, const locale& __loc,
+     }
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __money_get<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __money_get<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __money_get<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __money_get<wchar_t>)
+ #endif
+ 
+ template <class _CharT, class _InputIterator = istreambuf_iterator<_CharT> >
+@@ -3114,9 +3114,9 @@ money_get<_CharT, _InputIterator>::do_get(iter_type __b, iter_type __e,
+     return __b;
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS money_get<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS money_get<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS money_get<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS money_get<wchar_t>)
+ #endif
+ 
+ // money_put
+@@ -3291,9 +3291,9 @@ __money_put<_CharT>::__format(char_type* __mb, char_type*& __mi, char_type*& __m
+         __mi = __mb;
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __money_put<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __money_put<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __money_put<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS __money_put<wchar_t>)
+ #endif
+ 
+ template <class _CharT, class _OutputIterator = ostreambuf_iterator<_CharT> >
+@@ -3445,9 +3445,9 @@ money_put<_CharT, _OutputIterator>::do_put(iter_type __s, bool __intl,
+     return std::__pad_and_output(__s, __mb, __mi, __me, __iob, __fl);
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS money_put<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS money_put<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS money_put<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS money_put<wchar_t>)
+ #endif
+ 
+ // messages
+@@ -3562,9 +3562,9 @@ messages<_CharT>::do_close(catalog __c) const
+ #endif // _LIBCPP_HAS_CATOPEN
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS messages<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS messages<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS messages<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS messages<wchar_t>)
+ #endif
+ 
+ template <class _CharT>
+@@ -3587,9 +3587,9 @@ protected:
+     _LIBCPP_HIDE_FROM_ABI_VIRTUAL ~messages_byname() override {}
+ };
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS messages_byname<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS messages_byname<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS messages_byname<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS messages_byname<wchar_t>)
+ #endif
+ 
+ template<class _Codecvt, class _Elem = wchar_t,
+diff --git a/include/ostream b/include/ostream
+index 168a753..a2935cb 100644
+--- a/include/ostream
++++ b/include/ostream
+@@ -1189,9 +1189,9 @@ basic_ostream<char, _Traits>& operator<<(basic_ostream<char, _Traits>&, const ch
+ 
+ #endif // _LIBCPP_STD_VER >= 20
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ostream<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ostream<char>)
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ostream<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ostream<wchar_t>)
+ #endif
+ 
+ _LIBCPP_END_NAMESPACE_STD
+diff --git a/include/sstream b/include/sstream
+index 40930df..c42f8d8 100644
+--- a/include/sstream
++++ b/include/sstream
+@@ -1193,10 +1193,10 @@ swap(basic_stringstream<_CharT, _Traits, _Allocator>& __x,
+ }
+ 
+ #if defined(_LIBCPP_ABI_ENABLE_ADDITIONAL_IOSTREAM_EXPLICIT_INSTANTIATIONS_1)
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_stringbuf<char>;
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_stringstream<char>;
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ostringstream<char>;
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_istringstream<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_stringbuf<char>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_stringstream<char>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_ostringstream<char>)
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_istringstream<char>)
+ #endif
+ 
+ _LIBCPP_END_NAMESPACE_STD
+diff --git a/include/streambuf b/include/streambuf
+index 095ac7d..6f1a62b 100644
+--- a/include/streambuf
++++ b/include/streambuf
+@@ -489,10 +489,10 @@ basic_streambuf<_CharT, _Traits>::overflow(int_type)
+     return traits_type::eof();
+ }
+ 
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_streambuf<char>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_streambuf<char>)
+ 
+ #ifndef _LIBCPP_HAS_NO_WIDE_CHARACTERS
+-extern template class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_streambuf<wchar_t>;
++_LIBCPP_EDG9_EXTERN_TEMPLATE(class _LIBCPP_EXTERN_TEMPLATE_TYPE_VIS basic_streambuf<wchar_t>)
+ #endif
+ 
+ _LIBCPP_END_NAMESPACE_STD
+diff --git a/include/valarray b/include/valarray
+index 09a7c90..96e642f 100644
+--- a/include/valarray
++++ b/include/valarray
+@@ -1121,7 +1121,7 @@ template<class _Tp, size_t _Size>
+ valarray(const _Tp(&)[_Size], size_t) -> valarray<_Tp>;
+ #endif
+ 
+-extern template _LIBCPP_EXPORTED_FROM_ABI void valarray<size_t>::resize(size_t, size_t);
++_LIBCPP_EDG9_EXTERN_TEMPLATE(_LIBCPP_EXPORTED_FROM_ABI void valarray<size_t>::resize(size_t, size_t))
+ 
+ template <class _Op, class _Tp>
+ struct _UnaryOp<_Op, valarray<_Tp> >

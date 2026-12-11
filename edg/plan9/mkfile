@@ -1,0 +1,70 @@
+# mkfile: OpenTTD from what cpfe translated (fe=edg), on Plan 9
+# usage: cd $R/work/edg/obj.$SYS; mk -f $R/edg/plan9/mkfile R=$R
+
+# The translation (work/edg/out/$objtype: the game, EDG's runtime,
+# libc++, zlib and liblzma, edg/stage.py's lists) compiled by the
+# native compiler, objects beside the C, and linked with edg9's
+# runtime glue ($E9/rt), ours (../rt), the Plan 9 glue the cbe build
+# has too ($R/rt: network, draw, sound, console, plumbing) and
+# FreeType (work/freetype9f, built by its own mkfile, as
+# test/vm/build9front.rc does first).  R is the repository's root.
+
+</$objtype/mkfile
+
+R=/n/ottd
+CFLAGS=-FV
+SYS=9front
+OUT=$R/work/edg/out/$objtype
+E9=$R/work/edg9
+P9=$R/rt
+FT=$R/work/freetype9f
+GAME=`{cat $OUT/units.game}
+RT=`{cat $OUT/units.rt}
+LIB=`{cat $OUT/units.lib}
+C=`{cat $OUT/units.clib}
+GLUE=stdio exit memalign builtin stdlib string ctype math time locale misc strto posix wchar proc thread atomic tm$SYS
+P9GLUE=net net9f cons9f draw kbd9f win9f audio9f plumb9f
+
+all:V: $O.openttd
+
+# % takes the directories too
+$OUT/%.$O: $OUT/%.c
+	$CC $CFLAGS -o $target $prereq
+
+rt.%.$O: $E9/rt/%.c
+	$CC $CFLAGS -o $target $prereq
+
+# its macros paste names, which only cpp does
+rt.atomic.$O: $E9/rt/atomic.c
+	$CC $CFLAGS -p -o $target $prereq
+
+ottd.%.$O: $R/edg/rt/%.c
+	$CC $CFLAGS -o $target $prereq
+
+p9.%.$O: $P9/%.c
+	$CC -w -I$P9 -I$P9/$objtype -o $target $prereq
+
+librt.a$O: ${RT:%=$OUT/%.$O} ${GLUE:%=rt.%.$O} ottd.ottd9.$O
+	ar vu $target $prereq
+
+libcxx.a$O: ${LIB:%=$OUT/%.$O}
+	ar vu $target $prereq
+
+libc.a$O: ${C:%=$OUT/%.$O}
+	ar vu $target $prereq
+
+libp9.a$O: ${P9GLUE:%=p9.%.$O}
+	ar vu $target $prereq
+
+$FT/libfreetype.a$O:
+	@{cd $FT && mk}
+
+# static constructors: every __sti__ function of the program
+ctors.$O: ${GAME:%=$OUT/%.$O} libcxx.a$O libc.a$O
+	rc $E9/plan9/munch $prereq >ctors.c
+	$CC $CFLAGS ctors.c
+
+# main goes in as an object: libc's _main needs it only after the
+# libraries have been searched
+$O.openttd: rt.main.$O ${GAME:%=$OUT/%.$O} ctors.$O libcxx.a$O libc.a$O $FT/libfreetype.a$O libp9.a$O librt.a$O
+	$LD $LDFLAGS -o $target $prereq

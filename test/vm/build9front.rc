@@ -23,6 +23,9 @@
 #	- with 9f/ded/openttd.cfg, starts a dedicated server (port 3979),
 #	  says so in 9f/ded/ready, and stops it when the host's client is
 #	  done (9f/ded/done) or after $dedtime seconds (default 600).
+#	With fe=edg, the build is ../../edg/plan9/mkfile's of
+#	../../edg/build.sh's translation, objects in work/edg/obj.9front,
+#	and the socket tests are left out (the cbe runtime's).
 rfork en
 r=/n/ottd
 # lists come on the boot line with commas (vmdefs.sh's vars)
@@ -30,6 +33,8 @@ guishots=`{echo $guishots | tr , ' '}
 guifocus=`{echo $guifocus | tr , ' '}
 tu=$r/work/tu
 o=$tu/obj.9front
+if(~ $fe edg)
+	o=$r/work/edg/obj.9front
 out=$r/work/9f
 data=$r/work
 date
@@ -56,8 +61,15 @@ if(test -f $ft/mkfile){
 	}
 }
 
-cd $tu
-if(! mk 'SYS=9front' >$out/mk.log >[2=1]){
+if(~ $fe edg){
+	cd $o
+	mkargs=(-f $r/edg/plan9/mkfile R^'='^$r)
+}
+if not{
+	cd $tu
+	mkargs=('SYS=9front')
+}
+if(! mk $mkargs >$out/mk.log >[2=1]){
 	echo mk FAILED
 	grep -v '^warning' $out/mk.log | tail -20 | awk '{print substr($0, 1, 300)}'
 	exit mk
@@ -67,7 +79,11 @@ date
 
 # the socket tests, against the runtime
 rt=($o/rt.6 $o/libc.6 $o/os.6 $o/os9f.6 $o/sig9f.6 $o/thread.6 $o/thread9f.6 $o/atom.6 $o/atom9f.6 $o/net.6 $o/net9f.6 $o/cons9f.6)
-for(f in `{ls $r/work/nettest/*.c >[2]/dev/null}){
+if(~ $fe edg)
+	nettests=()
+if not
+	nettests=`{ls $r/work/nettest/*.c >[2]/dev/null}
+for(f in $nettests){
 	n=`{basename $f .c}
 	if(6c -w -I$r/rt/shim -o $out/$n.6 $f >$out/$n.log >[2=1] && 6l -o $out/$n.x $out/$n.6 $rt >>$out/$n.log >[2=1]){
 		$out/$n.x >$out/$n.out >[2=1]

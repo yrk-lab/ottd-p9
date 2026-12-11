@@ -265,6 +265,35 @@ test/unit/tu.sh
 test/unit/net.sh
 ```
 
+### 5.4 The second front end, EDG (fe=edg)
+
+The default pipeline translates C++ through clang and llvm-cbe (`fe=cbe`). The
+second one has EDG's C++ front end, cpfe, write C directly (`edg/`). It
+uses the same OpenTTD source, the same Plan 9 glue (`rt/`) and the same tests
+on 9front. It is amd64 and 9front only, and slower to run (see below), so
+`cbe` stays the default; `fe=edg` is a cross-check of the translation.
+
+```
+# once per machine, after bin/setup.sh: edg9 and EDG (with edg9's
+# patches, yrk-lab/edgcpp) at the pins' revisions, cpfe, libc++'s headers
+bin/setupedg.sh
+# after tr/bitcode.sh (its compile_commands.json lists the units):
+# every unit to C in work/edg/out/amd64, about 8 minutes on 16 processors
+edg/build.sh
+# build on 9front (objects in work/edg/obj.9front) and run the tests,
+# the gate included; the socket tests are the cbe runtime's and skipped
+fe=edg test/vm/run9front.sh
+```
+
+`edg/build.sh` runs `edg/translate.py` for the game, EDG's runtime (`-rt`),
+libc++ (`-lib`) and zlib and liblzma (`-c`), then `edg/prelink.py`, which
+gives each template instance that some unit uses and no unit defines to one
+unit that instantiates it (6l has no COMDAT), then `edg/stage.py`.
+`edg/gkcheck.py` compiles the C with goken's 6c on Linux, a quick check before
+the VM. At the gate's 100000 ticks the EDG build took 12.9 s for the world
+scenario and 18.6 s for regression, against 9.4 s and 10.7 s for cbe's (msi,
+medians of three).
+
 ## 6. Bundles
 
 All three are made on Linux from what the VMs built; the version in the names is
