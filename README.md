@@ -1,4 +1,4 @@
-![OpenTTD natively on the T420](img/scr.png)
+![OpenTTD natively on the T420](doc/screens/scr.png)
 
 Makes the wonderful classic game, OpenTTD, run natively on Plan 9.
 
