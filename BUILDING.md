@@ -43,23 +43,26 @@ Read "Rebuilding" before editing anything.
 ## 1. Once per machine
 
 Needs sudo (apt), about 10 GB of disk, and KVM for the VMs (`/dev/kvm` writable;
-without KVM QEMU falls back to TCG, which is far slower).
+without KVM QEMU falls back to TCG, which is far slower).  Or none of
+this: the toolchain image has it all, and `bin/check.sh` in it runs
+sections 2 and 3 and the gates (doc/image.md).
 
 ```
 # clang/LLVM 17, libc++ 17, llvm-cbe (the fork, pinned), libc++ sources
 bin/setup.sh
 # goken9cc: Plan 9's 6c/6l hosted on Linux (~10 min)
 bin/setupgoken.sh
+# plan9port, pinned, in ~/plan9 or $PLAN9 (~10 min)
+bin/setupp9p.sh
 # 9front 11952 root, kernel and u9fs in ~/9front (rel=... for another)
 bin/setup9front.sh
 # its VM, p9vm's instance ottdf (again after p9vm changes)
 bin/setupvm.sh 9front
 ```
 
-Also needed, not installed by the scripts:
+Also needed, not installed by the scripts (plan9port's `mk` drives the
+unit-by-unit build on Linux, and its `9p` is used by `test/vm/vmfs`):
 
-- plan9port in `~/plan9` (or `$PLAN9`): its `mk` drives the unit-by-unit build
-  on Linux, and its `9p` is used by `test/vm/vmfs`.
 - `socat` (QEMU monitor: GUI input), `rsync`, `bc`, `nc` (`test/vm/vmsh`);
   `xdotool` for the plan9port GUI loop (`test/p9p/run.sh`).
 - p9vm (https://github.com/yrk-lab/p9vm) in `~/p9vm` (or `$p9vm`): it boots
