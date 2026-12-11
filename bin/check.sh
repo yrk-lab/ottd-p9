@@ -7,7 +7,8 @@
 # prep, bitcode, translate and buildtu always run and redo only what
 # changed.  Then for each system in $sys (default goken): goken plays
 # the gate with goken's build on Linux; 9front and 9legacy run
-# test/vm/run9front.sh and run9legacy.sh (bin/setupvm.sh first).
+# test/vm/run9front.sh and run9legacy.sh (9legacy after the thread
+# test t2, test/unit/tu.sh).
 # Exits 1 if any system failed.
 . "$(dirname "$0")/defs.sh"
 # out of the environment: tr/buildtu.sh's sys names the builds it makes
@@ -53,7 +54,11 @@ do
 		"$repo/test/vm/run9front.sh" || fail=1
 		;;
 	9legacy)
-		script=test/vm/build9legacy.rc "$repo/test/vm/run9legacy.sh" || fail=1
+		# build9legacy.rc runs the thread test t2, translated here
+		{
+			"$repo/test/unit/tu.sh" t2 &&
+			script=test/vm/build9legacy.rc "$repo/test/vm/run9legacy.sh"
+		} || fail=1
 		;;
 	*)
 		warn "no system $s: goken, 9front or 9legacy"
