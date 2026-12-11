@@ -119,7 +119,7 @@ LDFLAGS=\$LDARCH
 LIBS=/n/ottd/work/freetype9f/libfreetype.a\$O
 RUNTIME=rt \$RTARCH libc os os9f sig9f thread thread9f atom atom9f net net9f cons9f draw kbd9f win9f audio9f plumb9f eh
 EOF
-# 9legacy (Plan 9 4th edition, amd64 and 386: doc/phase5.md): 9front's, but its
+# 9legacy (Plan 9 4th edition, amd64 and 386: doc/9legacy.md): 9front's, but its
 # own compare and swap (no atomic(2): $ATOM9, from the arch's mkarch), the keyboard as event(2)'s
 # characters (no /dev/kbd), 9front's sound (no music: no games/dmid), and
 # FreeType built by its own 6c, in the FreeType tree itself (9front builds in a copy: freetype9f)

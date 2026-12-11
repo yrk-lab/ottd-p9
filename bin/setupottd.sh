@@ -3,7 +3,7 @@
 # usage: [p9rev=commit] bin/setupottd.sh
 
 # It fetches the OpenTTD release, zlib and xz (translated with it),
-# FreeType (built natively on 9front: doc/phase3.md), the OpenGFX,
+# FreeType (built natively on 9front: doc/drivers.md), the OpenGFX,
 # OpenSFX and OpenMSX base sets, and makes the stock source tree
 # src-ref.  Both src-ref and the Plan 9 src-p9 (prep.sh) are exported
 # without .git and share one .ottdrev, so the two builds carry the same

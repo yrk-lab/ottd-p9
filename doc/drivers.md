@@ -98,7 +98,7 @@ and clearing it zeroed half of the caller's return address. It has an explicit p
 
 ## Fast loop: plan9port (Linux)
 
-`run.sh` builds the per-unit tree for Linux (`mk SYS=linux`, phase2.md) with the shim on
+`run.sh` builds the per-unit tree for Linux (`mk SYS=linux`, plan9.md) with the shim on
 plan9port's libdraw and runs `-v plan9` in a window (WSLg: DISPLAY=:0). A change to the driver rebuilds one
 unit and links. With `input=script`, xdotool plays the script once the window is up (`seconds command`, `%w`
 for the window); `shots="t..."` are the shim's screenshots, `work/shot.t.png`:
@@ -158,7 +158,7 @@ While it runs, rio's windows can be looked at from the host: `./vmsh 'mount /srv
 cat /n/rio/wsys/*/label'` (rio wants a window id as attach name; reading a wctl twice waits for the next
 change).
 
-The title screen's game plays (liblzma, phase2.md).
+The title screen's game plays (liblzma, plan9.md).
 
 ## Sound and music (issue #9)
 

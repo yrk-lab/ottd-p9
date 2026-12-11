@@ -8,7 +8,7 @@ the test loop are on #31.
 Step 1 (below) is done: arch=arm translates with the old APCS, whose
 4-byte alignment of 64-bit values is 5c's; tests_tu t1-t3 and the 15
 tests/ pass on goken's 5c (5l -f, VFP) under qemu-arm, a quicker loop
-than 5e for translation bugs (phase0.md, "arm").
+than 5e for translation bugs (translator.md, "arm").
 
 Step 2 is done: run5e.sh boots the harness VM and runs tests.rc, which
 builds 9front's libraries for arm, 5e with 5e-tsemacquire.diff and
