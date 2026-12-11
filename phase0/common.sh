@@ -63,11 +63,10 @@ arm)
 	archflags="$targetflags -fsigned-char -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64"
 	cbeflags=
 	ld64=
-	# ARMv7 with SCTLR.A clear (the Pi's kernels) loads and stores
-	# 16- and 32-bit words at any address, but 5c's MOVM (a vlong)
-	# faults below a word's: llvm-cbe's under-aligned vlongs go as
-	# two words; and 5c switches on 32 bits at most (plan9/lower.py)
-	lowerflags="--strict-align=64 --switch32"
+	# ARM faults on a misaligned word: llvm-cbe's under-aligned
+	# loads and stores a byte at a time, and 5c switches on 32 bits at
+	# most (plan9/lower.py)
+	lowerflags="--strict-align --switch32"
 	run=qemu-arm
 	;;
 *)

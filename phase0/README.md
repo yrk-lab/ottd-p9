@@ -150,7 +150,5 @@ Under 9front's 5e: `../arm/run5e.sh` (with `ftsrc=` naming a checkout's `phase1/
 boots the harness VM and runs `../arm/tests.rc`: the trees above built with 9front's 5c and 5l, run under 5e
 patched for `tsemacquire`.  Two things only 5e showed: on arm, `longjmp` jumps to the saved pc rather than
 returning to it, so a new thread's first frame sits a word lower (`thread9f.c`, cabi.h's `Launchwords`), and
-a misaligned word load or store faulted, so `lower.py --strict-align` (common.sh's `$lowerflags`) made
-llvm-cbe's under-aligned accesses byte-wise.  ARMv7 with SCTLR.A clear, as the Pi's kernels leave it, does
-16- and 32-bit ones at any address, and `5e-unaligned.diff` makes 5e do the same: arm's `$lowerflags` is
-`--strict-align=64`, which keeps only the 64-bit ones (5c's LDM and STM need a word's alignment), as two words.  Result 2026-12-09: t1, t2, t3 and the 15 tests pass under 5e.
+a misaligned word load or store faults, so `lower.py --strict-align` (common.sh's `$lowerflags`) makes
+llvm-cbe's under-aligned accesses byte-wise.  Result 2026-12-09: t1, t2, t3 and the 15 tests pass under 5e.

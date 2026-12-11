@@ -9,14 +9,9 @@ import re, sys
 s = sys.stdin.read()
 LIBC = "--libc" in sys.argv[1:]
 # --strict-align: the architecture faults on a load or store at an
-# address not a multiple of its size; llvm-cbe's under-aligned accesses
-# go a byte at a time (8.).  --strict-align=64: it loads and stores 16-
-# and 32-bit words at any address (ARMv7 with SCTLR.A clear, as the
-# Pi's 9legacy and 9front kernels leave it), but 5c moves a vlong with
-# MOVM, which faults below a word's alignment: only those go, as two
-# words.
-ALIGN = "--strict-align" in sys.argv[1:] or "--strict-align=64" in sys.argv[1:]
-ALIGN64 = "--strict-align=64" in sys.argv[1:]
+# address not a multiple of its size (32-bit ARM: 5e, the Pi's kernel);
+# llvm-cbe's under-aligned accesses go a byte at a time (8.)
+ALIGN = "--strict-align" in sys.argv[1:]
 # --switch32: the compiler switches on 32 bits at most (5c: "switch
 # expression must be integer" for a vlong); a switch on a 64-bit
 # variable is made one on 32 bits (9.)
@@ -204,7 +199,7 @@ def unaligned(s):
 			sys.exit("lower: unaligned %s: no accessor" % t)
 		n = int(t[4:-2])
 		st = re.match(r"\s*=(?!=)", s[e:])
-		if int(al) >= NATURAL[t] or ALIGN64 and t != "uint64_t":
+		if int(al) >= NATURAL[t]:
 			out.append(s[i:m.start()] + "(*(%s*)(%s))" % (t, ptr))
 			i = e
 			continue
@@ -286,10 +281,6 @@ if ALIGN:
 	s, used = unaligned(s)
 	for n in sorted(used):
 		t = "uint%d_t" % n
-		if ALIGN64:	# n is 64: two words, little-endian
-			accessors += ("static uint64_t p9uld64(void *p) { uint32_t *w = p; return w[0] | (uint64_t)w[1]<<32; }\n"
-				"static void p9ust64(void *p, uint64_t v) { uint32_t *w = p; w[0] = v; w[1] = v>>32; }\n")
-			continue
 		ld = " | ".join("(%s)b[%d]<<%d" % (t, k, 8*k) for k in range(n // 8))
 		st = " ".join("b[%d] = v>>%d;" % (k, 8*k) for k in range(n // 8))
 		accessors += ("static %s p9uld%d(void *p) { uint8_t *b = p; return %s; }\n"
