@@ -64,8 +64,9 @@ libp9.a$O: ${P9GLUE:%=p9.%.$O}
 $FT/libfreetype.a$O:
 	@{cd $FT && mk}
 
-# static constructors: every __sti__ function of the program
-ctors.$O: ${GAME:%=$OUT/%.$O} libcxx.a$O libc.a$O
+# static constructors: every __sti__ function of the program, and
+# ours (ottd9.c: notes as signals)
+ctors.$O: ${GAME:%=$OUT/%.$O} libcxx.a$O libc.a$O ottd.ottd9.$O
 	rc $E9/plan9/munch $prereq >ctors.c
 	$CC $CFLAGS ctors.c
 

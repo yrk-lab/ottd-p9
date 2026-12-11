@@ -7,7 +7,9 @@
 #include <libc.h>
 
 extern int *__errno(void);
-extern int signal(int, void (*)(int));
+typedef void (*Sigfn)(int);
+extern Sigfn signal(int, Sigfn);	/* edg9's rt/misc.c */
+extern void __edg9_killkin(void);	/* edg9's rt/proc.c */
 
 enum
 {
@@ -346,15 +348,13 @@ sigprocmask(int how, Sigset *s, Sigset *old)
 int
 sigaction(int sig, Sigaction *sa, Sigaction *old)
 {
-	int (*f)(int, void (*)(int));
-	void (*prev)(int);
+	Sigfn prev;
 
-	f = signal;
 	if(old != nil)
 		memset(old, 0, sizeof *old);
 	if(sa == nil)
 		return 0;
-	prev = (void (*)(int))f(sig, sa->handler);
+	prev = signal(sig, sa->handler);
 	if(old != nil)
 		old->handler = prev;
 	return 0;
@@ -435,3 +435,69 @@ inet_ntop(int af, void *src, char *dst, uint n)
 }
 
 uchar	in6addr_any[16];
+
+/*
+ * Notes as signals, as ../../rt/sig9f.c has them for the cbe runtime:
+ * an interrupt note (or with a newline) is SIGINT, a hangup SIGHUP, a
+ * write on a closed pipe SIGPIPE, and the handler OpenTTD set runs
+ * from the note handler (the dedicated server quits, the video driver
+ * asks to quit); SIG_IGN ignores the note.  With neither, or for any
+ * other note, the note does what it always does, and the program's
+ * other processes are killed first (edg9's __edg9_killkin), but not
+ * for kill, the note killkin sends them.  Set before main by munch's
+ * table (plan9/mkfile: ctors), so every process forked has it.
+ */
+enum
+{
+	Sighup	= 1,
+	Sigint	= 2,
+	Sigpipe	= 13,
+};
+
+#define	SIGDFL	((Sigfn)0)
+#define	SIGIGN	((Sigfn)1)
+
+/* note is name, or name and a newline */
+static int
+noteis(char *note, char *name)
+{
+	int n;
+
+	n = strlen(name);
+	return strncmp(note, name, n) == 0 && (note[n] == 0 || strcmp(note+n, "\n") == 0);
+}
+
+static int
+notesig(void*, char *note)
+{
+	int sig;
+	Sigfn f;
+
+	if(noteis(note, "kill"))
+		return 0;
+	if(noteis(note, "interrupt"))
+		sig = Sigint;
+	else if(strncmp(note, "hangup", 6) == 0)
+		sig = Sighup;
+	else if(strncmp(note, "sys: write on closed pipe", 25) == 0)
+		sig = Sigpipe;
+	else{
+		__edg9_killkin();
+		return 0;
+	}
+	f = signal(sig, SIGDFL);	/* edg9's table, read back */
+	signal(sig, f);
+	if(f == SIGDFL){
+		__edg9_killkin();
+		return 0;
+	}
+	if(f != SIGIGN)
+		f(sig);
+	return 1;
+}
+
+void
+__sti__ottd9notes(void)
+{
+	atnotify(notesig, 1);
+}
