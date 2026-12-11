@@ -27,8 +27,7 @@
 #	../../edg/plan9/mkfile's of ../../edg/build.sh's translation,
 #	objects in work/edg/obj.9front, and the socket tests are left
 #	out (the cbe runtime's).  After each interrupt quit, any of the
-#	game's processes still there are listed, the helpers by name
-#	(helper left: mouse, kbd, wctl).
+#	game's processes still there are listed.
 rfork en
 r=/n/ottd
 # lists come on the boot line with commas (vmdefs.sh's vars)
@@ -145,7 +144,6 @@ fn stop {
 		echo left behind: $left processes
 		ps | grep ' 6\.openttd$'
 	}
-	ps | grep ' (mouse|kbd|wctl)$' | sed 's/^/helper left: /'
 }
 
 # play s: the Phase 1 gate scenario s (as test/gate/gate.sh); the exit

@@ -140,9 +140,11 @@ then
 	audio=audio0=type=hda
 fi
 ticks=${ticks:-100000}
+# fe as build9front.rc's frontend: a name vars puts on the boot line
+frontend=$fe
 netdebug=${netdebug:-3}
 timeout=${timeout:-7200} \
-	frontend=$fe vmrun "ottd/${script:-test/vm/build9front.rc}" objtype=amd64 NPROC=2 $audio \
+	vmrun "ottd/${script:-test/vm/build9front.rc}" objtype=amd64 NPROC=2 $audio \
 	$(vars frontend ticks guitime guishots guirio guiresize guifocus guiaudio netdebug keep) >/dev/null &
 qemu=$!
 
