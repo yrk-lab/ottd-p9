@@ -1,6 +1,6 @@
 #!/bin/bash
 # setupottd: fetch OpenTTD, its libraries and base sets; make src-ref
-# usage: bin/setupottd.sh
+# usage: [p9rev=commit] bin/setupottd.sh
 
 # It fetches the OpenTTD release, zlib and xz (translated with it),
 # FreeType (built natively on 9front: doc/phase3.md), the OpenGFX,
@@ -30,6 +30,12 @@ fi
 if ! git -C "$git" rev-parse -q --verify "plan9-$tag" >/dev/null
 then
 	git -C "$git" branch -q "plan9-$tag" "origin/plan9-$tag" || exit
+fi
+# p9rev (prep.sh's revision instead of plan9-$tag): a commit the
+# branches may not hold yet, as a pull request's in the fork's CI
+if test -n "${p9rev-}" && ! git -C "$git" rev-parse -q --verify "$p9rev^{commit}" >/dev/null
+then
+	git -C "$git" fetch -q origin "$p9rev" || exit
 fi
 
 # the version line as FindVersion.cmake would write it for the clean tag
