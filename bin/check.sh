@@ -10,7 +10,9 @@
 # test/vm/run9front.sh and run9legacy.sh (bin/setupvm.sh first).
 # Exits 1 if any system failed.
 . "$(dirname "$0")/defs.sh"
-sys=${sys:-goken}
+# out of the environment: tr/buildtu.sh's sys names the builds it makes
+systems=${sys:-goken}
+unset sys
 
 # step script...: run a step, stop if it failed
 step()
@@ -37,7 +39,7 @@ step "$repo/tr/translate.sh"
 step "$repo/tr/buildtu.sh"
 
 fail=0
-for s in $sys
+for s in $systems
 do
 	echo "== $s"
 	case $s in
