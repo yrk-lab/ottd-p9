@@ -19,8 +19,9 @@ builds the phase0 trees with 9front's 5c and 5l and runs them under
 took two fixes, which goken under qemu-arm did not show: a new
 thread's first frame (thread9f.c: arm's longjmp jumps, it does not
 return; cabi.h's Launchwords) and misaligned loads and stores, which
-5e, like the Pi with alignment checks, faults on (lower.py
---strict-align: llvm-cbe's under-aligned accesses a byte at a time).
+5e faults on (lower.py --strict-align: llvm-cbe's under-aligned
+accesses a byte at a time).  The Pi does unaligned 16- and 32-bit
+accesses; narrowing --strict-align to that gained nothing (armalign.md).
 
 Steps 3 and 4 are done.  run5e.sh now runs in a p9vm machine, instance
 arm9f (arm9l, 9legacy, is made too), its work in work/armrun/arm9f bound
@@ -70,10 +71,12 @@ The 9legacy build runs on a Raspberry Pi (Cortex-A53, 1.2 GHz) with
 9legacy.  pi.sh runs pi.rc there through drawterm (`-O`, the old cpu
 protocol, and `-G`, no graphics; the machine in `$cpu`): the gate's
 scenarios headless, their saves compared on the host, normalized, with
-the native build's.  At 1000 ticks both are the same, about 390 s
-each on an idle machine (0.39 s a tick: 100000 would be some 11 hours
-a scenario).  play.rc plays the game on the Pi's own console, or
-headless.
+the native build's.  With the data read through drawterm from the
+host, a run is as slow as the host and the network are (1000 ticks in
+390 to 650 s); with `pidata=` it is copied to the Pi first, and the
+gate at 100000 ticks, the native build's saves the same, takes 76 s
+(world) and 135 s (regression), 65 and 124 s of it user time.
+play.rc plays the game on the Pi's own console, or headless.
 
 The arm link is 5l's `-f`, VFP floating point: the configurations link
 with `$LDARCH`, which arm's mkarch sets.  Without it 9legacy's 5l makes
