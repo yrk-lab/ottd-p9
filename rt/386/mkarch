@@ -1,0 +1,9 @@
+# What the Plan 9 configurations (../../tr/build.sh's config.9front and
+# config.9legacy) take from the architecture, as $RT/$objtype/mkarch:
+# i386's headers for the translated code (../shim/386, before the
+# shared ones), operator new as ILP32 mangles it (../rt386.c), the x87
+# in double precision (../fpdouble.c)
+SHIM=-I$RT/shim/386 -I$RT/shim
+RTARCH=rt386 fpdouble
+ATOM9=atom9
+LDARCH=
