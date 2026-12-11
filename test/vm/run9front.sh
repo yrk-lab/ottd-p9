@@ -61,6 +61,8 @@ cbe)
 edg)
 	test -f "$work/edg/out/amd64/units.game" || fatal 'no work/edg/out: run edg/build.sh'
 	obj=$work/edg/obj.9front
+	# 6l is killed for memory in 4G (p9vm's instance takes mem=)
+	export mem=${mem:-6G}
 	;;
 *)
 	fatal "fe=$fe: cbe or edg"
@@ -140,8 +142,8 @@ fi
 ticks=${ticks:-100000}
 netdebug=${netdebug:-3}
 timeout=${timeout:-7200} \
-	vmrun "ottd/${script:-test/vm/build9front.rc}" objtype=amd64 NPROC=2 $audio \
-	$(vars fe ticks guitime guishots guirio guiresize guifocus guiaudio netdebug keep) >/dev/null &
+	frontend=$fe vmrun "ottd/${script:-test/vm/build9front.rc}" objtype=amd64 NPROC=2 $audio \
+	$(vars frontend ticks guitime guishots guirio guiresize guifocus guiaudio netdebug keep) >/dev/null &
 qemu=$!
 
 player=

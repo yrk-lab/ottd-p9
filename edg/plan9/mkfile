@@ -38,6 +38,11 @@ rt.%.$O: $E9/rt/%.c
 rt.atomic.$O: $E9/rt/atomic.c
 	$CC $CFLAGS -p -o $target $prereq
 
+# where longjmp leaves the stack pointer, in words (edg9's plan9/mkfile)
+LJSP=`{~ $objtype 386 amd64 && echo 2 || echo 1}
+rt.proc.$O: $E9/rt/proc.c
+	$CC $CFLAGS -DLJSP'='$LJSP -o $target $prereq
+
 ottd.%.$O: $R/edg/rt/%.c
 	$CC $CFLAGS -o $target $prereq
 
