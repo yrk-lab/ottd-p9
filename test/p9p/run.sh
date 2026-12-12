@@ -21,6 +21,8 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../../bin/ottddefs.sh"
 export PLAN9=${PLAN9:-${HOME?}/plan9}
 test -x "$PLAN9/bin/9c" || fatal "no plan9port in $PLAN9"
+# libdraw runs devdraw by its name
+PATH=$PLAN9/bin:$PATH
 if test -n "${input-}"
 then
 	input=$(realpath "$input") || exit
