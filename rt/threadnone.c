@@ -4,7 +4,7 @@
  * everything else is
  * the single-threaded case: one errno, one exception state
  * (../eh/eh.h, EH_TLS).  The pthread calls are the program's,
- * renamed c_pthread_* by lower.py.  On 9front and with plan9port,
+ * renamed c_pthread_* by shim/rename.h.  On 9front and with plan9port,
  * thread.c has real threads.  Structures are glibc's x86-64
  * layouts.
  */

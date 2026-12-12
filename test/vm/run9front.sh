@@ -85,8 +85,8 @@ do
 		opt-17 -passes=internalize,globaldce --internalize-public-api-list=main \
 			"$s.ll" -S -o "$s.pruned.ll" \
 			&&
-		"$cbe" -cbe-explicit-padding -cbe-plan9 "$s.pruned.ll" -o "$s.cbe.c" &&
-		python3 "$repo/tr/lower.py" <"$s.cbe.c" >"$s.c" &&
+		echo '#include <rename.h>' >"$s.c" &&
+		"$cbe" -cbe-explicit-padding -cbe-plan9 "$s.pruned.ll" -o - >>"$s.c" &&
 		gcc -O1 -U_FORTIFY_SOURCE -o "$t/$n.native" "$f"
 	} || fatal "cannot translate $f"
 	cmp -s "$s.c" "$t/$n.c" || cp "$s.c" "$t/$n.c"

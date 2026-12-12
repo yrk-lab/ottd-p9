@@ -1,6 +1,6 @@
 /*
  * The program's threads: its pthread calls (libc++'s std::thread,
- * std::mutex, std::condition_variable; lower.py renames them
+ * std::mutex, std::condition_variable; shim/rename.h renames them
  * c_pthread_*, so that plan9port's own use of glibc's threads is left
  * alone), on glibc's layouts, which the translated code allocates and
  * zeroes, over what a system part gives (thread.h): thread9f.c on

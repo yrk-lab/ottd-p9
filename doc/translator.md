@@ -73,7 +73,7 @@ from the lowered IR; `eh/eh.c` is the `__cxa_*` runtime (setjmp/longjmp; `eh/uni
 (`libcxx.sh`, one IR module `out/libcxx.ll`). Result 2026-11-26: e1-e5 identical to native on gcc, goken 6c and
 real 9front (bundle 37/37).
 Found on the way: a cbe GEP bug (a struct field that is an array, indexed after the `P->field` shortcut, lost its
-`.array`), static constructors for kencc (`lower.py` emits `__p9_ctors`), glibc's `__errno_location`,
+`.array`), static constructors for kencc (`__p9_ctors`, now llvm-cbe's `-cbe-plan9-unit`), glibc's `__errno_location`,
 `__isoc23_strtol` and `__atomic_*` calls in libc.c / rt.c.
 
 ## std::filesystem
@@ -150,5 +150,5 @@ Under 9front's 5e: `../test/arm/run5e.sh` (with `ftsrc=` naming a checkout's `wo
 boots the harness VM and runs `../test/arm/tests.rc`: the trees above built with 9front's 5c and 5l, run under 5e
 patched for `tsemacquire`.  Two things only 5e showed: on arm, `longjmp` jumps to the saved pc rather than
 returning to it, so a new thread's first frame sits a word lower (`thread9f.c`, cabi.h's `Launchwords`), and
-a misaligned word load or store faults, so `lower.py --strict-align` (defs.sh's `$lowerflags`) makes
-llvm-cbe's under-aligned accesses byte-wise.  Result 2026-12-09: t1, t2, t3 and the 15 tests pass under 5e.
+a misaligned word load or store faults, so llvm-cbe's `-cbe-plan9-strict-align` (defs.sh's `$cbeflags`)
+makes its under-aligned accesses byte-wise.  Result 2026-12-09: t1, t2, t3 and the 15 tests pass under 5e.

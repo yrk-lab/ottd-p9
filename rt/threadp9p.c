@@ -1,7 +1,7 @@
 /*
  * The plan9port part of the program's threads (thread.c, thread.h),
  * for the fast loop on Linux: the threads are glibc's, which the
- * program reaches only through thread.c (lower.py renames its
+ * program reaches only through thread.c (shim/unix/rename.h renames its
  * pthread calls), semaphores futexes in an int, atomics gcc's.  No
  * Plan 9 headers: this is the system's side.  errno is glibc's, each
  * thread's already.

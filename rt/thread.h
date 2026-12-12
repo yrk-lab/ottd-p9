@@ -1,6 +1,6 @@
 /*
  * What thread.c, the program's threads (its pthread calls, renamed
- * c_pthread_* by lower.py), needs of its system part: thread9f.c on
+ * c_pthread_* by ../shim/rename.h), needs of its system part: thread9f.c on
  * 9front (processes sharing memory), threadp9p.c with plan9port
  * (glibc's threads, for the fast loop).
  */

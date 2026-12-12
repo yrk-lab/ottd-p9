@@ -17,8 +17,8 @@ struct Ehframe
 };
 
 /*
- * With EH_TLS (the separately translated units, ../../tr: lower.py
- * rewrites their __THREW__ to match), each thread has its own
+ * With EH_TLS (the separately translated units, ../../tr: their
+ * __THREW__ is eh_self's, ../shim/rename.h), each thread has its own
  * exception state, which eh_self gives: the thread runtime's
  * (../plan9/thread.c, threadnone.c).  Without EH_TLS the state
  * is plain globals.
@@ -26,7 +26,7 @@ struct Ehframe
 typedef struct Ehtls Ehtls;
 struct Ehtls
 {
-	long long	threw;		/* __THREW__: first, lower.py's units take it so */
+	long long	threw;		/* __THREW__: first; the units take its low word on 386 and arm (0 or 1) */
 	Ehframe	*top;		/* the innermost __invoke_ wrapper */
 	/* eh.c's; names of their own: kencc's cpp would expand a macro in its own body */
 	void	*xthrown;	/* in flight */

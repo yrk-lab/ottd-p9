@@ -214,7 +214,7 @@ run in the VM through vmsh): the title game, music with 9front's bank. A test mu
 ## Threads (issue #11)
 
 OpenTTD runs link graph jobs, world generation and network connects in threads. They are the program's own
-pthread calls (libc++'s std::thread, mutex, condition_variable), renamed `c_pthread_*` by lower.py and served by
+pthread calls (libc++'s std::thread, mutex, condition_variable), renamed `c_pthread_*` by `rt/shim/rename.h` and served by
 `../rt/thread.c` over a small system part (`thread.h`): `thread9f.c` on 9front, `threadp9p.c` on
 Linux with plan9port (glibc's threads: the fast loop), `threadnone.c` on goken (none: thread creation fails and
 the work runs inline, as before).
@@ -228,7 +228,7 @@ the work runs inline, as before).
   p9runmain keeps there. The private stack keeps what is per process: a `privalloc` slot, which has the same
   address in every thread and each thread's contents, holds the thread's state.
 - Per thread: errno, the pthread keys, and the exception state (`../rt/eh/eh.h`, `EH_TLS`: `__THREW__`,
-  the innermost handler, the exceptions in flight and caught; lower.py rewrites the units' `__THREW__`).
+  the innermost handler, the exceptions in flight and caught; `rt/shim/rename.h` makes the units' `__THREW__` eh_self's).
 - Mutexes: a count and a semaphore, the owner and depth (recursive ones). Condition variables: a queue of the
   threads waiting, each on a semaphore of its own (with one semaphore for all, a waiter that came later took the
   first one's wakeup: t2 deadlocked so on 9front). Semaphores are the kernel's (semacquire, tsemacquire), futexes

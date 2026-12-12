@@ -31,3 +31,6 @@
 #define sendfile64	sendfile
 #define statvfs64	statvfs
 #define truncate64	truncate
+
+/* __THREW__ (../rename.h): pointer-sized, as llvm-cbe declares it */
+extern unsigned int *eh_self(void);
