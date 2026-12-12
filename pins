@@ -20,7 +20,7 @@ fttag=${fttag:-VER-2-15-0}
 # llvm-cbe: the fork's openttd branch (its topic branches merged on
 # 5341f88, the last revision that builds with LLVM 17)
 cbegit=${cbegit:-https://github.com/yrk-lab/llvm-cbe}
-cberev=${cberev:-9c7e80e6833f3ef176412d5ef4cedf5fcc5f60cb}
+cberev=${cberev:-0942b71588620469e945c38c2ad8d00057b58bbb}
 
 # libc++ sources, translated too
 libcxxtag=${libcxxtag:-llvmorg-17.0.6}
