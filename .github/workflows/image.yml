@@ -25,6 +25,7 @@ jobs:
             sys: goken
             arch: amd64
             suffix: ''
+            cache: true
           - target: toolchain
             sys: goken
             arch: '386'
@@ -41,10 +42,12 @@ jobs:
             sys: 9front
             arch: amd64
             suffix: -9front
+            cache: true
           - target: vm
             sys: 9legacy
             arch: amd64
             suffix: -9legacy
+            cache: true
           - target: vm
             sys: 9legacy
             arch: '386'
@@ -72,8 +75,10 @@ jobs:
           build-args: sys=${{ matrix.sys }}
           tags: ${{ env.image }}
           load: true
+          # legs of one image share its cache; one of them writes it
+          # (two writing the same scope at once fail: blob not_found)
           cache-from: type=gha,scope=${{ matrix.target }}${{ matrix.suffix }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.target }}${{ matrix.suffix }}
+          cache-to: ${{ matrix.cache && format('type=gha,mode=max,scope={0}{1}', matrix.target, matrix.suffix) || '' }}
       - name: check
         run: |
           docker run --rm --device /dev/kvm --shm-size=2g -e sys -e arch \
