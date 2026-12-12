@@ -1,12 +1,15 @@
 #!/bin/bash
 # check: from a fresh work/ (or what is already made) to the gates on the systems named
-# usage: [sys='goken 9front 9legacy'] [arch=386|arm] bin/check.sh
+# usage: [sys='goken p9p 9front 9legacy'] [arch=386|arm] bin/check.sh
 
 # The steps of BUILDING.md sections 2 and 3, each skipped when its
 # result is there (the sources, the reference build and its saves);
 # prep, bitcode, translate and buildtu always run and redo only what
 # changed.  Then for each system in $sys (default goken): goken plays
-# the gate with goken's build on Linux; 9front and 9legacy run
+# the gate with goken's build on Linux; p9p builds the units for Linux
+# with its C library (mk SYS=linux), plays the gate with that build and
+# opens its Plan 9 window through plan9port's devdraw on a virtual
+# display (test/p9p/run.sh under xvfb-run), which must show a screenshot; 9front and 9legacy run
 # test/vm/run9front.sh and run9legacy.sh (9legacy after the thread
 # test t2, test/unit/tu.sh).  With arch=386 or arm the translation and
 # goken's build are that architecture's, played against the same
@@ -63,6 +66,23 @@ do
 			out=$work/gate "$repo/test/gate/gate.sh" cmp ref "$name"
 		} || fail=1
 		;;
+	p9p)
+		if [ "$arch" != amd64 ]
+		then
+			warn "p9p: amd64 only"
+			fail=1
+			continue
+		fi
+		{
+			rm -f "$work/p9p/shot.20.png" &&
+			sys=linux "$repo/tr/buildtu.sh" &&
+			out=$work/gate "$repo/test/gate/gate.sh" run "$work/tu/obj.linux/o.openttd" p9p &&
+			out=$work/gate "$repo/test/gate/gate.sh" cmp ref p9p &&
+			shots=20 runtime=25 xvfb-run -a -s '-screen 0 1280x1024x24' \
+				"$repo/test/p9p/run.sh" &&
+			test -f "$work/p9p/shot.20.png"
+		} || fail=1
+		;;
 	9front)
 		if [ "$arch" != amd64 ]
 		then
@@ -86,7 +106,7 @@ do
 		} || fail=1
 		;;
 	*)
-		warn "no system $s: goken, 9front or 9legacy"
+		warn "no system $s: goken, p9p, 9front or 9legacy"
 		fail=1
 		;;
 	esac

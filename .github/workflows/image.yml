@@ -33,6 +33,10 @@ jobs:
             sys: goken
             arch: arm
             suffix: ''
+          - target: toolchain
+            sys: p9p
+            arch: amd64
+            suffix: ''
           - target: vm
             sys: 9front
             arch: amd64
@@ -68,8 +72,8 @@ jobs:
           build-args: sys=${{ matrix.sys }}
           tags: ${{ env.image }}
           load: true
-          cache-from: type=gha,scope=${{ matrix.sys }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.sys }}
+          cache-from: type=gha,scope=${{ matrix.target }}${{ matrix.suffix }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.target }}${{ matrix.suffix }}
       - name: check
         run: |
           docker run --rm --device /dev/kvm --shm-size=2g -e sys -e arch \
@@ -79,14 +83,14 @@ jobs:
         run: |
           mkdir -p results
           docker run --rm -v ottdwork:/ottd-p9/work -v "$PWD/results:/out" "$image" sh -c \
-            'cp -r work/gate work/9f/results.txt work/9legacy/out.txt /out/ 2>/dev/null; true'
+            'cp -r work/gate work/9f/results.txt work/9legacy/out.txt work/p9p/shot.*.png /out/ 2>/dev/null; true'
       - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: results-${{ matrix.sys }}-${{ matrix.arch }}
           path: results/
       - name: publish
-        if: startsWith(github.ref, 'refs/tags/v') && matrix.arch == 'amd64'
+        if: startsWith(github.ref, 'refs/tags/v') && matrix.arch == 'amd64' && matrix.sys != 'p9p'
         env:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ github.ref_name }}
