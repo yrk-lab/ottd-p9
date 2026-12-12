@@ -57,7 +57,7 @@ amd64)
 386)
 	# ILP32, but with glibc's 64-bit off_t and time_t, as on amd64:
 	# glibc's calls then have names of their own (__stat64_time64,
-	# lseek64), which lower.py maps back (plan9/386/glibc.names)
+	# lseek64), which rt/shim/386/names.h maps back
 	O=8
 	out=${out:-$work/out/386}
 	triple=${triple:-i686-unknown-linux-gnu}
@@ -71,7 +71,7 @@ amd64)
 arm)
 	# 32-bit ARM Linux's glibc headers (--sysroot: the
 	# libc6-dev-armhf-cross package), ILP32 with 64-bit off_t and
-	# time_t as on 386 (plan9/arm/glibc.names).  The old APCS
+	# time_t as on 386 (rt/shim/arm/names.h).  The old APCS
 	# (-mabi=apcs-gnu) aligns 64-bit integers and doubles to 4 bytes,
 	# as 5c lays out structures; EABI's 8 would not match 5c.  char
 	# is signed, as 5c's; ARM Linux's is unsigned.

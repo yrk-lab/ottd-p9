@@ -1,6 +1,6 @@
 /*
  * main for separately translated units (../tr) built on Linux with
- * the system's C library (mk SYS=linux): lower.py --libc renamed the
+ * the system's C library (mk SYS=linux): shim/unix/rename.h renames the
  * program's main c_main, and its static constructors are in
  * __p9_ctors (ctors.c), run first, as libc.c's main does on
  * Plan 9.

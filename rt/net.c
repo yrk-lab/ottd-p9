@@ -22,7 +22,7 @@
  * processes, UDP uses /net's header mode) and netp9p.c on Linux with
  * plan9port, the fast test loop (helpers are threads, UDP through
  * udpread and udpwrite); net.h is the interface.  The calls are renamed
- * c_<name> by lower.py --libc, so they never take the place of the C
+ * c_<name> by shim/rename.h, so they never take the place of the C
  * library's own, which plan9port's lib9 uses.  Structures are glibc's
  * (cabi.h; sockaddr_in, addrinfo and timeval need no copy of their own
  * there: the same on amd64 and 386, with 64-bit time) and error numbers

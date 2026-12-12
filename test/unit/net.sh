@@ -4,7 +4,7 @@
 . "$(dirname "$0")/../../bin/defs.sh"
 
 # Each test is built with gcc, and again with its socket calls renamed
-# c_<name>, as lower.py --libc renames them, and linked with net.c and
+# c_<name>, as rt/shim/rename.h renames them, and linked with net.c and
 # netp9p.c by 9c and 9l.  9front runs the same tests translated, with
 # net9f.c (test/vm/run9front.sh)
 export PLAN9=${PLAN9:-${HOME?}/plan9}

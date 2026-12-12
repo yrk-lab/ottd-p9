@@ -15,9 +15,7 @@ update()
 }
 
 # shared definitions settled (localize.py, with homes.py's in.home),
-# exceptions lowered, llvm-cbe in Plan 9's dialect, lower.py with
-# $arch's glibc names
-names=$repo/rt/$arch/glibc.names
+# exceptions lowered, llvm-cbe in Plan 9's dialect, lower.py
 {
 	llvm-dis-17 -o - "$bc" |
 		python3 "$repo/tr/localize.py" "$home" |
@@ -25,8 +23,7 @@ names=$repo/rt/$arch/glibc.names
 	lowereh "$t/loc.ll" "$t/eh.ll" "$t/inv" &&
 	"$cbe" -cbe-explicit-padding -cbe-plan9 "-cbe-plan9-unit=$name" $cbeflags \
 		"$t/eh.ll" -o "$t/cbe.c" &&
-	python3 "$repo/tr/lower.py" --libc --unit "--names=$names" \
-		$lowerflags <"$t/cbe.c" >"$t/c"
+	python3 "$repo/tr/lower.py" --unit $lowerflags <"$t/cbe.c" >"$t/c"
 } || fatal "$bc: translation failed"
 # the functions calling its static constructors, by priority (for
 # mkctors.py's table): __p9_ctors_<name>, 65535, and
