@@ -5,8 +5,8 @@
 # edg9 into work/edg9 and EDG (yrk-lab/edgcpp, edg9's patches applied)
 # into work/edgcpp, at the pins' revisions; cpfe built as edg9's
 # edg/mkfile does, into work/edgcpp/build/plan9/bin/cpfe; libc++'s headers
-# (bin/setup.sh's work/llvm-src) into work/edg-libcxx with edg9's patch
-# (its libcxx/mkfile's conf) and ours, edg/libcxx.diff.  Needs
+# (bin/setup.sh's work/llvm-src) into work/edg-libcxx with edg9's patches
+# (its libcxx/mkfile's conf).  Needs
 # plan9port (mk, rc), cmake, ninja and g++.
 . "$(dirname "$0")/defs.sh"
 export PLAN9=${PLAN9:-${HOME?}/plan9}
@@ -45,7 +45,6 @@ export GIT_AUTHOR_NAME=setupedg GIT_AUTHOR_EMAIL=setupedg@localhost
 export GIT_COMMITTER_NAME=setupedg GIT_COMMITTER_EMAIL=setupedg@localhost
 {
 	cd "$work/edg9/libcxx" &&
-	"$mk" conf "LIBCXX=$work/edg-libcxx" "LLVM=$work/llvm-src" >/dev/null &&
-	git -C "$work/edg-libcxx" apply "$repo/edg/libcxx.diff"
+	"$mk" conf "LIBCXX=$work/edg-libcxx" "LLVM=$work/llvm-src" >/dev/null
 } || fatal 'libc++ headers failed'
 echo "edg ready: $work/edgcpp/build/plan9/bin/cpfe, $work/edg-libcxx"
