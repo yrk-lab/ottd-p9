@@ -1,6 +1,6 @@
 #!/bin/bash
 # check: from a fresh work/ (or what is already made) to the gates on the systems named
-# usage: [sys='goken 9front 9legacy'] [arch=386] bin/check.sh
+# usage: [sys='goken 9front 9legacy'] [arch=386|arm] bin/check.sh
 
 # The steps of BUILDING.md sections 2 and 3, each skipped when its
 # result is there (the sources, the reference build and its saves);
@@ -8,10 +8,11 @@
 # changed.  Then for each system in $sys (default goken): goken plays
 # the gate with goken's build on Linux; 9front and 9legacy run
 # test/vm/run9front.sh and run9legacy.sh (9legacy after the thread
-# test t2, test/unit/tu.sh).  With arch=386 the translation and goken's
-# build are i386's, played against the same reference (amd64's, as the
-# reference build is native) under the name goken386, and 9legacy boots
-# its 386 kernel; 9front is amd64 only.
+# test t2, test/unit/tu.sh).  With arch=386 or arm the translation and
+# goken's build are that architecture's, played against the same
+# reference (amd64's, as the reference build is native) under the name
+# goken386 or gokenarm, arm's under qemu-arm; with 386, 9legacy boots
+# its 386 kernel.  9front is amd64 only, 9legacy amd64 or 386.
 # Exits 1 if any system failed.
 . "$(dirname "$0")/defs.sh"
 # out of the environment: tr/buildtu.sh's sys names the builds it makes
@@ -58,7 +59,7 @@ do
 	case $s in
 	goken)
 		{
-			out=$work/gate "$repo/test/gate/gate.sh" run "$tu/obj.goken/$O.openttd" "$name" &&
+			run=$run out=$work/gate "$repo/test/gate/gate.sh" run "$tu/obj.goken/$O.openttd" "$name" &&
 			out=$work/gate "$repo/test/gate/gate.sh" cmp ref "$name"
 		} || fail=1
 		;;
@@ -72,6 +73,12 @@ do
 		"$repo/test/vm/run9front.sh" || fail=1
 		;;
 	9legacy)
+		if [ "$arch" = arm ]
+		then
+			warn "9legacy: amd64 or 386 only"
+			fail=1
+			continue
+		fi
 		# build9legacy.rc runs the thread test t2, translated here
 		{
 			"$repo/test/unit/tu.sh" t2 &&

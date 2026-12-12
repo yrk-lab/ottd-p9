@@ -1,12 +1,13 @@
 #!/bin/bash
 # gate: play the gate's scenarios with one build, or compare two runs
-# usage: test/gate/gate.sh run openttd name | test/gate/gate.sh cmp name1 name2
+# usage: [run=qemu-arm] test/gate/gate.sh run openttd name | test/gate/gate.sh cmp name1 name2
 
 # run plays each scenario with the null video driver (one thread, no
 # network, as fast as possible) for $ticks ticks, saves uncompressed on
 # exit, and keeps the save, with its random session id blanked
 # (savenorm.py), as $out/name/scenario.sav.  cmp compares two runs byte
-# for byte.  The scenarios:
+# for byte.  $run runs the binary (another architecture's: qemu-arm).
+# The scenarios:
 #	world		new game from seed $seed (map generation, towns,
 #			industries, economy)
 #	regression	upstream's regression/regression/test.sav, loaded
@@ -66,7 +67,7 @@ play()
 	esac
 
 	HOME=$d XDG_DATA_HOME=$d/data XDG_CONFIG_HOME=$d/config \
-		timeout 1800 "$bin" -x -c "$d/openttd.cfg" -v "null:ticks=$ticks" \
+		timeout 1800 $run "$bin" -x -c "$d/openttd.cfg" -v "null:ticks=$ticks" \
 		-s null -m null "${game[@]}" >"$d/log" 2>&1
 	st=$?
 	# the personal directory is the config file's

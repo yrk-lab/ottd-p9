@@ -1,6 +1,6 @@
 # The ottd-p9 toolchain as an image, as emscripten/emsdk is one: clang 17,
-# the llvm-cbe fork, goken9cc, plan9port, libc++ as IR for amd64 and
-# 386, the libraries' sources and the base sets, all at ../pins.  The
+# the llvm-cbe fork, goken9cc, plan9port, libc++ as IR for amd64, 386
+# and arm, the libraries' sources and the base sets, all at ../pins.  The
 # checkout is /ottd-p9, its work/ prefilled; OpenTTD itself is fetched
 # at run time (bin/setupottd.sh), or mounted.
 #
@@ -42,7 +42,7 @@ RUN bin/setupottd.sh && \
 	rm -rf work/openttd work/src-ref work/*.zip work/opengfx work/opensfx work/openmsx
 COPY . ./
 # libc++ as IR, for each architecture
-RUN sysroot/libcxx.sh && arch=386 sysroot/libcxx.sh && \
+RUN sysroot/libcxx.sh && arch=386 sysroot/libcxx.sh && arch=arm sysroot/libcxx.sh && \
 	rm -rf /var/lib/apt/lists/*
 LABEL org.opencontainers.image.source=https://github.com/yrk-lab/ottd-p9
 

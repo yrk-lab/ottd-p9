@@ -58,9 +58,9 @@ amd64)
 	;;
 arm)
 	# as 386: ILP32, and the inliner as 386's (sound.cpp's instance).
-	# ARM's glibc headers (--sysroot) have no zlib.h or lzma.h, which
-	# 386 takes from the host's: those of the sources translated with
-	# the program (the same versions)
+	# ARM's glibc headers (--sysroot) have no zlib.h or lzma.h: those
+	# of the sources translated with the program, for the other units
+	# (bitcode.sh gives CMake's the same)
 	out=${out:-$work/gate/arm}
 	bc=$work/arm/build-p9
 	tr=$work/arm/tr

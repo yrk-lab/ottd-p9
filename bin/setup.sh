@@ -4,13 +4,16 @@
 . "$(dirname "$0")/defs.sh"
 
 cbedir=$work/llvm-cbe
+# gcc-multilib: i386's glibc headers (arch=386); libc6-dev-armhf-cross
+# and qemu-user: 32-bit ARM's, and qemu-arm to run its goken binaries
+# (arch=arm)
 {
 	mkdir -p "$work" &&
 	sudo apt-get update -qq &&
 	sudo env DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
 		clang-17 llvm-17 llvm-17-dev libclang-rt-17-dev libc++-17-dev libc++abi-17-dev libunwind-17-dev \
 		cmake ninja-build git ca-certificates gcc python3 libzstd-dev zlib1g-dev \
-		gcc-multilib
+		gcc-multilib libc6-dev-armhf-cross qemu-user
 } || exit
 
 # the fork's branch at the pinned commit (../pins); no patches here
