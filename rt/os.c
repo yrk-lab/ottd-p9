@@ -7,7 +7,7 @@
  * (goken).  Structures are glibc's (cabi.h: the architecture's) and
  * error numbers Linux's, as the translated code was compiled against.
  * Names that Plan 9 libc also has, with another meaning or ABI, are
- * renamed by lower.py --libc to c_<name>.
+ * renamed by shim/rename.h to c_<name>.
  */
 #include <u.h>
 #include <libc.h>

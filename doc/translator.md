@@ -82,7 +82,7 @@ create_directories, file_size, rename over an existing file, remove, directory_i
 weakly_canonical; error_code overloads). libc++'s filesystem sources are part of `out/libcxx.ll`; on Plan 9,
 `plan9/libc.c` implements the POSIX calls (stat/lstat/fstat, opendir/readdir/closedir, mkdir, remove, rename,
 getcwd, realpath, snprintf/vsnprintf, strerror_r, clock_gettime) with glibc's x86-64 `struct stat`/`struct dirent`
-layouts and Linux errno values; `lower.py --libc` renames the ones that clash with Plan 9 libc. Result 2026-11-26:
+layouts and Linux errno values; `rt/shim/rename.h` renames the ones that clash with Plan 9 libc. Result 2026-11-26:
 identical to native on gcc, goken 6c and real 9front (bundle 38/38).
 Found on the way: llvm-cbe turns `sret` functions into struct-returning C functions, which an `__invoke_` wrapper
 calling them with the IR signature does not match (mkinvoke.py now drops `sret`); variadic invokes (mkinvoke.py
@@ -103,8 +103,8 @@ What differs, each in a file of its own that the build picks (no `#ifdef`):
   `struct stat`, `dirent`, `timespec`, `tm`, `statvfs`, FILE and sigaction sizes, how a `va_list` arrives (`cva`).
   libc.c, os.c, thread.c, threadnone.c, net.c and netnone.c are written in these, and in u.h's
   `intptr` and `uintptr` for the translated code's `long` and `size_t`, pointer-sized on both.
-- `plan9/386/glibc.names`: glibc's names for calls with 64-bit `off_t` or `time_t` (`lseek64`, `__stat64_time64`),
-  which `lower.py --names` maps to the runtime's.
+- `rt/shim/386/names.h`: glibc's names for calls with 64-bit `off_t` or `time_t` (`lseek64`, `__stat64_time64`),
+  defined as the runtime's.
 - `plan9/shim/386/`: `stdint.h`, `stdarg.h`, `setjmp.h` for the translated code, in front of `plan9/shim`.
 - `plan9/rt386.c`: operator new and delete as ILP32 mangles them (`_Znwj`).
 - 64-bit atomics: 9legacy's libc has `cas64` on both (`atom9.c`; 9front has `acasv`, `atom9f.c`); a 64-bit load is
@@ -131,7 +131,7 @@ What differs from 386:
 - The old APCS (`-mabi=apcs-gnu`), not EABI: 5c aligns 64-bit integers and doubles to 4 bytes, as i386 does, and
   APCS does too; under EABI's 8 the translated code's offsets and sizes would not be 5c's. With it every glibc
   structure the runtime copies has i386's layout, checked against clang's for this target: `plan9/arm/cabi.h` is
-  `plan9/386/cabi.h`'s, and `plan9/arm/glibc.names` the same names. A va_list is a pointer, as on 386 (`plan9/shim/arm`).
+  `plan9/386/cabi.h`'s, and `rt/shim/arm/names.h` the same names. A va_list is a pointer, as on 386 (`plan9/shim/arm`).
 - `-fsigned-char`: 5c's char is signed, ARM Linux's unsigned.
 - clang marks functions `arm_apcscc`, which llvm-cbe prints as `__stdcall`; lowereh drops it.
 - A small struct passed by value is an array in the IR (`[2 x i32]`); `eh/mkinvoke.py` wraps it in a struct, as

@@ -87,7 +87,7 @@ if not
 	nettests=`{ls $r/work/nettest/*.c >[2]/dev/null}
 for(f in $nettests){
 	n=`{basename $f .c}
-	if(6c -w -I$r/rt/shim -o $out/$n.6 $f >$out/$n.log >[2=1] && 6l -o $out/$n.x $out/$n.6 $rt >>$out/$n.log >[2=1]){
+	if(6c -w -I$r/rt/shim/$objtype -I$r/rt/shim -o $out/$n.6 $f >$out/$n.log >[2=1] && 6l -o $out/$n.x $out/$n.6 $rt >>$out/$n.log >[2=1]){
 		$out/$n.x >$out/$n.out >[2=1]
 		echo $n status $status
 	}

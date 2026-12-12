@@ -8,8 +8,8 @@
  * it is 32 bits on 9legacy's amd64, and goken has none); cabi.h
  * describes the rest for the architecture (amd64/cabi.h, 386/cabi.h):
  * glibc's structures.  On Plan 9 long is 32 bits on both, and
- * there is no printf or FILE.  lower.py --libc renames the
- * affected names (its RENAMED list) to c_name, and this file provides
+ * there is no printf or FILE.  shim/rename.h renames the affected
+ * names to c_name in the translated code, and this file provides
  * them, using only calls found in both 9front's and goken's libc.
  *
  * printf is implemented here instead of being translated to print(2):

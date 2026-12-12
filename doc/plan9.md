@@ -87,7 +87,7 @@ what changed. `buildtu.sh` drives it (`../tr/build.sh`), into `work/tu`:
 
 - `trans.mk` (plan9port's mk, on Linux): each unit's symbol table (`symtab.py`), then, outside mk, the
   shared symbols' homes (`homes.py`), then each unit's translation (`unit.sh`: `localize.py`, the exception
-  lowering, llvm-cbe, `lower.py --libc --unit`), its steps in `/dev/shm`, its C file written only if it changed;
+  lowering, llvm-cbe, `lower.py --unit`), its steps in `/dev/shm`, its C file written only if it changed;
 - `invoke.c` (the union of the units' exception wrappers, `mergeinvoke.py`) and `ctors.c` (the constructor
   table, `mkctors.py`), also written only if they changed;
 - `mkfile` (mk on 9front, plan9port's on Linux): `mk SYS=goken` or `mk SYS=9front`, each with its
@@ -114,7 +114,7 @@ Three systems build the same tree, each into its own object directory:
   (`gate.sh cmp tr 9front`: same world and regression saves), so do the socket test and the dedicated
   server with the stock client;
 - `linux` (`sys="goken linux" buildtu.sh`): gcc and glibc, for the Phase 3 loop with plan9port's libdraw.
-  The units' `c_` names are glibc's again (`unrename.h`), `mainunix.c` runs the constructors, and
+  The units keep glibc's names (`rt/shim/unix/rename.h`), `mainunix.c` runs the constructors, and
   `-fpack-struct` is the 6c `#pragma pack on` that gcc ignores (cbe pads every struct explicitly; unpacked,
   a libc++ tree node grew and the heap broke). Passes the gate too.
 

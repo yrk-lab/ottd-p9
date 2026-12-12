@@ -49,6 +49,10 @@ docker run --rm --device /dev/kvm --shm-size=2g -e sys=9front \
 `--shm-size`: each unit is translated in `/dev/shm`, and Docker's
 default of 64 MB is too small for the larger ones.
 
+With `-e arch=386` the toolchain translates and builds for i386 and
+plays goken's gate with `8.openttd` (as `goken386`, against the same
+reference).  The VM tags boot amd64 only.
+
 A named volume on `/ottd-p9/work` starts as a copy of the image's
 `work/` and keeps what the runs build, so the next run is incremental, as
 on a workstation.  Give each tag its own volume: the 9legacy root lives

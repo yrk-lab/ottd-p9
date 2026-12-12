@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""lower [--libc] [--unit] [--names=file] [--strict-align] [--switch32] < cbe.c > plan9.c
+"""lower [--unit] [--strict-align] [--switch32] < cbe.c > plan9.c
 
 What is left of the Plan 9 rewrites of llvm-cbe's C after its -cbe-plan9
 dialect (preamble, attributes, function pointer typedefs, 64-bit
-literals, static constructors): the renames, the per-thread exception
-state, the 32-bit ARM steps, and the prelude.
+literals, static constructors): the per-thread exception state, the
+32-bit ARM steps, and the prelude, which includes rename.h first (the
+C library names: rt/shim/rename.h, rt/shim/unix/rename.h on Linux).
 """
 import re, sys
 s = sys.stdin.read()
-LIBC = "--libc" in sys.argv[1:]
 # --strict-align: the architecture faults on a load or store at an
 # address not a multiple of its size (32-bit ARM: 5e, the Pi's kernel);
 # llvm-cbe's under-aligned accesses go a byte at a time (8.)
@@ -16,65 +16,9 @@ ALIGN = "--strict-align" in sys.argv[1:]
 # --switch32: the compiler switches on 32 bits at most (5c: "switch
 # expression must be integer" for a vlong); a switch on a 64-bit
 # variable is made one on 32 bits (9.)
-SWITCH32 = "--switch32" in sys.argv[1:]	# translated ISO C program: route libc references through libc.c
+SWITCH32 = "--switch32" in sys.argv[1:]
 # --unit: one of separately translated units (build.sh)
 UNIT = "--unit" in sys.argv[1:]
-# ISO C names whose Plan 9 counterparts are missing or have a different ABI
-# (long = 32 bit on Plan 9 amd64); the pthread calls, the program's own
-# threads (thread.c), apart from plan9port's use of glibc's
-RENAMED = """printf fprintf vprintf vfprintf snprintf vsnprintf putc fputc putchar fputs puts fwrite fflush fopen fclose
-getc fgetc getchar fgets perror strtol strtoul atol labs strlen exit stdin stdout stderr main
-stat lstat fstat opendir readdir closedir mkdir remove rename getcwd realpath
-open read write lseek dup close time strerror isatty
-fread fseek fseeko ftell ftello feof ferror clearerr fileno flockfile funlockfile fflush_unlocked ungetc
-getwc ungetwc fputwc vasprintf tan
-socket bind listen accept connect send sendto recv recvfrom setsockopt getsockopt getsockname getpeername
-getaddrinfo freeaddrinfo getnameinfo gai_strerror getifaddrs freeifaddrs select ioctl
-pthread_create pthread_join pthread_detach pthread_self pthread_setname_np pthread_key_create
-pthread_setspecific pthread_getspecific pthread_mutex_init pthread_mutex_destroy pthread_mutex_lock
-pthread_mutex_trylock pthread_mutex_unlock pthread_mutexattr_init pthread_mutexattr_destroy
-pthread_mutexattr_settype pthread_cond_destroy pthread_cond_signal pthread_cond_broadcast
-pthread_cond_wait pthread_cond_timedwait pthread_cond_clockwait""".split()
-# Names Plan 9 libraries define that a program may define too: renamed
-# p_<name> (libdraw's globals)
-PROGRAM = "display font screen _screen".split()
-# --names=file: the architecture's glibc names for calls the runtime
-# knows by others (386, with 64-bit off_t and time_t: lseek64 for lseek,
-# __stat64_time64 for stat), one "glibc's ours" a line, # comments.
-# A file that is not there maps nothing (amd64 has none).
-NAMES = {}
-for a in sys.argv[1:]:
-	if a.startswith("--names="):
-		try:
-			for l in open(a[8:]):
-				w = l.split("#")[0].split()
-				if len(w) == 2:
-					NAMES[w[0]] = w[1]
-				elif w:
-					sys.exit("lower: %s: not a name pair: %s" % (a[8:], l.strip()))
-		except FileNotFoundError:
-			pass
-
-# 0. The architecture's glibc names become the runtime's, before
-#    anything else sees them (never inside string literals)
-if NAMES:
-	ident = re.compile(r"\b(" + "|".join(map(re.escape, NAMES)) + r")\b")
-	parts = re.split(r'("(?:\\.|[^"\\])*")', s)
-	s = "".join(p if i % 2 else ident.sub(lambda m: NAMES[m.group(1)], p) for i, p in enumerate(parts))
-
-# 6. --libc: route the RENAMED names to libc.c's c_ versions
-if LIBC:
-	# rename identifiers only, never inside string literals ("save/autosave/exit.sav")
-	ident = re.compile(r"\b(" + "|".join(RENAMED) + r")\b")
-	parts = re.split(r'("(?:\\.|[^"\\])*")', s)
-	s = "".join(p if i % 2 else ident.sub(r"c_\1", p) for i, p in enumerate(parts))
-	# the program's globals that libdraw has too (C++ does not mangle a
-	# namespace-scope variable's name: OpenTTD's _screen)
-	ident = re.compile(r"\b(" + "|".join(PROGRAM) + r")\b")
-	parts = re.split(r'("(?:\\.|[^"\\])*")', s)
-	s = "".join(p if i % 2 else ident.sub(r"p_\1", p) for i, p in enumerate(parts))
-	# glibc's setjmp is _setjmp: it must be Plan 9's setjmp itself, not a wrapper
-	s = re.sub(r"\b_setjmp\b", "setjmp", s)
 # 7. --unit: each thread has its own exception state (../rt/eh/eh.h,
 #    EH_TLS): __THREW__ is the first field of the thread's, which
 #    eh_self gives
@@ -209,6 +153,7 @@ if ALIGN:
 		accessors += ("static %s p9uld%d(void *p) { uint8_t *b = p; return %s; }\n"
 			"static void p9ust%d(void *p, %s v) { uint8_t *b = p; %s }\n" % (t, n, ld, n, t, st))
 sys.stdout.write(
+	"#include <rename.h>\n"
 	"#include <stdint.h>\n"
 	"#include <limits.h>\n"
 	"#include <math.h>\n"

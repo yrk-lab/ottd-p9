@@ -1,6 +1,7 @@
 # The toolchain image (image/Dockerfile) and its per-system tags: built
 # on each pull request and run through bin/check.sh, goken's gate in
-# the toolchain, each system's VM gate in its own tag; on a tag v*,
+# the toolchain (for amd64 and for 386), each system's VM gate in its
+# own tag; on a tag v*,
 # published as ghcr.io/yrk-lab/ottd-p9:<tag>, :<tag>-9front,
 # :<tag>-9legacy (and latest).
 name: image
@@ -22,16 +23,24 @@ jobs:
         include:
           - target: toolchain
             sys: goken
+            arch: amd64
+            suffix: ''
+          - target: toolchain
+            sys: goken
+            arch: '386'
             suffix: ''
           - target: vm
             sys: 9front
+            arch: amd64
             suffix: -9front
           - target: vm
             sys: 9legacy
+            arch: amd64
             suffix: -9legacy
     env:
       target: ${{ matrix.target }}
       sys: ${{ matrix.sys }}
+      arch: ${{ matrix.arch }}
       image: ottd-p9:check${{ matrix.suffix }}
     steps:
       - uses: actions/checkout@v7
@@ -55,7 +64,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.sys }}
       - name: check
         run: |
-          docker run --rm --device /dev/kvm --shm-size=2g -e sys \
+          docker run --rm --device /dev/kvm --shm-size=2g -e sys -e arch \
             -v ottdwork:/ottd-p9/work "$image" bin/check.sh
       - if: always()
         name: results
@@ -66,10 +75,10 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: results-${{ matrix.sys }}
+          name: results-${{ matrix.sys }}-${{ matrix.arch }}
           path: results/
       - name: publish
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: startsWith(github.ref, 'refs/tags/v') && matrix.arch == 'amd64'
         env:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ github.ref_name }}
