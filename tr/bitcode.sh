@@ -20,7 +20,8 @@
 # buffer pointers, which the Plan 9 runtime does not keep), without
 # __int128.  zlib and liblzma are translated from their sources
 # (translate.sh): with no link to find them by, CMake is told they are
-# there; their headers are the host's, of the same versions.
+# there, with those sources' headers (not the host's /usr/include, which
+# as -isystem would come before libc++'s under ARM's --sysroot).
 . "$(dirname "$0")/../bin/ottddefs.sh"
 
 log=$bc.log
@@ -49,7 +50,9 @@ CXXFLAGS="$irflags -DFMT_USE_INT128=0 -DFMT_USE_FALLBACK_FILE=1" \
 	-DHOST_BINARY_DIR="$work/build-ref" \
 	-DCMAKE_DISABLE_FIND_PACKAGE_LZO=ON \
 	-DCMAKE_DISABLE_FIND_PACKAGE_LibLZMA=OFF \
+	-DZLIB_INCLUDE_DIR="$work/zlib" \
 	-DZLIB_LIBRARY=/dev/null \
+	-DLIBLZMA_INCLUDE_DIR="$work/xz/src/liblzma/api" \
 	-DLIBLZMA_LIBRARY=/dev/null \
 	-DLIBLZMA_HAS_AUTO_DECODER=ON \
 	-DLIBLZMA_HAS_EASY_ENCODER=ON \

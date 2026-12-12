@@ -21,10 +21,12 @@ case amd64
 	O=6
 	tu=$r/work/tu
 	t2=$r/work/out/tu/t2
+	bp=$r/work/build-p9
 case 386
 	O=8
 	tu=$r/work/386/tu
 	t2=$r/work/out/386/tu/t2
+	bp=$r/work/386/build-p9
 }
 o=$tu/obj.9legacy
 out=$r/work/9legacy/out
@@ -51,10 +53,11 @@ if(! mk 'SYS=9legacy' >$out/mk.log >[2=1]){
 echo mk: `{grep -c '^'$O'[cl] ' $out/mk.log} commands
 date
 
-# the data OpenTTD finds next to its executable
+# the data OpenTTD finds next to its executable: the architecture's
+# build's (its language packs carry its own version check)
 for(d in lang ai game baseset media bin){
 	mkdir -p $o/$d
-	bind $data/build-p9/$d $o/$d
+	bind $bp/$d $o/$d
 }
 $o/$O.openttd -h >$out/h.txt >[2=1]
 echo openttd -h status $status
