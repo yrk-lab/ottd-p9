@@ -10,8 +10,8 @@
 # test/vm/run9front.sh and run9legacy.sh (9legacy after the thread
 # test t2, test/unit/tu.sh).  With arch=386 the translation and goken's
 # build are i386's, played against the same reference (amd64's, as the
-# reference build is native) under the name goken386; the VMs boot
-# amd64 only.
+# reference build is native) under the name goken386, and 9legacy boots
+# its 386 kernel; 9front is amd64 only.
 # Exits 1 if any system failed.
 . "$(dirname "$0")/defs.sh"
 # out of the environment: tr/buildtu.sh's sys names the builds it makes
@@ -63,6 +63,12 @@ do
 		} || fail=1
 		;;
 	9front)
+		if [ "$arch" != amd64 ]
+		then
+			warn "9front: amd64 only"
+			fail=1
+			continue
+		fi
 		"$repo/test/vm/run9front.sh" || fail=1
 		;;
 	9legacy)

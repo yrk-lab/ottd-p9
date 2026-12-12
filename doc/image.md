@@ -51,7 +51,8 @@ default of 64 MB is too small for the larger ones.
 
 With `-e arch=386` the toolchain translates and builds for i386 and
 plays goken's gate with `8.openttd` (as `goken386`, against the same
-reference).  The VM tags boot amd64 only.
+reference); the 9legacy tag then boots 9legacy's 386 kernel and builds
+with 8c.  The 9front tag is amd64 only.
 
 A named volume on `/ottd-p9/work` starts as a copy of the image's
 `work/` and keeps what the runs build, so the next run is incremental, as

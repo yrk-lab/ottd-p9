@@ -1,7 +1,7 @@
 # The toolchain image (image/Dockerfile) and its per-system tags: built
 # on each pull request and run through bin/check.sh, goken's gate in
 # the toolchain (for amd64 and for 386), each system's VM gate in its
-# own tag; on a tag v*,
+# own tag (9legacy's for 386 too); on a tag v*,
 # published as ghcr.io/yrk-lab/ottd-p9:<tag>, :<tag>-9front,
 # :<tag>-9legacy (and latest).
 name: image
@@ -36,6 +36,10 @@ jobs:
           - target: vm
             sys: 9legacy
             arch: amd64
+            suffix: -9legacy
+          - target: vm
+            sys: 9legacy
+            arch: '386'
             suffix: -9legacy
     env:
       target: ${{ matrix.target }}
