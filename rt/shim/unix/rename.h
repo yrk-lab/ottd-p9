@@ -3,7 +3,8 @@
  * glibc: tr/build.sh's config.linux), in place of ../rename.h: glibc's
  * own, but main, which mainunix.c calls as c_main after the
  * constructors, the pthread calls, which are the program's threads
- * (thread.c), and the globals libdraw has too.  First glibc's math.h with
+ * (thread.c), the globals libdraw has too, and __THREW__, the thread's
+ * exception state (../rename.h).  First glibc's math.h with
  * the declarations that take pointers out of the way: cbe declares
  * those with void*.
  */
@@ -63,3 +64,7 @@
 #define font p_font
 #define screen p_screen
 #define _screen p__screen
+
+#include <stdint.h>
+extern uintptr_t *eh_self(void);
+#define __THREW__ (*eh_self())

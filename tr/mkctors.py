@@ -2,7 +2,7 @@
 # mkctors ctors.c unit.ctors...
 #	The static constructor table of separately translated units:
 #	__p9_ctors, which the runtime's main calls first, calls each unit's
-#	exported constructors (lower.py --unit) by priority, lowest first,
+#	exported constructors (llvm-cbe -cbe-plan9-unit) by priority, lowest first,
 #	and within a priority in the order of the units (link order).
 #	ctors.c is written only if it changed.
 import sys

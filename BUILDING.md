@@ -140,7 +140,7 @@ What to run for each kind of change, and what it rebuilds:
   the goken build. Rebuilds that object, and the link.
 - A runtime header (`rt/*.h`, `rt/eh/*.h`): the same. Rebuilds the
   runtime objects and the link.
-- The translator (`tr/lower.py`, `tr/*`, llvm-cbe):
+- The translator (`tr/*`, llvm-cbe):
   `tr/buildtu.sh`, then the VM. Every unit is translated again, but only C
   files whose text changed are written, so only those are compiled again.
 - Nothing: anything you run finds everything up to date (ninja, mk).

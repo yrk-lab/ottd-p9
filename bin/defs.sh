@@ -44,7 +44,6 @@ fe=${fe:-cbe}
 export arch	# unit.sh, which mk runs, translates for it
 run=
 ld64=-mlong-double-64
-lowerflags=
 targetflags=	# archflags only the target takes (not a native build)
 case $arch in
 amd64)
@@ -80,12 +79,11 @@ arm)
 	triple=${triple:-armv7-unknown-linux-gnueabihf}
 	targetflags="--sysroot=/usr/arm-linux-gnueabihf -mabi=apcs-gnu -mfloat-abi=hard"
 	archflags="$targetflags -fsigned-char -D_FILE_OFFSET_BITS=64 -D_TIME_BITS=64"
-	cbeflags=
 	ld64=
-	# ARM faults on a misaligned word: llvm-cbe's under-aligned
-	# loads and stores a byte at a time, and 5c switches on 32 bits at
-	# most (plan9/lower.py)
-	lowerflags="--strict-align --switch32"
+	# ARM's kernels fault on a misaligned word: llvm-cbe's
+	# under-aligned loads and stores a byte at a time; 5c switches on
+	# 32 bits at most
+	cbeflags="-cbe-plan9-strict-align -cbe-plan9-switch32"
 	run=qemu-arm
 	;;
 *)

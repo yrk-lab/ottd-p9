@@ -2641,7 +2641,7 @@ c_exit(int status)
 }
 
 int	c_main(int, char**);
-void	__p9_ctors(void);	/* static constructors, emitted by lower.py */
+void	__p9_ctors(void);	/* static constructors: mkctors.py's table */
 void	p9runmain(void (*)(void*), void*);	/* thread9f.c: on a stack the threads share; threadnone.c */
 
 static int	margc;

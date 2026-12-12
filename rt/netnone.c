@@ -40,7 +40,7 @@ netflush(void)
 }
 
 /*
- * The socket calls are renamed c_<name> by lower.py, as is close,
+ * The socket calls are renamed c_<name> by shim/rename.h, as is close,
  * since net.c's must also release a socket.
  */
 

@@ -1,12 +1,15 @@
 /*
- * The C library names of translated code (tr/lower.py's prelude includes
- * this first) that Plan 9's libc lacks or has with another ABI (long is
+ * The C library names of translated code (tr/unit.sh puts this before
+ * llvm-cbe's C) that Plan 9's libc lacks or has with another ABI (long is
  * 32 bits on Plan 9 amd64): libc.c, os.c and net.c define them as c_<name>;
  * the pthread calls are the program's threads (thread.c).  Then the
- * globals Plan 9's libraries have too (libdraw's display), and glibc's
- * _setjmp, which must be Plan 9's setjmp itself.  names.h, the
- * architecture's (shim/<arch>), first maps glibc's other names for some
- * of them (lseek64 for lseek on i386).  Linux's is shim/unix/rename.h.
+ * globals Plan 9's libraries have too (libdraw's display), glibc's
+ * _setjmp, which must be Plan 9's setjmp itself, and __THREW__, which
+ * is the thread's exception state (../eh/eh.h, EH_TLS: the first field
+ * of eh_self's); llvm-cbe's extern declaration of it declares eh_self
+ * again.  names.h, the architecture's (shim/<arch>), first maps glibc's
+ * other names for some of them (lseek64 for lseek on i386) and declares
+ * eh_self.  Linux's is shim/unix/rename.h.
  */
 #include <names.h>
 
@@ -128,3 +131,4 @@
 #define _screen p__screen
 
 #define _setjmp setjmp
+#define __THREW__ (*eh_self())

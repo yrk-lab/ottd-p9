@@ -87,7 +87,7 @@ what changed. `buildtu.sh` drives it (`../tr/build.sh`), into `work/tu`:
 
 - `trans.mk` (plan9port's mk, on Linux): each unit's symbol table (`symtab.py`), then, outside mk, the
   shared symbols' homes (`homes.py`), then each unit's translation (`unit.sh`: `localize.py`, the exception
-  lowering, llvm-cbe, `lower.py --unit`), its steps in `/dev/shm`, its C file written only if it changed;
+  lowering, llvm-cbe in Plan 9's dialect after `#include <rename.h>`), its steps in `/dev/shm`, its C file written only if it changed;
 - `invoke.c` (the union of the units' exception wrappers, `mergeinvoke.py`) and `ctors.c` (the constructor
   table, `mkctors.py`), also written only if they changed;
 - `mkfile` (mk on 9front, plan9port's on Linux): `mk SYS=goken` or `mk SYS=9front`, each with its
@@ -120,7 +120,7 @@ Three systems build the same tree, each into its own object directory:
 
 Names the Plan 9 libraries define as well as the program: libdraw's `display`, `font`, `screen` and
 `_screen` (OpenTTD has a global `_screen`; C++ does not mangle namespace-scope variables) are renamed
-`p_<name>` by lower.py. 9front's libc has no `openat`, goken's does: `os9f.c` is linked on 9front only.
+`p_<name>` by `rt/shim/rename.h`. 9front's libc has no `openat`, goken's does: `os9f.c` is linked on 9front only.
 
 ## Sockets: the dedicated server takes a client (2026-11-26)
 
@@ -135,7 +135,7 @@ the blocked read keeps the conversation open (tried: the peer never sees end of 
 The system part is a file of its own, as rd's TLS (`tls9f.c`/`tlsp9p.c`): `net9f.c` on 9front (helpers are
 rfork(RFMEM) processes, UDP is /net's header mode, names go to /net/cs) and `netp9p.c` with plan9port
 (threads, udpread/udpwrite), behind `net.h`. goken has no dial or announce: its builds link `netnone.c`,
-the failing stubs. lower.py renames the whole socket API (and close, ioctl) to `c_<name>`, so ours never take
+the failing stubs. `rt/shim/rename.h` renames the whole socket API (and close, ioctl) to `c_<name>`, so ours never take
 the place of the C library's, which plan9port's lib9 uses.
 
 Tests (`../test/unit/net/sock.c`: listen, non-blocking accept, connect, data both ways, end of stream,
@@ -211,7 +211,7 @@ Why zlib first (a comparison of current zlib and xz 5.8.4):
 | SIMD, CPU detection | none in the core | CLMUL CRC with cpuid and `__attribute__((target))`, SSE2 in memcmplen.h, ARM64 CRC: each must be switched off, or it becomes vector code the translator cannot take |
 | style | plain portable C89 | C99 with many platform switches |
 
-Why zlib, which is C already, still goes through the pipeline (clang -> IR -> cbe -> lower.py -> 6c) instead
+Why zlib, which is C already, still goes through the pipeline (clang -> IR -> cbe -> 6c) instead
 of being compiled by 6c from its own sources: there is nothing to translate from C++, but compiling it natively
 would split the program into two ABIs. The translated OpenTTD is compiled for LP64 and lays out z_stream with
 64-bit uLong fields (total_in, total_out, adler); zlib compiled by 6c has a 32-bit uLong (Plan 9's long), so the

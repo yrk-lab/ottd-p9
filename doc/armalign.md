@@ -1,6 +1,7 @@
 # Unaligned accesses on the Pi: a study, not adopted
 
-2026-12-10.  Whether `lower.py --strict-align`, which makes llvm-cbe's
+2026-12-10.  Whether `lower.py --strict-align` (now llvm-cbe's
+-cbe-plan9-strict-align), which makes llvm-cbe's
 under-aligned loads and stores byte-wise on arm, could be narrowed to
 what the hardware faults on.  It was tried (1a07119), measured and
 reverted: no speed gain.  What was learnt is kept here.

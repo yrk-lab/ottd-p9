@@ -19,9 +19,10 @@ builds the phase0 trees with 9front's 5c and 5l and runs them under
 took two fixes, which goken under qemu-arm did not show: a new
 thread's first frame (thread9f.c: arm's longjmp jumps, it does not
 return; cabi.h's Launchwords) and misaligned loads and stores, which
-5e faults on (lower.py --strict-align: llvm-cbe's under-aligned
+5e faults on (llvm-cbe -cbe-plan9-strict-align: under-aligned
 accesses a byte at a time).  The Pi does unaligned 16- and 32-bit
-accesses; narrowing --strict-align to that gained nothing (armalign.md).
+accesses; narrowing -cbe-plan9-strict-align to that gained nothing
+(armalign.md).
 
 Steps 3 and 4 are done.  run5e.sh now runs in a p9vm machine, instance
 arm9f (arm9l, 9legacy, is made too), its work in work/armrun/arm9f bound
@@ -30,7 +31,7 @@ not written.  FreeType's layout for arm is i386's, and 5c's is the
 same (sysroot/layoutir.py reads clang's from the IR: there is no ARM
 linker here).  arch=arm tr/translate.sh and tr/buildtu.sh
 translate and link the game; 5c switches on 32 bits at most, so
-lower.py --switch32 narrows llvm-cbe's 64-bit switches.  Under
+llvm-cbe -cbe-plan9-switch32 narrows its 64-bit switches.  Under
 qemu-arm the goken build plays the Phase 1 gate (100000 ticks) to the
 native build's saves, byte for byte.  game.rc builds the game with
 9front's 5c and 5l in arm9f and plays the gate under 5e (1000 ticks):
@@ -45,7 +46,7 @@ not written.  FreeType's layout for arm is i386's, and 5c's is the
 same (sysroot/layoutir.py reads clang's from the IR: there is no ARM
 linker here).  arch=arm tr/translate.sh and tr/buildtu.sh
 translate and link the game; 5c switches on 32 bits at most, so
-lower.py --switch32 narrows llvm-cbe's 64-bit switches.  Under
+llvm-cbe -cbe-plan9-switch32 narrows its 64-bit switches.  Under
 qemu-arm the goken build plays the Phase 1 gate (100000 ticks) to the
 native build's saves, byte for byte.  game.rc builds the game with
 9front's 5c and 5l in arm9f and plays the gate under 5e (1000 ticks):
