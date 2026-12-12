@@ -24,7 +24,8 @@
 #	Names are mangled as llvm-cbe does (CBEMangle), and struct types
 #	(literal { ptr, i8 } or named %T) get a C struct with the LLVM layout:
 #	explicit padding, packed, as cbe -cbe-explicit-padding lays out its own.
-#	See eh.h.
+#	The lowering's own value names are numbered again, in order (see
+#	below).  See eh.h.
 import hashlib
 import re
 import sys
@@ -275,6 +276,27 @@ for i, line in enumerate(lines):
 	lines[i] = line[:m.start()] + 'call %s @"%s"(%s)%s\n' % (ret, spec, ", ".join(args), rest.rstrip("\n"))
 for spec, (ret, params) in byval.items():
 	lines.append('declare %s @"%s"(%s)\n' % (ret, spec, ", ".join(params)))
+
+# the lowering's own value names (%fmcN, %pair0N, %pair1N, %tempret0N)
+# are numbered in an order that changes from run to run (LLVM 17 walks
+# a set of landing pads by address): number them by first appearance
+# in each function, so the same IR gives the same C
+ehre = re.compile(r"%(fmc|pair0|pair1|tempret0)(\d*)(?![\w.])")
+seen = {}
+for i, line in enumerate(lines):
+	if line.startswith("define "):
+		seen = {}
+	if "%" not in line or line.startswith(("declare ", ";")):
+		continue
+	def canon(m):
+		return seen.setdefault(m.group(0), "%%%s.%d" % (m.group(1), len(seen)))
+	lines[i] = ehre.sub(canon, line)
+# and declares its __cxa_find_matching_catch_<n> in the same order:
+# sorted, without their attribute groups (numbered in that order)
+fmcre = re.compile(r"declare .*@__cxa_find_matching_catch_\d+\(")
+at = [i for i, l in enumerate(lines) if fmcre.match(l)]
+for i, l in zip(at, sorted(re.sub(r" #\d+$", "", lines[i].rstrip("\n")) + "\n" for i in at)):
+	lines[i] = l
 open(sys.argv[2], "w").writelines(lines)
 
 funcs = []
