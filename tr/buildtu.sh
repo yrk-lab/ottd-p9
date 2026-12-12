@@ -14,10 +14,12 @@ case $arch in
 amd64)
 	ir=$work/tr/ir
 	d=$work/tu
+	bc=$work/build-p9
 	;;
 *)
 	ir=$work/$arch/tr/ir
 	d=$work/$arch/tu
+	bc=$work/$arch/build-p9
 	;;
 esac
 # units.txt names the IR by its real path: work/tr may be a link
@@ -34,12 +36,13 @@ cmp -s "$d/program.new" "$d/program" || mv "$d/program.new" "$d/program"
 rm -f "$d/program.new"
 
 "$repo/tr/build.sh" "$d/program" "$d" openttd || exit
-# the data directories next to the binaries, as for the Linux builds
+# the data directories next to the binaries, as for the Linux builds,
+# from the architecture's bitcode build (bitcode.sh)
 for o in "$d"/obj.goken "$d"/obj.linux
 do
 	test -d "$o" || continue
 	for x in lang ai game baseset media bin
 	do
-		ln -sfn "$work/build-p9/$x" "$o/$x"
+		ln -sfn "$bc/$x" "$o/$x"
 	done
 done
