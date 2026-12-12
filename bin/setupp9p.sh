@@ -4,11 +4,11 @@
 . "$(dirname "$0")/defs.sh"
 
 # X11's headers for devdraw (test/p9p/run.sh's window), and a display
-# without one (xvfb) and xdotool for run.sh's input
+# without one (xvfb), xdotool and bc for run.sh's input and timing
 PLAN9=${PLAN9:-${HOME?}/plan9}
 sudo apt-get install -y --no-install-recommends \
 	gcc libc6-dev libx11-dev libxt-dev libxext-dev libfontconfig1-dev perl \
-	xvfb xauth xdotool >/dev/null || exit
+	xvfb xauth xdotool bc >/dev/null || exit
 if ! test -d "$PLAN9"
 then
 	git init -q "$PLAN9" || exit
