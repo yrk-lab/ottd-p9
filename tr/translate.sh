@@ -11,7 +11,7 @@ out= work=
 out= work=
 . "$(dirname "$0")/../bin/ottddefs.sh"
 
-# zlib's library sources, translated with the program (doc/phase2.md)
+# zlib's library sources, translated with the program (doc/plan9.md)
 zlibsrcs='adler32 compress crc32 deflate gzclose gzlib gzread gzwrite infback inffast inflate inftrees trees uncompr zutil'
 
 # liblzma, configured down with its own CMake build (only its compile

@@ -59,7 +59,7 @@ comes with libc++abi's typeinfo code, which the exception runtime needs anyway.
    links, and on real 9front (QEMU/KVM, `test/vm/run9front.sh`) it plays both phase 1 gate scenarios with the null
    video driver for 100000 ticks, byte-identical to the stock build. Sockets run on Plan 9 dial/announce
    (`rt/net.c`, system parts net9f.c/netp9p.c): `openttd -D` on 9front takes a stock Linux client,
-   which joins and plays with no desync. The Phase 2 gate passes. Details: `doc/phase2.md`.
+   which joins and plays with no desync. The Phase 2 gate passes. Details: `doc/plan9.md`.
    Earlier (2026-11-26, `phase2/`): the translated OpenTTD, split into 32 units (`split.py`), compiles with goken
    6c without errors; 6l lacked 140 C-library symbols, 123 since zlib is translated with the program (`missing.txt`:
    stdio, locale, wide chars, float math, pthreads, OS, sockets). With zlib inside and liblzma off, the phase 1 gate
@@ -70,7 +70,7 @@ comes with libc++abi's typeinfo code, which the exception runtime needs anyway.
    liblzma needs a 77-switch config.h and has threads, CLMUL/cpuid and SSE2 paths to turn off), while liblzma is what
    reads modern saves. zlib goes through the whole pipeline although it is C already: compiled natively by 6c it
    would have a 32-bit uLong (a different z_stream than the LP64 program uses) and its gz* calls would bypass the
-   POSIX shims. Comparison and reasons: `doc/phase2.md`.
+   POSIX shims. Comparison and reasons: `doc/plan9.md`.
 2.5. **Per-unit translation (added 2026-11-26, before Phase 3).** Keep the source's structure: one OpenTTD `.cpp`
    becomes one `.c` and one object, and a generated mkfile rebuilds only what changed (p9p `mk` on Linux, `mk` on
    9front). Why: the whole-program link made every change rewrite 2-3 GB (the linked module, ~150 MB, several times;
@@ -92,7 +92,7 @@ comes with libc++abi's typeinfo code, which the exception runtime needs anyway.
    Built-in sprite font, null sound, 32bpp-optimized blitter, OpenGFX base set.
    **Status 2026-11-27:** the driver plays on 9front's bare screen and with plan9port: menus, new game, world
    generation, the running game, mouse and keyboard (held keys on 9front), checked by scripted input (QEMU's
-   monitor on 9front, xdotool on Linux) and timed screenshots (`doc/phase3.md`). The shim stayed in the same
+   monitor on 9front, xdotool on Linux) and timed screenshots (`doc/drivers.md`). The shim stayed in the same
    process (libdraw is native C linked with the translated game; no split process was needed).
    **Done 2026-11-27:** also in a rio window (resize), the title game (liblzma, #8), sound and music (#9: /dev/audio,
    MIDI through games/dmid | games/opl3), and the dedicated server's client drop fixed (#7).

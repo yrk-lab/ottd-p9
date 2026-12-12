@@ -61,6 +61,10 @@ Any script runs the same way, for example a shell in the container:
 docker run --rm -it --shm-size=2g -v ottdwork:/ottd-p9/work ottd-p9 bash
 ```
 
+In the OpenTTD fork's CI the tree to test is a commit of the fork:
+`p9rev=<sha>` makes `setupottd.sh` fetch it and `prep.sh` check it out
+in place of the `plan9-<tag>` branch.
+
 ## Publishing
 
 `.github/workflows/image.yml` builds the three images on each pull

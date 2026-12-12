@@ -5,6 +5,10 @@ change without redoing everything, testing it on 9front and 9legacy, and making
 the bundles. The why behind each step is in `doc/plan.md` and the other docs in `doc/`;
 this file is only the how.
 
+The toolchain image (image/Dockerfile, doc/image.md) holds what section 1
+installs, and its `bin/check.sh` runs sections 2 and 3 and the gates of
+section 5; the commands below work the same inside it.
+
 Everything on the Linux side runs in WSL2 (Ubuntu 24.04 or 26.04) or on Linux,
 from a checkout of this repository. Paths below are relative to the checkout's
 top. Each script's own header comment lists its settings (environment variables
@@ -210,7 +214,7 @@ ticks=100 gui=1 guishots="20 40" test/vm/run9front.sh
 ```
 
 The GUI tests with scripted input (`guiinput=test/gui/*.input`) are listed in
-`doc/phase3.md`; use `ticks=100` with them, as there, since they are not gate
+`doc/drivers.md`; use `ticks=100` with them, as there, since they are not gate
 runs.
 
 ### 5.2 9legacy
@@ -253,7 +257,7 @@ default 100000), runs the thread test t2 ten times and a dedicated server that
 the stock client joins; `run9legacy.sh` then compares the saves with the
 reference. Output in `work/9legacy/out.txt` and printed; the console in
 p9vm's `work/ottdl/console`. `keep=1` keeps the VM up for
-`vmport=17020 test/vm/vmsh`. GUI runs as in `doc/phase5.md` (`gui=1 ...`).
+`vmport=17020 test/vm/vmsh`. GUI runs as in `doc/9legacy.md` (`gui=1 ...`).
 
 ### 5.3 Smaller tests
 
