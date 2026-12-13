@@ -297,9 +297,14 @@ libc++ (`-lib`) and zlib and liblzma (`-c`), then `edg/prelink.py`, which
 gives each template instance that some unit uses and no unit defines to one
 unit that instantiates it (6l has no COMDAT), then `edg/stage.py`.
 `edg/gkcheck.py` compiles the C with goken's 6c on Linux, a quick check before
-the VM. At the gate's 100000 ticks the EDG build took 12.9 s for the world
-scenario and 18.6 s for regression, against 9.4 s and 10.7 s for cbe's (msi,
-medians of three).
+the VM. cpfe runs with its inliner, except for `src/main_gui.cpp` and
+`src/toolbar_gui.cpp` (`NOINLINE` in `edg/translate.py`): inlined, their
+hotkey lists' initializers are one expression of more than the 500 comma
+operands 6c takes ("comma list overflow"). At the gate's 100000 ticks the EDG
+build took 9.0 s for the world scenario and 11.4 s for regression, against
+8.2 s and 9.6 s for cbe's; without the inliner, 10.5 s and 13.6 s (msi, one
+boot, the three builds interleaved, medians of three). Its `6.openttd` is
+335 MB (345 MB without the inliner), cbe's 50 MB.
 
 ## 6. Bundles
 

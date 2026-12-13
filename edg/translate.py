@@ -40,6 +40,11 @@ FLAGS = ["--edg_base_dir", E9 + "/edg/base", "--target", "plan9_" + OBJ,
 FLAGS = [f for f in FLAGS if f not in os.environ.get("CPFEDROP", "").split()]	# and flags to leave out
 FLAGS += os.environ.get("CPFEX", "").split()	# extra cpfe flags for a trial
 
+# Units translated without EDG's inliner: their hotkey lists' static
+# initializers, inlined, become one expression of more than 500 comma
+# operands, more than 6c takes ("comma list overflow", cc/com.c)
+NOINLINE = {"src/main_gui.cpp", "src/toolbar_gui.cpp"}
+
 def units():
 	cc = json.load(open(W + "/build-p9/compile_commands.json"))
 	for e in cc:
@@ -76,6 +81,8 @@ def one(u):
 		cmd = [CPFE] + opts + ["--gen_c_file_name", out, f]
 	else:
 		cmd = [CPFE] + FLAGS + opts + ["--gen_c_file_name", out, f]
+		if rel in NOINLINE:
+			cmd[1:1] = ["--no_inlining"]
 		if os.path.exists(out[:-2] + ".ext"):	# instances it defines for the others (prelink.py)
 			cmd[1:1] = ["--kencc_extern_instances", out[:-2] + ".ext"]
 	r = subprocess.run(cmd, capture_output=True, text=True)
