@@ -20,10 +20,10 @@ E9 = WORK + "/edg9"		# edg9: cpfe's configuration, headers, runtime
 EDG = WORK + "/edgcpp"		# EDG with edg9's patches (yrk-lab/edgcpp)
 CPFE = os.environ.get("CPFE", EDG + "/build/plan9/bin/cpfe")
 NINE = os.environ.get("nine", os.environ["HOME"] + "/9front") + "/root"	# its /sys/include, /$objtype/include
-LIBCXX = WORK + "/edg-libcxx"	# libc++'s headers, edg9's patch and ours (libcxx.diff)
+LIBCXX = WORK + "/edg-libcxx"	# libc++'s headers with edg9's patches
 LLVM = WORK + "/llvm-src"
 FLAGS = ["--edg_base_dir", E9 + "/edg/base", "--target", "plan9_" + OBJ,
-	"--c++20", "--kencc_packed_layout", "--no_inlining", "--no_auto_instantiation", "--instantiate", "local",
+	"--c++20", "--kencc_packed_layout", "--no_auto_instantiation", "--instantiate", "local",
 	"--clang", "--clang_version", "170000", "--preinclude", "u.h",
 	"-D_Noreturn=",
 	"--preinclude", HERE + "/include/ottd9.h",
@@ -39,6 +39,11 @@ FLAGS = ["--edg_base_dir", E9 + "/edg/base", "--target", "plan9_" + OBJ,
 
 FLAGS = [f for f in FLAGS if f not in os.environ.get("CPFEDROP", "").split()]	# and flags to leave out
 FLAGS += os.environ.get("CPFEX", "").split()	# extra cpfe flags for a trial
+
+# Units translated without EDG's inliner: their hotkey lists' static
+# initializers, inlined, become one expression of more than 500 comma
+# operands, more than 6c takes ("comma list overflow", cc/com.c)
+NOINLINE = {"src/main_gui.cpp", "src/toolbar_gui.cpp"}
 
 def units():
 	cc = json.load(open(W + "/build-p9/compile_commands.json"))
@@ -76,6 +81,8 @@ def one(u):
 		cmd = [CPFE] + opts + ["--gen_c_file_name", out, f]
 	else:
 		cmd = [CPFE] + FLAGS + opts + ["--gen_c_file_name", out, f]
+		if rel in NOINLINE:
+			cmd[1:1] = ["--no_inlining"]
 		if os.path.exists(out[:-2] + ".ext"):	# instances it defines for the others (prelink.py)
 			cmd[1:1] = ["--kencc_extern_instances", out[:-2] + ".ext"]
 	r = subprocess.run(cmd, capture_output=True, text=True)
@@ -97,7 +104,7 @@ RT = """array_del array_del_aligned array_new array_new_aligned
 	sized_del sized_del_aligned static_init stdexcept throw typeinfo
 	vars vec_cctor vec_newdel vla_alloc""".split()
 RTFLAGS = ["--edg_base_dir", E9 + "/edg/base", "--target", "plan9_" + OBJ,
-	"--c++20", "--kencc_packed_layout", "--no_inlining",
+	"--c++20", "--kencc_packed_layout",
 	"--deprecated_string_conv", "-D_Noreturn=",
 	"--sys_include", E9 + "/include",
 	"--sys_include", EDG + "/include_c++",
@@ -119,7 +126,7 @@ LIBFLAGS = ["-D_LIBCPP_BUILDING_LIBRARY", "-I" + LLVM + "/libcxx/src",
 
 # C: cpfe's C mode over the same headers (stdarg is u.h's macros)
 CFLAGS = ["--edg_base_dir", E9 + "/edg/base", "--target", "plan9_" + OBJ,
-	"--c11", "--clang", "--clang_version", "170000", "--no_stdarg_builtin", "--kencc_packed_layout", "--no_inlining",
+	"--c11", "--clang", "--clang_version", "170000", "--no_stdarg_builtin", "--kencc_packed_layout",
 	"-D_Noreturn=", "--preinclude", "u.h",
 	"--preinclude", HERE + "/include/ottd9c.h",
 	"--sys_include", E9 + "/include",

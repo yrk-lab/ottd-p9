@@ -42,9 +42,10 @@ p9vmrev=${p9vmrev:-92da1e722b6a3f96f170b18be3834f8203b6d183}
 
 # fe=edg, the second front end: EDG's cpfe translates C++ to C
 # itself (edg/).  edg9 holds cpfe's Plan 9 configuration, C headers,
-# runtime and libc++ patch; edgcpp is EDG with edg9's patches applied,
-# a branch for each (plan9-all: all of them)
+# runtime and libc++ patches; edgcpp is EDG with edg9's patches applied,
+# a branch for each fix, and edg9-main: all of them, as edg9's main at
+# edg9rev applies them
 edg9git=${edg9git:-https://github.com/yrk-lab/edg9}
-edg9rev=${edg9rev:-be1ff81412f6f55219e0e91e61b6a26e221d20fb}
+edg9rev=${edg9rev:-5050433a1afda43e8d5ffa51dc0ebcac491d99a1}
 edgcppgit=${edgcppgit:-https://github.com/yrk-lab/edgcpp}
-edgcpprev=${edgcpprev:-8d725d9727fe4f76d33829d42b18078dfc6254e8}
+edgcpprev=${edgcpprev:-8ca7ddbae78237e21ed68d6062d0fa169c3734b3}
