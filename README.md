@@ -32,7 +32,8 @@ Where things are:
 	image/	the toolchain image
 	doc/	how each part works: translator.md, plan9.md,
 		drivers.md, server.md, 9legacy.md, arm.md, image.md,
-		srcbundle.md; plan.md is the original plan
+		srcbundle.md, upstream.md; plan.md is the original
+		plan
 
 The patches to OpenTTD are topic branches of the fork
 https://github.com/yrk-lab/OpenTTD (plan9-<release> merges them), the
