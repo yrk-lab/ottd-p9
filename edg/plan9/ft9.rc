@@ -1,0 +1,68 @@
+#!/bin/rc
+# ft9.rc FREETYPE FT9: FreeType's public headers in 6c's data model,
+# for the translation, in FT9/include (sysroot/ft9.sh, on Plan 9).
+# cpfe's long is 64 bits, 6c's (FreeType's library) 32: every long
+# that is not part of long long becomes int, size_t unsigned int,
+# FT_PtrDist int, FT_SIZEOF_LONG 4; zlib and LZW are off, as in the
+# native build.  On amd64 FT_Size_Metrics gets ft9.sh's explicit pad.
+rfork e
+ft=$1
+o=$2.new
+if(! test -f $ft/include/ft2build.h){
+	echo ft9.rc: no FreeType headers in $ft >[1=2]
+	exit nofreetype
+}
+rm -rf $o
+mkdir -p $o/include
+dircp $ft/include $o/include || exit dircp
+# no \b in Plan 9's regular expressions: the characters around the
+# word instead, twice for words that share one
+w='([^A-Za-z0-9_]|^|$)'
+fn word {
+	e='s/'$w$1$w'/\1'$2'\2/g'
+	re=($re -e $e -e $e)
+}
+re=(-e 's/long long/LONG_LONG_/g')
+word long int
+re=($re -e 's/LONG_LONG_/long long/g')
+word size_t 'unsigned int'
+word ULONG_MAX UINT_MAX
+word LONG_MAX INT_MAX
+word LONG_MIN INT_MIN
+re=($re -e 's/(#define ft_ptrdiff_t +)ptrdiff_t/\1int/')
+for(f in `{walk -f $o/include | grep '\.h$'}){
+	sed $re $f >$f.x && mv $f.x $f || exit sed
+}
+# 6c rounds every struct up to a multiple of 8 bytes, clang does not
+if(~ $objtype amd64){
+	f=$o/include/freetype/freetype.h
+	awk '
+		/typedef struct  FT_Size_Metrics_/ { inside = 1 }
+		{ print }
+		inside && /^ *FT_Pos *max_advance;/ {
+			print "    FT_Int     pad6c_;      /* 6c: 32 bytes */"
+			inside = 0
+		}
+	' $f >$f.x && mv $f.x $f
+	if(! grep -s pad6c_ $f){
+		echo ft9.rc: FT_Size_Metrics not padded >[1=2]
+		exit pad
+	}
+}
+f=$o/include/freetype/config/integer-types.h
+awk '
+	!done && /^#ifndef FT_SIZEOF_LONG$/ {
+		print "#define FT_SIZEOF_LONG  ( 32 / FT_CHAR_BIT )"
+		done = 1
+	}
+	{ print }
+' $f >$f.x && mv $f.x $f
+if(! grep -s 'define FT_SIZEOF_LONG  . 32' $f){
+	echo ft9.rc: FT_SIZEOF_LONG not set >[1=2]
+	exit sizeof
+}
+f=$o/include/freetype/config/ftoption.h
+sed '/#define FT_CONFIG_OPTION_USE_(LZW|ZLIB)/s,^,// ,' $f >$f.x &&
+	mv $f.x $f
+rm -rf $2
+mv $o $2

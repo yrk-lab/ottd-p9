@@ -1,0 +1,16 @@
+#!/bin/rc
+# cpfe.rc NAME SOURCE FLAGS...: $CPFE translates SOURCE into NAME.c,
+# its messages in NAME.log; no NAME.c if it fails (translate.mk).
+# NAME.c appears only when whole, so a stopped mk can be run again.
+rfork e
+t=$1
+src=$2
+shift 2
+mkdir -p `{basename -d $t}
+rm -f $t.c.new
+if(! $CPFE $* --gen_c_file_name $t.c.new $src >$t.log >[2=1]){
+	rm -f $t.c.new
+	echo FAIL $t: $t.log
+	exit fail
+}
+mv $t.c.new $t.c

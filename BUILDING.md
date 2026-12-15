@@ -302,9 +302,63 @@ the VM. cpfe runs with its inliner, except for `src/main_gui.cpp` and
 hotkey lists' initializers are one expression of more than the 500 comma
 operands 6c takes ("comma list overflow"). At the gate's 100000 ticks the EDG
 build took 9.0 s for the world scenario and 11.4 s for regression, against
-8.2 s and 9.6 s for cbe's; without the inliner, 10.5 s and 13.6 s (msi, one
+8.2 s and 9.6 s for cbe's; without the inliner, 10.5 s and 13.6 s (one
 boot, the three builds interleaved, medians of three). Its `6.openttd` is
 335 MB (345 MB without the inliner), cbe's 50 MB.
+
+### 5.5 fe=edg on 9front itself
+
+With a cpfe built for Plan 9 (edg9's `doc/native.md`), the translation runs
+on 9front too, and no Linux machine is needed after the first build. What
+stays from Linux is what clang makes: `work/build-p9/generated` and
+`work/build-p9/lang` (copy them over), and the list of the game's units,
+kept in the repository as `edg/plan9/units.game`. It needs:
+
+- cpfe in `$home/bin/$objtype`, and the 6c, 6l and ar that know DUPOK
+  (edg9's `doc/system.md`);
+- edg9 as it builds `mk 'dupok=1'` (newer than the pins' edg9rev, which
+  is for the prelinked Linux build), EDG with edg9's patches, libc++ 17's
+  headers as edg9's `libcxx/mkfile` installs them, and an llvm-project
+  tree at llvmorg-17.0.6 for libc++'s sources;
+- in `work/`: `src-p9` (the fork at the pins' revision), `zlib` and `xz`
+  (their pinned releases), as `bin/setupottd.sh` lays them out; `hget` of
+  GitHub's tar.gz archives does;
+- FreeType built natively by its own mkfile (`builds/plan9`).
+  `edg/plan9/ft9.rc`, which `translate.mk` runs, makes `work/ft9` from
+  its headers as `sysroot/ft9.sh` does on Linux: cpfe's long is 64 bits,
+  6c's 32, and the game's calls into FreeType must agree with the library.
+
+```
+# in the repository's root; paths where they differ from work/'s
+mk -k -f edg/plan9/translate.mk 'E9='$home/src/edg9 'EDG='$home/src/edg \
+	'LIBCXX='$home/lib/libcxx17 'LLVM='$home/src/llvm-project \
+	'FT='$home/src/freetype-2.15.0
+# then the same build as above, from the translated C
+r=`{pwd}
+mkdir -p work/edg/obj.9front
+cd work/edg/obj.9front
+mk -f $r/edg/plan9/mkfile 'R='$r 'E9='$home/src/edg9 \
+	'FT='$home/src/freetype-2.15.0
+# installed for one user: the game's data in $home/lib/openttd (lang
+# and baseset, as a bundle has them)
+cp 6.openttd $home/bin/$objtype/openttd
+```
+
+(rc reads `=` in an argument as an assignment: hence the quotes.)
+
+Here each unit puts out the template instances it uses under
+`#pragma dupok` (`--kencc_dupok --instantiate used`) and 6l keeps one copy,
+so `edg/prelink.py` is not needed. For the same reason libc++'s
+`functional.cpp` is left out: it is only bad_function_call's destructor,
+which each unit that uses the class defines as well. `edg/plan9/cpfe.rc`
+writes a unit's C only once it is whole, so a stopped `mk` can be started
+again and goes on where it was.
+
+On a 2011 laptop (2 cores, 4 threads), one cpfe at a time, paused
+whenever a core reached 80 C, the translation took about 100 minutes and
+the build with 6c and 6l about 5; `6.openttd` is 140 MB. The gate's world
+scenario (seed 1234567, 2000 ticks, as `test/arm/game.rc` plays it) left
+a save that `test/gate/savenorm.py` makes identical to the cbe build's.
 
 ## 6. Bundles
 

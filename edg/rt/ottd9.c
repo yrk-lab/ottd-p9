@@ -249,7 +249,10 @@ _exit(int status)
 }
 
 /* infinity and NaN for cpfe's generated code, which declares them
-   double (zz-ottd-inf.diff): Plan 9's compilers make neither as constants */
+   double (zz-ottd-inf.diff): Plan 9's compilers make neither as constants.
+   DUPOK: both edg9's runtime and a program's may define them */
+#pragma dupok __edg9_inf
+#pragma dupok __edg9_nan
 uvlong	__edg9_inf = 0x7ff0000000000000ULL;
 uvlong	__edg9_nan = 0x7ff8000000000000ULL;
 
