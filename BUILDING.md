@@ -339,10 +339,15 @@ mkdir -p work/edg/obj.9front
 cd work/edg/obj.9front
 mk -f $r/edg/plan9/mkfile 'R='$r 'E9='$home/src/edg9 \
 	'FT='$home/src/freetype-2.15.0
-# installed for one user: the game's data in $home/lib/openttd (lang
-# and baseset, as a bundle has them)
-cp 6.openttd $home/bin/$objtype/openttd
+# as $home/bin/$objtype/openttd; its data (lang and baseset, as a
+# bundle has them) in $home/lib/openttd
+mk -f $r/edg/plan9/mkfile 'R='$r 'E9='$home/src/edg9 \
+	'FT='$home/src/freetype-2.15.0 install
 ```
+
+`mk install` puts the game in the user's home unless BIN names another
+directory; `'BIN=/'$objtype/bin/games` installs it for every user, with
+the data in /sys/lib/openttd.
 
 (rc reads `=` in an argument as an assignment: hence the quotes.)
 

@@ -74,3 +74,11 @@ ctors.$O: ${GAME:%=$OUT/%.$O} libcxx.a$O libc.a$O ottd.ottd9.$O
 # libraries have been searched
 $O.openttd: rt.main.$O ${GAME:%=$OUT/%.$O} ctors.$O libcxx.a$O libc.a$O $FT/libfreetype.a$O libp9.a$O librt.a$O
 	$LD $LDFLAGS -o $target $prereq
+
+# mk install: the game as $BIN/openttd, by default in the user's home
+# (mk 'BIN=/'$objtype/bin/games install for every user).  It finds its
+# data in $home/lib/openttd, or in /sys/lib/openttd for every user.
+BIN=$home/bin/$objtype
+install:V: $O.openttd
+	mkdir -p $BIN
+	cp $O.openttd $BIN/openttd
