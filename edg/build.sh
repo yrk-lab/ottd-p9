@@ -1,16 +1,16 @@
 #!/bin/bash
-# build: translate OpenTTD with EDG's cpfe for the Plan 9 build (fe=edg)
+# build: translate OpenTTD with EDG's cpfe for the Plan 9 build (cxx=edg)
 # usage: edg/build.sh
 
 # After bin/setupedg.sh and tr/bitcode.sh (whose compile_commands.json
 # gives the units and their flags): the game, EDG's runtime, libc++,
 # zlib and liblzma to C (translate.py, into work/edg/out/amd64), the
 # template instances no unit defines given to one each (prelink.py),
-# the unit lists (stage.py).  test/vm/run9front.sh with fe=edg
+# the unit lists (stage.py).  test/vm/run9front.sh with cxx=edg
 # compiles and tests it on 9front.  Every unit is translated again each
 # run, about 8 minutes on 16 processors; $NPROC jobs at a time.
 . "$(dirname "$0")/../bin/defs.sh"
-[ "$arch" = amd64 ] || fatal 'fe=edg is amd64 only'
+[ "$arch" = amd64 ] || fatal 'cxx=edg is amd64 only'
 test -x "$work/edgcpp/build/plan9/bin/cpfe" || fatal 'no cpfe: run bin/setupedg.sh'
 test -f "$work/build-p9/compile_commands.json" || fatal 'no work/build-p9: run tr/bitcode.sh'
 export objtype=amd64

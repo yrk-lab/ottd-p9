@@ -1,4 +1,4 @@
-# mkfile: OpenTTD from what cpfe translated (fe=edg), on Plan 9
+# mkfile: OpenTTD from what cpfe translated (cxx=edg), on Plan 9
 # usage: cd $R/work/edg/obj.$SYS; mk -f $R/edg/plan9/mkfile R=$R
 
 # The translation (work/edg/out/$objtype: the game, EDG's runtime,

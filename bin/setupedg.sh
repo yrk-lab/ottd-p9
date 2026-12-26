@@ -1,5 +1,5 @@
 #!/bin/bash
-# setupedg: cpfe, edg9 and the libc++ headers for fe=edg, about 5 minutes
+# setupedg: cpfe, edg9 and the libc++ headers for cxx=edg, about 5 minutes
 # usage: bin/setupedg.sh
 
 # edg9 into work/edg9 and EDG (yrk-lab/edgcpp, edg9's patches applied)

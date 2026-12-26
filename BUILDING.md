@@ -272,13 +272,13 @@ test/unit/tu.sh
 test/unit/net.sh
 ```
 
-### 5.4 The second front end, EDG (fe=edg)
+### 5.4 The second front end, EDG (cxx=edg)
 
-The default pipeline translates C++ through clang and llvm-cbe (`fe=cbe`). The
+The default pipeline translates C++ through clang and llvm-cbe (`cxx=cbe`). The
 second one has EDG's C++ front end, cpfe, write C directly (`edg/`). It
 uses the same OpenTTD source, the same Plan 9 glue (`rt/`) and the same tests
 on 9front. It is amd64 and 9front only, and slower to run (see below), so
-`cbe` stays the default; `fe=edg` is a cross-check of the translation.
+`cbe` stays the default; `cxx=edg` is a cross-check of the translation.
 
 ```
 # once per machine, after bin/setup.sh: edg9 and EDG (with edg9's
@@ -289,7 +289,7 @@ bin/setupedg.sh
 edg/build.sh
 # build on 9front (objects in work/edg/obj.9front) and run the tests,
 # the gate included; the socket tests are the cbe runtime's and skipped
-fe=edg test/vm/run9front.sh
+cxx=edg test/vm/run9front.sh
 ```
 
 `edg/build.sh` runs `edg/translate.py` for the game, EDG's runtime (`-rt`),
@@ -306,7 +306,7 @@ build took 9.0 s for the world scenario and 11.4 s for regression, against
 boot, the three builds interleaved, medians of three). Its `6.openttd` is
 335 MB (345 MB without the inliner), cbe's 50 MB.
 
-### 5.5 fe=edg on 9front itself
+### 5.5 cxx=edg on 9front itself
 
 With a cpfe built for Plan 9 (edg9's `doc/native.md`), the translation runs
 on 9front too, and no Linux machine is needed after the first build. What
@@ -316,10 +316,12 @@ kept in the repository as `edg/plan9/units.game`. It needs:
 
 - cpfe in `$home/bin/$objtype`, and the 6c, 6l and ar that know DUPOK
   (edg9's `doc/system.md`);
-- edg9 as it builds `mk 'dupok=1'` (newer than the pins' edg9rev, which
-  is for the prelinked Linux build), EDG with edg9's patches, libc++ 17's
-  headers as edg9's `libcxx/mkfile` installs them, and an llvm-project
-  tree at llvmorg-17.0.6 for libc++'s sources;
+- edg9 at c95584f, as it builds `mk 'dupok=1'` (newer than the pins'
+  edg9rev, which is for the prelinked Linux build; later ones have their
+  C headers and runtime in cxx9, which this build does not use yet), EDG
+  with edg9's patches, libc++ 17's headers as edg9's `libcxx/mkfile`
+  installs them, and an llvm-project tree at llvmorg-17.0.6 for libc++'s
+  sources;
 - in `work/`: `src-p9` (the fork at the pins' revision), `zlib` and `xz`
   (their pinned releases), as `bin/setupottd.sh` lays them out; `hget` of
   GitHub's tar.gz archives does;
