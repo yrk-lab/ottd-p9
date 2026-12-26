@@ -40,7 +40,7 @@ p9prev=${p9prev:-460578a60d9134715472e769fda992f669c18db6}
 p9vmgit=${p9vmgit:-https://github.com/yrk-lab/p9vm}
 p9vmrev=${p9vmrev:-92da1e722b6a3f96f170b18be3834f8203b6d183}
 
-# fe=edg, the second front end: EDG's cpfe translates C++ to C
+# cxx=edg, the second front end: EDG's cpfe translates C++ to C
 # itself (edg/).  edg9 holds cpfe's Plan 9 configuration, C headers,
 # runtime and libc++ patches; edgcpp is EDG with edg9's patches applied,
 # a branch for each fix, and edg9-colobot: all of them, as edg9's

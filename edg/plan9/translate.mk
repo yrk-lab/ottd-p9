@@ -1,4 +1,4 @@
-# translate.mk: OpenTTD to C with a cpfe that runs on Plan 9 (fe=edg)
+# translate.mk: OpenTTD to C with a cpfe that runs on Plan 9 (cxx=edg)
 # usage: mk -f edg/plan9/translate.mk	(in the repository's root)
 
 # What edg/build.sh does on a Linux host, done on Plan 9 itself:

@@ -15,7 +15,7 @@
 #	triple	clang target
 #	run	what runs goken's binaries for $arch on this host: nothing
 #		(natively) or QEMU's user-mode emulator (arm: qemu-arm)
-#	fe	the C++ front end: cbe (default: clang, then llvm-cbe;
+#	cxx	the C++ compiler: cbe (default: clang, then llvm-cbe;
 #		tr/) or edg (EDG's cpfe, C++ to C directly; edg/,
 #		amd64 on 9front only)
 
@@ -40,7 +40,7 @@ cbe=${cbe:-$work/llvm-cbe/build/tools/llvm-cbe/llvm-cbe}
 goken=${goken:-$work/goken9cc}
 nine=${nine:-${HOME?}/9front}
 arch=${arch:-amd64}
-fe=${fe:-cbe}
+cxx=${cxx:-cbe}
 export arch	# unit.sh, which mk runs, translates for it
 run=
 ld64=-mlong-double-64

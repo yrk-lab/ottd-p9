@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# stage: the unit lists plan9/mkfile builds from (fe=edg)
+# stage: the unit lists plan9/mkfile builds from (cxx=edg)
 # usage: edg/stage.py
 
 # Each translated unit under work/edg/out/$objtype, by kind:

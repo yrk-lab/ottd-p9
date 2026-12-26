@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# translate: OpenTTD's units to C with EDG's cpfe (fe=edg)
+# translate: OpenTTD's units to C with EDG's cpfe (cxx=edg)
 # usage: edg/translate.py [-j N] [-rt|-lib|-c] [unit-substring ...]
 
 # The units and their flags are the bitcode build's
