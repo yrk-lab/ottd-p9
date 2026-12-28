@@ -108,7 +108,7 @@ CFLAGS=$BASE --c11 --clang --clang_version 170000 --no_stdarg_builtin\
 	--preinclude $INC/ottd9c.h $SYSINC
 <tr/clib.mk
 
-all:V: game rt lib clib lists
+all:V: game rt lib clib lists ctors
 
 game:V: $FT9/include/ft2build.h ${GAME:%=$OUT/%.c}
 
@@ -164,6 +164,27 @@ lists:V:
 	}
 	rm -f $OUT/units.*.new
 	l game $GAME
-	l rt ${RT:%=rt/%}
-	l lib ${LIB:%=libcxx/%} libcxx/edg9
-	l clib ${ZL:%=c/zlib/%} ${XZL:%=c/xz/%}
+	l rt rt/^$RT
+	l lib libcxx/^($LIB edg9)
+	l clib c/zlib/^$ZL c/xz/^$XZL
+
+# the table of static constructors that EDG's runtime calls
+# (static_init.c), as edg9's munch makes it, but from the C: nm takes
+# many minutes over the game's objects
+ctors:V:	game lib clib
+	fns=`{grep -h 'void __sti__[A-Za-z0-9_]*.void. {' $OUT/^$GAME^.c $OUT/libcxx/^($LIB edg9)^.c |\
+		awk 'match($0, /void __sti__[A-Za-z0-9_]*.void. [{]/) {
+			print substr($0, RSTART+5, RLENGTH-13)
+		}' | sort -u}
+	{
+		echo 'typedef void (*PFV)(void);'
+		for(f in $fns)
+			echo 'extern void '$f'(void);'
+		echo 'PFV _ctors[] = {'
+		for(f in $fns)
+			echo '	'$f','
+		echo '	0,'
+		echo '};'
+	} >$OUT/ctors.c.new
+	if(cmp -s $OUT/ctors.c.new $OUT/ctors.c) rm $OUT/ctors.c.new
+	if not mv $OUT/ctors.c.new $OUT/ctors.c

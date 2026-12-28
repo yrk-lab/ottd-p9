@@ -23,12 +23,13 @@ mkdir -p $out
 date
 
 dupok=$r/work/dupok.9legacy
-if(! test -x $dupok/ar)
+if(! test -x $dupok/ar){
 	rc $r/work/cxx9/cbe/dupok/build.rc $dupok >$out/dupok.log >[2=1]
-if(! ~ $status ''){
-	echo dupok FAILED
-	tail -5 $out/dupok.log
-	exit dupok
+	if(! ~ $status ''){
+		echo dupok FAILED
+		tail -5 $out/dupok.log
+		exit dupok
+	}
 }
 for(i in 6c 6l ar)
 	bind $dupok/$i /bin/$i

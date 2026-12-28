@@ -66,16 +66,11 @@ $FT/libfreetype.a$O:
 # game's objects, 20K of names, come by a virtual target and by $OUT
 game:V: ${GAME:%=$OUT/%.$O}
 
-# static constructors: every __sti__ function of the program
-ctors.$O: game libcxx.a$O libc.a$O
-	rc $E9/plan9/munch `{sed 's,.*,'$OUT/'&.'$O',' $OUT/units.game} libcxx.a$O libc.a$O >ctors.c
-	$CC $CFLAGS ctors.c
-
 # main goes in as an object: libc's _main needs it only after the
 # libraries have been searched
-$O.openttd: edg.main.$O ctors.$O libcxx.a$O libc.a$O $FT/libfreetype.a$O libp9.a$O librt.a$O
+$O.openttd: edg.main.$O game $OUT/ctors.$O libcxx.a$O libc.a$O $FT/libfreetype.a$O libp9.a$O librt.a$O
 	$LD $LDFLAGS -o $target edg.main.$O `{sed 's,.*,'$OUT/'&.'$O',' $OUT/units.game}\
-		ctors.$O libcxx.a$O libc.a$O $FT/libfreetype.a$O libp9.a$O librt.a$O
+		$OUT/ctors.$O libcxx.a$O libc.a$O $FT/libfreetype.a$O libp9.a$O librt.a$O
 
 # mk install: the game as $BIN/openttd, by default in the user's home
 # (mk 'BIN=/'$objtype/bin/games install for every user).  It finds its
