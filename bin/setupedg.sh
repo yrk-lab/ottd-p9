@@ -1,50 +1,52 @@
 #!/bin/bash
-# setupedg: cpfe, edg9 and the libc++ headers for cxx=edg, about 5 minutes
+# setupedg: cpfe, edg9 and libc++ 17 for cxx=edg, about 5 minutes
 # usage: bin/setupedg.sh
 
-# edg9 into work/edg9 and EDG (yrk-lab/edgcpp, edg9's patches applied)
-# into work/edgcpp, at the pins' revisions; cpfe built as edg9's
-# edg/mkfile does, into work/edgcpp/build/plan9/bin/cpfe; libc++'s headers
-# (bin/setup.sh's work/llvm-src) into work/edg-libcxx with edg9's patches
-# (its libcxx/mkfile's conf).  Needs
-# plan9port (mk, rc), cmake, ninja and g++.
+# After bin/setup.sh (cxx9): edg9 into work/edg9, EDG (yrk-lab/edgcpp)
+# into work/edg with edg9's configuration and patches applied, and the
+# sources of libc++ 17 for EDG (the llvm-project fork's branch
+# plan9-libcxx17) into work/llvm17, at the pins' revisions; cpfe built
+# as edg9's edg/mkfile does, into work/edg/build/plan9/bin/cpfe.
 . "$(dirname "$0")/defs.sh"
-export PLAN9=${PLAN9:-${HOME?}/plan9}
-mk=$PLAN9/bin/mk
-test -x "$mk" || fatal "no plan9port in $PLAN9"
-test -d "$work/llvm-src/libcxx/include" || fatal 'no work/llvm-src: run bin/setup.sh'
-sudo apt-get install -y --no-install-recommends cmake ninja-build g++ git ca-certificates >/dev/null || exit
+sudo apt-get install -y --no-install-recommends \
+	cmake ninja-build g++ git ca-certificates 9base >/dev/null || exit
 
-# pin url rev dir: a checkout of url at rev, fetched only if not there
+# pin url rev dir [path...]: a checkout of url at rev (of only those
+# paths), fetched only if not there
 pin()
 {
-	if ! test -d "$3/.git"
+	local url=$1 rev=$2 dir=$3
+	shift 3
+	if ! test -d "$dir/.git"
 	then
-		git init -q "$3" || return
+		git init -q "$dir" || return
 	fi
-	if ! git -C "$3" cat-file -e "$2^{commit}" 2>/dev/null
+	if test $# -gt 0
 	then
-		git -C "$3" fetch -q --depth 1 "$1" "$2" || return
+		git -C "$dir" sparse-checkout set "$@" || return
 	fi
-	git -C "$3" checkout -q "$2"
+	if ! git -C "$dir" cat-file -e "$rev^{commit}" 2>/dev/null
+	then
+		git -C "$dir" fetch -q --depth 1 --filter=blob:none "$url" "$rev" || return
+		git -C "$dir" config remote.origin.url "$url"
+		git -C "$dir" config remote.origin.promisor true
+	fi
+	git -C "$dir" checkout -q -f "$rev"
 }
 pin "$edg9git" "$edg9rev" "$work/edg9" || exit
-pin "$edgcppgit" "$edgcpprev" "$work/edgcpp" || exit
+pin "$edgcppgit" "$edgcpprev" "$work/edg" || exit
+pin "$llvmgit" "$libcxx17rev" "$work/llvm17" libcxx/include libcxx/src || exit
 
-# cpfe, as edg9's edg/mkfile builds it, less its conf: edgcpp has
-# edg9's patches and Plan 9 configuration (cmake/macro-conf) already
+e=$work/edg
+cp -r "$work/edg9/edg/macro-conf/." "$e/cmake/macro-conf/" || exit
+for p in "$work"/edg9/edg/patch/*.diff
+do
+	git -C "$e" apply "$p" || fatal "$p does not apply"
+done
 {
-	cd "$work/edgcpp" &&
+	cd "$e" &&
 	cmake --preset linux-gcc-release -B build/plan9 \
 		-DEDG_MACRO_CONF=plan9 -DEDG_CPP_RT_LIBS=linux_x86_64 &&
 	ninja -C build/plan9 cpfe
-} >"$work/edgcpp/build.log" 2>&1 || fatal "cpfe build failed: $work/edgcpp/build.log"
-
-# libc++'s headers; conf commits them, under a name of its own
-export GIT_AUTHOR_NAME=setupedg GIT_AUTHOR_EMAIL=setupedg@localhost
-export GIT_COMMITTER_NAME=setupedg GIT_COMMITTER_EMAIL=setupedg@localhost
-{
-	cd "$work/edg9/libcxx" &&
-	"$mk" conf "LIBCXX=$work/edg-libcxx" "LLVM=$work/llvm-src" >/dev/null
-} || fatal 'libc++ headers failed'
-echo "edg ready: $work/edgcpp/build/plan9/bin/cpfe, $work/edg-libcxx"
+} >"$e/build.log" 2>&1 || fatal "cpfe build failed: $e/build.log"
+echo "edg ready: $e/build/plan9/bin/cpfe, $work/llvm17"

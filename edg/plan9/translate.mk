@@ -1,17 +1,16 @@
-# translate.mk: OpenTTD to C with a cpfe that runs on Plan 9 (cxx=edg)
+# translate.mk: OpenTTD to C with EDG's cpfe (cxx=edg)
 # usage: mk -f edg/plan9/translate.mk	(in the repository's root)
 
-# What edg/build.sh does on a Linux host, done on Plan 9 itself:
-# the game's units (units.game, the list edg/stage.py made from the
-# bitcode build), EDG's runtime, libc++'s sources, zlib and liblzma,
-# into $OUT, beside each its log; then the unit lists mkfile reads.
-# The flags are edg/translate.py's, but for the template instances:
-# here each unit puts out those it uses under #pragma dupok
-# (--kencc_dupok --instantiate used) and the loader keeps one, so
-# edg/prelink.py has nothing to do.  That needs a 6c, 6l and ar that
-# know DUPOK (edg9's doc/system.md).  Every path can be given on
-# mk's command line; the defaults are the Linux build's work/ layout.
+# On Plan 9 with a cpfe that runs there, or on Linux (edg/build.sh):
+# the game's units (units.game), EDG's runtime, libc++'s sources, zlib
+# and liblzma, into $OUT, beside each its log; then the unit lists
+# mkfile reads.  Each unit puts out the template instances it uses
+# under #pragma dupok (--kencc_dupok --instantiate used) and the loader
+# keeps one.  Every path can be given on mk's command line; the
+# defaults are the Linux build's work/ layout.
 
+MKSHELL=$PLAN9/bin/rc
+objtype=amd64
 W=work
 OUT=$W/edg/out/$objtype
 SRC=$W/src-p9
@@ -22,13 +21,12 @@ XZ=$W/xz
 # (edg/plan9/ft9.rc) in $FT9
 FT=$W/freetype
 FT9=$W/ft9
-# edg9 and EDG (edg9's patches applied), libc++'s headers as edg9's
-# libcxx/mkfile's conf leaves them, an llvm-project tree for libc++'s
-# sources, and the cpfe
+# edg9 and EDG (edg9's patches applied), the C library under them, an
+# llvm-project tree of the fork's branch plan9-libcxx17, and the cpfe
 E9=$W/edg9
-EDG=$W/edgcpp
-LIBCXX=$W/edg-libcxx
-LLVM=$W/llvm-src
+EDG=$W/edg
+CXX9=$W/cxx9
+LLVM=$W/llvm17
 CPFE=$home/bin/$objtype/cpfe
 NINE=
 
@@ -38,7 +36,8 @@ BASE=\
 	--kencc_packed_layout '-D_Noreturn=' --preinclude u.h\
 
 SYSINC=\
-	--sys_include $E9/include\
+	--sys_include $CXX9/edg/include\
+	--sys_include $CXX9/include\
 	--sys_include $EDG/include_c++\
 	--sys_include $NINE/$objtype/include\
 	--sys_include $NINE/sys/include\
@@ -51,7 +50,7 @@ CXXFLAGS=$BASE --c++20 $INST --clang --clang_version 170000\
 	--sys_include $XZ/src/liblzma/api\
 	--sys_include $FT9/include\
 	--sys_include $E9/libcxx/include\
-	--sys_include $LIBCXX/include\
+	--sys_include $LLVM/libcxx/include\
 	$SYSINC
 
 # the bitcode build's (compile_commands.json): one set for every unit
@@ -74,7 +73,7 @@ NOINLINE=src/main_gui src/toolbar_gui
 
 GAME=`{cat edg/plan9/units.game}
 
-# EDG's runtime with the program's layout (edg/translate.py's RT)
+# EDG's runtime (edg9's mkfile's RT), with the program's layout
 RT=\
 	array_del array_del_aligned array_new array_new_aligned\
 	array_nodel array_nodel_aligned array_nonew array_nonew_aligned\
@@ -88,7 +87,7 @@ RT=\
 RTFLAGS=$BASE --c++20 --deprecated_string_conv $SYSINC\
 	--building_runtime -I$EDG/lib_src
 
-# libc++'s sources (edg/translate.py's LIB), less functional.cpp: it
+# libc++'s sources (edg9's libcxx/mkfile's SRC), less functional.cpp: it
 # defines bad_function_call's destructor, which every unit that uses
 # it defines too (inline, out of the library), and 6l takes one
 # definition and DUPOK copies of it for a redefinition
@@ -101,75 +100,24 @@ LIB=\
 	filesystem/path filesystem/operations filesystem/directory_iterator\
 	filesystem/directory_entry filesystem/filesystem_clock\
 	filesystem/filesystem_error\
-	locale ios ios.instantiations iostream strstream regex
+	locale ios ios.instantiations iostream regex
 LIBFLAGS=-D_LIBCPP_BUILDING_LIBRARY -I$LLVM/libcxx/src -I$LLVM/libcxx/src/include
 
 # zlib and liblzma in cpfe's C mode (stdarg is u.h's macros)
 CFLAGS=$BASE --c11 --clang --clang_version 170000 --no_stdarg_builtin\
 	--preinclude $INC/ottd9c.h $SYSINC
-ZL=adler32 compress crc32 deflate gzclose gzlib gzread gzwrite infback\
-	inffast inflate inftrees trees uncompr zutil
-ZFLAGS=-DHAVE_UNISTD_H -DHAVE_STDARG_H -I$ZLIB
-# liblzma's CMake on Linux, less what Plan 9 has not (translate.py)
-XZL=\
-	common/tuklib_physmem liblzma/check/check liblzma/check/crc32_fast\
-	liblzma/check/crc64_fast liblzma/check/sha256\
-	liblzma/common/alone_decoder liblzma/common/alone_encoder\
-	liblzma/common/auto_decoder liblzma/common/block_buffer_decoder\
-	liblzma/common/block_buffer_encoder liblzma/common/block_decoder\
-	liblzma/common/block_encoder liblzma/common/block_header_decoder\
-	liblzma/common/block_header_encoder liblzma/common/block_util\
-	liblzma/common/common liblzma/common/easy_buffer_encoder\
-	liblzma/common/easy_decoder_memusage liblzma/common/easy_encoder\
-	liblzma/common/easy_encoder_memusage liblzma/common/easy_preset\
-	liblzma/common/file_info liblzma/common/filter_buffer_decoder\
-	liblzma/common/filter_buffer_encoder liblzma/common/filter_common\
-	liblzma/common/filter_decoder liblzma/common/filter_encoder\
-	liblzma/common/filter_flags_decoder\
-	liblzma/common/filter_flags_encoder\
-	liblzma/common/hardware_physmem liblzma/common/index\
-	liblzma/common/index_decoder liblzma/common/index_encoder\
-	liblzma/common/index_hash liblzma/common/stream_buffer_decoder\
-	liblzma/common/stream_buffer_encoder liblzma/common/stream_decoder\
-	liblzma/common/stream_encoder liblzma/common/stream_flags_common\
-	liblzma/common/stream_flags_decoder\
-	liblzma/common/stream_flags_encoder\
-	liblzma/common/string_conversion liblzma/common/vli_decoder\
-	liblzma/common/vli_encoder liblzma/common/vli_size\
-	liblzma/lz/lz_decoder liblzma/lz/lz_encoder liblzma/lz/lz_encoder_mf\
-	liblzma/lzma/fastpos_table liblzma/lzma/lzma2_decoder\
-	liblzma/lzma/lzma2_encoder liblzma/lzma/lzma_decoder\
-	liblzma/lzma/lzma_encoder liblzma/lzma/lzma_encoder_optimum_fast\
-	liblzma/lzma/lzma_encoder_optimum_normal\
-	liblzma/lzma/lzma_encoder_presets liblzma/rangecoder/price_table
-XZFLAGS=\
-	-DHAVE_CHECK_CRC32 -DHAVE_CHECK_CRC64 -DHAVE_CHECK_SHA256\
-	-DHAVE_DECODERS -DHAVE_DECODER_LZMA1 -DHAVE_DECODER_LZMA2\
-	-DHAVE_ENCODERS -DHAVE_ENCODER_LZMA1 -DHAVE_ENCODER_LZMA2\
-	-DHAVE_INTTYPES_H -DHAVE_MF_BT2 -DHAVE_MF_BT3 -DHAVE_MF_BT4\
-	-DHAVE_MF_HC3 -DHAVE_MF_HC4 -DHAVE_STDBOOL_H -DHAVE_STDINT_H\
-	-DHAVE_VISIBILITY'='0 -DHAVE__BOOL -DNDEBUG\
-	'-DPACKAGE_BUGREPORT="xz@tukaani.org"' '-DPACKAGE_NAME="XZ Utils"'\
-	'-DPACKAGE_URL="https://tukaani.org/xz/"'\
-	-DTUKLIB_CPUCORES_SCHED_GETAFFINITY -DTUKLIB_PHYSMEM_SYSCONF\
-	-DTUKLIB_SYMBOL_PREFIX'='lzma_ -D_ALL_SOURCE -D_DARWIN_C_SOURCE\
-	-D_GNU_SOURCE -D_NETBSD_SOURCE -D_OPENBSD_SOURCE\
-	-D_POSIX_PTHREAD_SEMANTICS -D_TANDEM_SOURCE -D__EXTENSIONS__\
-	-I$XZ/src/liblzma/api -I$XZ/src/liblzma/common\
-	-I$XZ/src/liblzma/check -I$XZ/src/liblzma/lz\
-	-I$XZ/src/liblzma/rangecoder -I$XZ/src/liblzma/lzma\
-	-I$XZ/src/liblzma/delta -I$XZ/src/liblzma/simple -I$XZ/src/common
+<tr/clib.mk
 
-all:V: game rt lib clib lists
+all:V: game rt lib clib lists ctors
 
 game:V: $FT9/include/ft2build.h ${GAME:%=$OUT/%.c}
 
 # made once; mk does not see what a unit includes, so after a change
 # remove the C of the units that include FreeType (grep -l ft2build)
 $FT9/include/ft2build.h:
-	rc edg/plan9/ft9.rc $FT $FT9
+	rc ./edg/plan9/ft9.rc $FT $FT9
 rt:V: ${RT:%=$OUT/rt/%.c}
-lib:V: ${LIB:%=$OUT/libcxx/%.c} $OUT/libcxx/ottd_new.c
+lib:V: ${LIB:%=$OUT/libcxx/%.c} $OUT/libcxx/edg9.c
 clib:V: ${ZL:%=$OUT/c/zlib/%.c} ${XZL:%=$OUT/c/xz/%.c}
 
 # cpfe.rc: one unit, its log beside it
@@ -177,43 +125,69 @@ $OUT/src/%.c:	$SRC/src/%.cpp
 	noinl=()
 	if(~ src/$stem $NOINLINE)
 		noinl=--no_inlining
-	rc edg/plan9/cpfe.rc $OUT/src/$stem $prereq $noinl $CXXFLAGS $GAMEFLAGS
+	rc ./edg/plan9/cpfe.rc $OUT/src/$stem $prereq $noinl $CXXFLAGS $GAMEFLAGS
 
 # fmt's two units are .cc
 $OUT/src/3rdparty/fmt/%.c:	$SRC/src/3rdparty/fmt/%.cc
-	rc edg/plan9/cpfe.rc $OUT/src/3rdparty/fmt/$stem $prereq $CXXFLAGS $GAMEFLAGS
+	rc ./edg/plan9/cpfe.rc $OUT/src/3rdparty/fmt/$stem $prereq $CXXFLAGS $GAMEFLAGS
 
 # rev.cpp includes the host's paths to the sources: ours instead
 $OUT/generated/rev.c:	$GEN/rev.cpp
 	mkdir -p $OUT/generated
 	here=`{pwd}
 	sed 's,^#include ".*/src-p9/src/,#include "'$here/$SRC'/src/,' $prereq >$OUT/generated/rev.cpp
-	rc edg/plan9/cpfe.rc $OUT/generated/rev $OUT/generated/rev.cpp $CXXFLAGS $GAMEFLAGS
+	rc ./edg/plan9/cpfe.rc $OUT/generated/rev $OUT/generated/rev.cpp $CXXFLAGS $GAMEFLAGS
 
 $OUT/rt/%.c:	$EDG/lib_src/%.c
-	rc edg/plan9/cpfe.rc $OUT/rt/$stem $prereq $RTFLAGS
+	rc ./edg/plan9/cpfe.rc $OUT/rt/$stem $prereq $RTFLAGS
 
-$OUT/libcxx/ottd_new.c:	edg/libsrc/ottd_new.cpp
-	rc edg/plan9/cpfe.rc $OUT/libcxx/ottd_new $prereq $CXXFLAGS $LIBFLAGS
+$OUT/libcxx/edg9.c:	$E9/libcxx/src/edg9.cpp
+	rc ./edg/plan9/cpfe.rc $OUT/libcxx/edg9 $prereq $CXXFLAGS $LIBFLAGS
 
 $OUT/libcxx/%.c:	$LLVM/libcxx/src/%.cpp
-	rc edg/plan9/cpfe.rc $OUT/libcxx/$stem $prereq $CXXFLAGS $LIBFLAGS
+	rc ./edg/plan9/cpfe.rc $OUT/libcxx/$stem $prereq $CXXFLAGS $LIBFLAGS
 
 $OUT/c/zlib/%.c:	$ZLIB/%.c
-	rc edg/plan9/cpfe.rc $OUT/c/zlib/$stem $prereq $CFLAGS $ZFLAGS
+	rc ./edg/plan9/cpfe.rc $OUT/c/zlib/$stem $prereq $CFLAGS $ZFLAGS
 
 $OUT/c/xz/%.c:	$XZ/src/%.c
-	rc edg/plan9/cpfe.rc $OUT/c/xz/$stem $prereq $CFLAGS $XZFLAGS
+	rc ./edg/plan9/cpfe.rc $OUT/c/xz/$stem $prereq $CFLAGS $XZFLAGS
 
-# mkfile's lists, as edg/stage.py writes them
+# mkfile's lists, kept if they are the same: mk goes by the times
 lists:V:
-	cd $OUT
-	fn l { for(f in `{walk -f $* | grep '\.c$' | sort}) echo $f | sed 's/\.c$//' }
-	l generated src >units.game.new
-	l rt >units.rt.new
-	l libcxx >units.lib.new
-	l c >units.clib.new
-	for(k in game rt lib clib){
-		if(cmp -s units.$k.new units.$k) rm units.$k.new
-		if not mv units.$k.new units.$k
+	fn l {
+		k=$1
+		shift
+		for(i) echo $i >>$OUT/units.$k.new
+		if(cmp -s $OUT/units.$k.new $OUT/units.$k) rm $OUT/units.$k.new
+		if not mv $OUT/units.$k.new $OUT/units.$k
 	}
+	rm -f $OUT/units.*.new
+	l game $GAME
+	l rt rt/^$RT
+	l lib libcxx/^($LIB edg9)
+	l clib c/zlib/^$ZL c/xz/^$XZL
+
+# the table of static constructors that EDG's runtime calls
+# (static_init.c), as edg9's munch makes it, but from the C: nm takes
+# many minutes over the game's objects
+ctors:V:	game lib clib
+	fns=`{grep -h __sti__ $OUT/^$GAME^.c $OUT/libcxx/^($LIB edg9)^.c |\
+		awk '{
+			while(match($0, /__sti__[A-Za-z0-9_]*/)){
+				print substr($0, RSTART, RLENGTH)
+				$0 = substr($0, RSTART+RLENGTH)
+			}
+		}' | sort -u}
+	{
+		echo 'typedef void (*PFV)(void);'
+		for(f in $fns)
+			echo 'extern void '$f'(void);'
+		echo 'PFV _ctors[] = {'
+		for(f in $fns)
+			echo '	'$f','
+		echo '	0,'
+		echo '};'
+	} >$OUT/ctors.c.new
+	if(cmp -s $OUT/ctors.c.new $OUT/ctors.c) rm $OUT/ctors.c.new
+	if not mv $OUT/ctors.c.new $OUT/ctors.c

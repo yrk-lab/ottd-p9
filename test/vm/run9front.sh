@@ -5,14 +5,12 @@
 # It boots 9front diskless as instance ottdf of p9vm (bin/setupvm.sh
 # 9front makes it; the root $nine/root), with this repository its host
 # dir ottd, on /n/ottd, and runs build9front.rc.  That compiles work/tu
-# (tr/buildtu.sh's translation) with mk SYS=9front, so a boot compiles
-# only what changed, and nothing is copied: the data, base set and
+# (tr/translate.sh's C) there with plan9/mkfile, so a boot compiles only
+# what changed, and nothing is copied: the data, base set and
 # regression save are read where they are, the results written to
-# work/9f.  Run tr/buildtu.sh and test/gate/gate.sh run ... tr first.
+# work/9f.
 #
 # Checked:
-# - the socket tests (../unit/net), translated, against their output
-#   on Linux;
 # - the gate scenarios: their saves, normalized, go to work/gate/9front
 #   and are compared with the reference build's (ref: the stock build,
 #   ../gate/ref.sh);
@@ -45,54 +43,25 @@
 # reboot >/dev/reboot' ends it.  repo runs another checkout's tree
 # (built there) by this one's scripts.  With cxx=edg it builds and
 # tests edg/build.sh's translation instead (edg/plan9/mkfile, objects
-# in work/edg/obj.9front), without the socket tests, which are the cbe
-# runtime's.
+# in work/edg/obj.9front).
 here=$(cd "$(dirname "$0")" && pwd)
-# defs' own out and work, not the caller's
-out= work=
 . "$here/../../bin/defs.sh"
 . "$here/vmdefs.sh"
 f9=$work/9f
+# 6l is killed for memory in 4G (p9vm's instance takes mem=)
+export mem=${mem:-6G}
 case $cxx in
 cbe)
-	test -f "$work/tu/mkfile" || fatal 'no work/tu: run tr/buildtu.sh'
-	obj=$work/tu/obj.9front
+	test -f "$work/tu/units.game" || fatal 'no work/tu: run tr/translate.sh'
 	;;
 edg)
 	test -f "$work/edg/out/amd64/units.game" || fatal 'no work/edg/out: run edg/build.sh'
-	obj=$work/edg/obj.9front
-	# 6l is killed for memory in 4G (p9vm's instance takes mem=)
-	export mem=${mem:-6G}
 	;;
 *)
 	fatal "cxx=$cxx: cbe or edg"
 	;;
 esac
 vm 9front ottdf "$nine/root"
-
-# the socket tests: translated as a whole (each written only if it
-# changed), and their output on Linux (the native program in $t, not
-# /dev/shm: a container's is noexec)
-t=$work/nettest
-mkdir -p "$t" || exit
-for f in "$repo"/test/unit/net/*.c
-do
-	[ "$cxx" = cbe ] || break
-	n=$(basename "${f%.c}")
-	s=/dev/shm/nettest.$$
-	{
-		clang-17 $cflags -S -emit-llvm "$f" -o "$s.ll" &&
-		opt-17 -passes=internalize,globaldce --internalize-public-api-list=main \
-			"$s.ll" -S -o "$s.pruned.ll" \
-			&&
-		echo '#include <rename.h>' >"$s.c" &&
-		"$cbe" -cbe-explicit-padding -cbe-plan9 "$s.pruned.ll" -o - >>"$s.c" &&
-		gcc -O1 -U_FORTIFY_SOURCE -o "$t/$n.native" "$f"
-	} || fatal "cannot translate $f"
-	cmp -s "$s.c" "$t/$n.c" || cp "$s.c" "$t/$n.c"
-	timeout 60 "$t/$n.native" >"$t/$n.expected" 2>&1
-	rm -f "$s".*
-done
 
 # what build9front.rc runs, and where it leaves the results
 {
@@ -119,18 +88,7 @@ then
 	} || exit
 fi
 
-# FreeType for 9front builds in a copy of the tree, sources only: the
-# tree itself is 9legacy's (run9legacy.sh), whose objects are another
-# compiler's
-{
-	mkdir -p "$obj" &&
-	rsync -a \
-		--exclude .git \
-		--exclude '*.6' \
-		--exclude '*.a6' \
-		--exclude p9ftopt.h \
-		"$repo/work/freetype/" "$repo/work/freetype9f/"
-} || exit
+freetype 9front || exit
 
 # with guiaudio=1, an Intel HDA card whose output QEMU records; 9front
 # attaches the cards plan9.ini names (its pc64 kernel has HDA, not AC97)
@@ -170,21 +128,6 @@ test -f "$vmout/log" || fatal "no results; console in $vmout/console"
 } || exit
 
 fail=0
-echo '== socket tests'
-for f in "$t"/*.expected
-do
-	[ "$cxx" = cbe ] || break
-	n=$(basename "${f%.expected}")
-	if cmp -s "$f" "$f9/$n.out"
-	then
-		echo "$n: PASS"
-	else
-		echo "$n: DIFFERENT"
-		diff "$f" "$f9/$n.out" | sed 20q
-		fail=1
-	fi
-done
-
 echo '== gate'
 gate "$f9/gate" 9front || fail=1
 
@@ -203,7 +146,7 @@ then
 				echo "screenshot: $work/9front-screen.$t.png"
 			fi
 		done
-		if python3 "$repo/test/p9p/sheet.py" "$work/9front-screens.png" \
+		if python3 "$repo/test/vm/sheet.py" "$work/9front-screens.png" \
 		  "$work"/9front-screen.*.png 2>/dev/null
 		then
 			echo "all: $work/9front-screens.png"

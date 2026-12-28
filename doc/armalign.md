@@ -1,5 +1,10 @@
 # Unaligned accesses on the Pi: a study, not adopted
 
+A record, of a part of the 32-bit ARM port. Since then the translation
+moved to clang's own Plan 9 target and the C library to cxx9: the
+scripts and files of rt/ named here are in the history (tag v0.3), 386
+and ARM are not built, and translator.md describes what there is now.
+
 2026-12-10.  Whether `lower.py --strict-align` (now llvm-cbe's
 -cbe-plan9-strict-align), which makes llvm-cbe's
 under-aligned loads and stores byte-wise on arm, could be narrowed to

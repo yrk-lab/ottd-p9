@@ -1,12 +1,12 @@
 #!/bin/bash
 # gate: play the gate's scenarios with one build, or compare two runs
-# usage: [run=qemu-arm] test/gate/gate.sh run openttd name | test/gate/gate.sh cmp name1 name2
+# usage: test/gate/gate.sh run openttd name | test/gate/gate.sh cmp name1 name2
 
 # run plays each scenario with the null video driver (one thread, no
 # network, as fast as possible) for $ticks ticks, saves uncompressed on
 # exit, and keeps the save, with its random session id blanked
 # (savenorm.py), as $out/name/scenario.sav.  cmp compares two runs byte
-# for byte.  $run runs the binary (another architecture's: qemu-arm).
+# for byte.
 # The scenarios:
 #	world		new game from seed $seed (map generation, towns,
 #			industries, economy)
@@ -14,7 +14,7 @@
 #			without AIs (its vehicles keep running); upstream's
 #			is xz-compressed and the builds have no liblzma:
 #			work/regression.sav is it uncompressed (unxz.py)
-. "$(dirname "$0")/../../bin/ottddefs.sh"
+. "$(dirname "$0")/../../bin/defs.sh"
 
 # about 3.7 game years
 ticks=${ticks:-100000}
@@ -67,7 +67,7 @@ play()
 	esac
 
 	HOME=$d XDG_DATA_HOME=$d/data XDG_CONFIG_HOME=$d/config \
-		timeout 1800 $run "$bin" -x -c "$d/openttd.cfg" -v "null:ticks=$ticks" \
+		timeout 1800 "$bin" -x -c "$d/openttd.cfg" -v "null:ticks=$ticks" \
 		-s null -m null "${game[@]}" >"$d/log" 2>&1
 	st=$?
 	# the personal directory is the config file's

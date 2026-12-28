@@ -1,0 +1,87 @@
+# mkfile: OpenTTD from its translation to C, on Plan 9
+# usage: cd $R/work/tu/obj.$SYS; mk -f $R/plan9/mkfile R=$R
+
+# tr/translate.sh left the C in work/tu/c, two files for each name in
+# work/tu/units.game (the game), units.lib (libc++) and units.c (zlib and
+# liblzma).  They are compiled and linked with cxx9 (the C library and
+# what llvm-cbe's C needs), the Plan 9 glue ($R/rt: draw, sound, console,
+# plumbing) and FreeType, which its own mkfile builds.  CC, LD and ar
+# need #pragma dupok (BUILDING.md).  R is the repository's root.
+
+</$objtype/mkfile
+
+R=/n/ottd
+SYS=9front
+TU=$R/work/tu
+X=$R/work/cxx9
+FT=$R/work/freetype.$SYS
+# the game's _screen is not libdraw's
+CFLAGS=-D_screen'='ottd_screen
+GAME=`{cat $TU/units.game}
+LIB=`{cat $TU/units.lib}
+C=`{cat $TU/units.c}
+KBD=`{~ $SYS 9legacy && echo kbdevent || echo kbd9f}
+GLUE=ottd9 cons9f draw $KBD win9f audio9f plumb9f
+
+<$X/files.mk
+RT=${CXXRT:%=rt.%.$O} rt.tm$SYS.$O cxx.cas$SYS.$O cxx.atomic.$O\
+	cxx.atexit.$O ${CXXCBE:%=cxx.%.$O}
+
+all:V: $O.openttd
+
+%.$O: $TU/c/%.c
+	$CC $CFLAGS -I$X/cbe/include -o $target $prereq
+
+rt.%.$O: $X/rt/%.c
+	$CC -FVw -I$X/rt -o $target $prereq
+
+cxx.eh.$O: $X/cbe/eh.c
+	$CC -FVw -I$X/rt -I$X/cbe/include -o $target $prereq
+
+cxx.atomic.$O: $X/edg/atomic.c
+	$CC -FVw -p -o $target $prereq
+
+cxx.cas$SYS.$O: $X/edg/cas$SYS.c
+	$CC -FVw -o $target $prereq
+
+cxx.atexit.$O: $X/clang/atexit.c
+	$CC -FVw -I$X/rt -o $target $prereq
+
+callmain.$O: $X/clang/callmain.c
+	$CC -FVw -I$X/rt -o $target $prereq
+
+# 9legacy's _main calls main itself
+main9legacy.$O: $X/clang/main9legacy.s
+	$AS -o $target $prereq
+
+p9.%.$O: $R/rt/%.c
+	$CC -w -I$R/rt -o $target $prereq
+
+libc++.a: ${LIB:%=%.$O} ${LIB:%=%.i.$O} $RT
+	ar vu $target $newprereq
+
+libc.a$O: ${C:%=%.$O} ${C:%=%.i.$O}
+	ar vu $target $newprereq
+
+$FT/libfreetype.a$O:V:
+	@{cd $FT && mk}
+
+# mk puts $prereq in the environment, where 9legacy takes 16K: the
+# game's objects, 20K of names, come by two virtual targets, and by $TU
+game:V: ${GAME:%=%.$O}
+invoke:V: ${GAME:%=%.i.$O}
+
+START=callmain.$O `{if(~ $SYS 9legacy) echo main9legacy.$O}
+P9=${GLUE:%=p9.%.$O}
+$O.openttd: game invoke $P9 libc.a$O $FT/libfreetype.a$O $START libc++.a
+	CXXLIB=. rc $X/cbe/c++l -o $target $LDFLAGS\
+		`{sed 's/.*/&.'$O' &.i.'$O'/' $TU/units.game}\
+		$P9 libc.a$O $FT/libfreetype.a$O
+
+# mk install: the game as $BIN/openttd, by default in the user's home
+# (mk 'BIN=/'$objtype/bin/games install for every user).  It finds its
+# data in $home/lib/openttd, or in /sys/lib/openttd for every user.
+BIN=$home/bin/$objtype
+install:V: $O.openttd
+	mkdir -p $BIN
+	cp $O.openttd $BIN/openttd

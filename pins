@@ -1,6 +1,5 @@
 # pins: every outside version the build uses, in one place.
-# Sourced by bin/defs.sh and bin/ottddefs.sh; each may be set
-# in the environment instead.
+# Sourced by bin/defs.sh; each may be set in the environment instead.
 
 # OpenTTD: the fork (release tags, and plan9-<tag> with the Plan 9
 # topic branches merged), the release, its free base sets
@@ -17,36 +16,32 @@ zlibtag=${zlibtag:-v1.3.1}
 xztag=${xztag:-v5.8.3}
 fttag=${fttag:-VER-2-15-0}
 
-# llvm-cbe: the fork's openttd branch (its topic branches merged on
-# 5341f88, the last revision that builds with LLVM 17)
+# the llvm-project fork, branch plan9: clang for Plan 9 and libc++
+llvmgit=${llvmgit:-https://github.com/yrk-lab/llvm-project}
+llvmrev=${llvmrev:-d85c97a8f3d01b8bd1d7644fd4dd564dd44bb978}
+
+# llvm-cbe: the fork's openttd branch
 cbegit=${cbegit:-https://github.com/yrk-lab/llvm-cbe}
-cberev=${cberev:-9fd3d50ad1e4757e36c55cff17e7724636f25bff}
+cberev=${cberev:-d2bb051b87bb8275711d15699914db54af7a8c9e}
 
-# libc++ sources, translated too
-libcxxtag=${libcxxtag:-llvmorg-17.0.6}
-
-# goken9cc: the Plan 9 compilers hosted on Linux
-gokenrev=${gokenrev:-d2474e56e4d2d5b31076b273966ab3b0e3c597dc}
+# cxx9: the C library under libc++
+cxx9git=${cxx9git:-https://github.com/yrk-lab/cxx9}
+cxx9rev=${cxx9rev:-d81b169f4e6c791d2bcd3a6f85acc81d4cc008bc}
 
 # 9front release for the VM
 rel=${rel:-11952}
-
-# plan9port: its mk drives the unit-by-unit build, its 9p reads a VM's
-# namespace (test/vm/vmfs)
-p9pgit=${p9pgit:-https://github.com/9fans/plan9port}
-p9prev=${p9prev:-460578a60d9134715472e769fda992f669c18db6}
 
 # p9vm: boots the VMs (bin/setupvm.sh); the image's copy
 p9vmgit=${p9vmgit:-https://github.com/yrk-lab/p9vm}
 p9vmrev=${p9vmrev:-92da1e722b6a3f96f170b18be3834f8203b6d183}
 
 # cxx=edg, the second front end: EDG's cpfe translates C++ to C
-# itself (edg/).  edg9 holds cpfe's Plan 9 configuration, C headers,
-# runtime and libc++ patches; edgcpp is EDG with edg9's patches applied,
-# a branch for each fix, and edg9-colobot: all of them, as edg9's
-# colobot branch at edg9rev applies them (main's, and dupok, the libm
-# builtins and dupok for class data, which Colobot needed)
+# itself (edg/).  edg9 holds cpfe's Plan 9 configuration and patches,
+# and what its runtime needs; edgcpp is EDG, at the revision edg9's
+# patches are for (its edg/mkfile); libc++ 17, changed for EDG, is the
+# llvm-project fork's branch plan9-libcxx17
 edg9git=${edg9git:-https://github.com/yrk-lab/edg9}
-edg9rev=${edg9rev:-222a1b8ecbb80d4839e4bc4e540c6e0baffa688f}
+edg9rev=${edg9rev:-5f59dd17475d52b139b0151ceca5e179b8d05bae}
 edgcppgit=${edgcppgit:-https://github.com/yrk-lab/edgcpp}
-edgcpprev=${edgcpprev:-b8c4a108b770f67f9a4c51178a364f1c03d26903}
+edgcpprev=${edgcpprev:-afa3a1f45d6fbfcca1af048b466f46fd923ba70d}
+libcxx17rev=${libcxx17rev:-774a41657f4edfb9d3cdb4ce6cc7c4fd3a2b6cd7}

@@ -4,9 +4,7 @@
  * fork's plan9-audio branch): ints and pointers only, so the translated C++ and the
  * native C agree without a struct between them.  Samples are 16-bit
  * signed stereo frames, as OpenTTD's mixer makes them.
- *	audio9f.c	9front: /dev/audio; music by games/dmid | games/opl3
- *	audiop9p.c	plan9port: the sound to a file ($p9audio), no music
- *	audionone.c	no audio (goken, the native Linux builds)
+ * audio9f.c: /dev/audio; music by games/dmid | games/opl3.
  */
 
 /* sound: open at rate frames a second; frames that can be written now; write them */

@@ -1,5 +1,10 @@
 # OpenTTD for Plan 9: translation plan
 
+A record, of the plan the project began with. Since then the translation
+moved to clang's own Plan 9 target and the C library to cxx9: the
+scripts and files of rt/ named here are in the history (tag v0.3), 386
+and ARM are not built, and translator.md describes what there is now.
+
 **Goal:** run OpenTTD on Plan 9 (9front amd64), with upstream updates adopted by re-running a pipeline, not by hand-porting.
 
 How to build, rebuild, test and bundle it by hand: `BUILDING.md`.

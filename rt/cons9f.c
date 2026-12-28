@@ -15,10 +15,10 @@ enum
 	Nout	= 16*1024,
 };
 
-int	p9proc(void (*)(void*), void*);	/* thread9f.c */
+int	p9proc(void (*)(void*), void*);	/* ottd9.c */
 void	tsetname(char*);
-extern long	(*c_stdinread)(void*, long);	/* libc.c */
-extern void	(*c_stdoutcopy)(char*, long);
+extern long	(*__cxx_stdinread)(void*, long);	/* cxx9's rt/stdio.c */
+extern void	(*__cxx_stdoutcopy)(char*, long);
 
 /* the console in /srv */
 
@@ -238,11 +238,11 @@ stdinready(void)
 		cmd = p9cmdpost();
 		if(cmd != nil){
 			fprint(2, "console in %s\n", cmd);
-			c_stdoutcopy = p9cmdout;
+			__cxx_stdoutcopy = p9cmdout;
 		}
-		c_stdinread = ringread;
+		__cxx_stdinread = ringread;
 		if(p9proc(reader, nil) < 0){
-			c_stdinread = nil;
+			__cxx_stdinread = nil;
 			return 0;
 		}
 	}

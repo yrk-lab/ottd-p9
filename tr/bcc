@@ -1,20 +1,13 @@
 #!/bin/bash
-# bcc: clang that compiles to LLVM bitcode, for plan9.cmake; its link lists the inputs
-# usage: [cc=clang++-17] tr/bcc clang-args...
+# bcc: clang that compiles to LLVM IR, for plan9.cmake; its link lists the inputs
+# usage: [cc=clang++] tr/bcc clang-args...
 
 # The build's flags are kept but for what the translation sets itself:
-# -O1 -g0 as the rest of the pipeline, no warnings, not position
-# independent (for PIC, LLVM makes relative lookup tables, which are no
-# C constants), no _FORTIFY_SOURCE (glibc's __*_chk variants).  The
-# precompiled header is not used: its header is included instead.  The
-# target and the rest come in CMAKE_<LANG>_FLAGS from p9cmake.
-cc=${cc:-clang-17}
-# CMake's checks: real objects (plan9.cmake)
-case $PWD in
-*/CMakeFiles/*)
-	exec $cc "$@"
-	;;
-esac
+# -O1 -g0, no warnings, no _FORTIFY_SOURCE.  The IR is text, in the .o
+# that CMake expects (ll2c reads it).  The precompiled header is not
+# used: its header is included instead.  The target and the rest come in
+# CMAKE_<LANG>_FLAGS (bitcode.sh); $clang is where the compiler is.
+cc=${clang:?}/${cc:-clang}
 args=()
 compile=
 pch=
@@ -47,7 +40,7 @@ do
 	args+=("$1")
 	shift
 done
-test -n "$out" || exec $cc "${args[@]}"
+test -n "$out" || exec "$cc" "${args[@]}"
 # the precompiled header itself: nothing uses it
 if test -n "$pch"
 then
@@ -55,7 +48,7 @@ then
 fi
 if test -n "$compile"
 then
-	exec $cc "${args[@]}" -O1 -g0 -w -fno-pic -fno-pie -U_FORTIFY_SOURCE -emit-llvm
+	exec "$cc" "${args[@]}" -O1 -g0 -w -U_FORTIFY_SOURCE -S -emit-llvm
 fi
 # the link: the inputs, a line each
 for a in "${args[@]}"

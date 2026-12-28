@@ -1,34 +1,20 @@
 #!/bin/rc
-# build.rc - build the translated OpenTTD on 9legacy and run it
+# build9legacy.rc - build the translated OpenTTD on 9legacy and run it
 #	Run by run9legacy.sh (script=test/vm/build9legacy.rc), with this
-#	repository on /n/ottd, as build9front.rc on 9front:
-#	FreeType by its own mkfile with 9legacy's 6c (in a tree of its own,
-#	../../work/freetype; 9front builds in a copy, freetype9f), then work/tu
-#	with mk SYS=9legacy
-#	(objects in work/tu/obj.9legacy), then openttd -h and the gate's
-#	scenarios (world, regression) for $ticks ticks (default 100000, as
-#	the reference's), their saves in ../../work/9legacy/out (run9legacy.sh compares them).  Output: what each step says.
-#	On 386 (run9legacy.sh's arch=386) the same with 8c and 8l, in the
-#	trees the host translated for 386 (arch=386: work/386/tu,
-#	../../work/out/386).
+#	repository on /n/ottd, as build9front.rc on 9front: 6c, 6l and ar
+#	with #pragma dupok in work/dupok.9legacy, the game by
+#	../../plan9/mkfile (objects in work/tu/obj.9legacy), then openttd
+#	-h and the gate's scenarios (world, regression) for $ticks ticks
+#	(default 100000, as the reference's), their saves in
+#	../../work/9legacy/out (run9legacy.sh compares them).  Output:
+#	what each step says.
 rfork en
 r=/n/ottd
 # lists come on the boot line with commas (vmdefs.sh's vars)
 guishots=`{echo $guishots | tr , ' '}
 guifocus=`{echo $guifocus | tr , ' '}
-switch($objtype){
-case amd64
-	O=6
-	tu=$r/work/tu
-	t2=$r/work/out/tu/t2
-	bp=$r/work/build-p9
-case 386
-	O=8
-	tu=$r/work/386/tu
-	t2=$r/work/out/386/tu/t2
-	bp=$r/work/386/build-p9
-}
-o=$tu/obj.9legacy
+O=6
+o=$r/work/tu/obj.9legacy
 out=$r/work/9legacy/out
 data=$r/work
 if(~ $#ticks 0)
@@ -36,28 +22,32 @@ if(~ $#ticks 0)
 mkdir -p $out
 date
 
-ft=$data/freetype
-if(! @{cd $ft && mk >$out/ft.$O.log >[2=1]}){
-	echo freetype mk FAILED
-	grep -v '^warning' $out/ft.$O.log | tail -20 | awk '{print substr($0, 1, 300)}'
-	exit freetype
+dupok=$r/work/dupok.9legacy
+if(! test -x $dupok/ar){
+	rc $r/work/cxx9/cbe/dupok/build.rc $dupok >$out/dupok.log >[2=1]
+	if(! ~ $status ''){
+		echo dupok FAILED
+		tail -5 $out/dupok.log
+		exit dupok
+	}
 }
-echo freetype: built
+for(i in 6c 6l ar)
+	bind $dupok/$i /bin/$i
 
-cd $tu
-if(! mk 'SYS=9legacy' >$out/mk.log >[2=1]){
+mkdir -p $o
+cd $o
+if(! mk -f $r/plan9/mkfile 'R='^$r 'SYS=9legacy' >$out/mk.log >[2=1]){
 	echo mk FAILED
 	grep -v '^warning' $out/mk.log | tail -30 | awk '{print substr($0, 1, 300)}'
 	exit mk
 }
-echo mk: `{grep -c '^'$O'[cl] ' $out/mk.log} commands
+echo mk: `{grep -c '^6[cl] ' $out/mk.log} commands
 date
 
-# the data OpenTTD finds next to its executable: the architecture's
-# build's (its language packs carry its own version check)
+# the data OpenTTD finds next to its executable
 for(d in lang ai game baseset media bin){
 	mkdir -p $o/$d
-	bind $bp/$d $o/$d
+	bind $data/build-p9/$d $o/$d
 }
 $o/$O.openttd -h >$out/h.txt >[2=1]
 echo openttd -h status $status
@@ -96,24 +86,6 @@ fn play {
 }
 play world
 play regression
-# the threads' test (../unit/tu/t2), as on 9front: ten runs,
-# each the native build's output
-@{
-	cd $t2
-	if(! mk 'SYS=9legacy' >$out/t2.mk.log >[2=1]){
-		echo t2 mk FAILED
-		tail -10 $out/t2.mk.log
-		exit t2
-	}
-	n=0
-	for(i in `{seq 1 10}){
-		obj.9legacy/$O.t2 >/tmp/t2.out >[2=1]
-		if(cmp -s /tmp/t2.out $r/test/unit/tu/t2/expected)
-			n=`{echo $n + 1 | hoc}
-	}
-	echo t2: $n of 10 as expected
-}
-
 # stop pid, as build.rc: the interrupt, which the game takes as a quit
 # request; its status, and what it left behind
 fn stop {

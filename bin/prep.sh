@@ -1,7 +1,7 @@
 #!/bin/bash
 # prep: check the fork's plan9-$tag (or $p9rev) out into work/src-p9
 # usage: bin/prep.sh
-. "$(dirname "$0")/ottddefs.sh"
+. "$(dirname "$0")/defs.sh"
 
 test -d "$ref" || fatal "no $ref: run bin/setupottd.sh"
 rev=${p9rev:-plan9-$tag}

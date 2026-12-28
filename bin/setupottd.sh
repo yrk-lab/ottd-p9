@@ -8,7 +8,7 @@
 # src-ref.  Both src-ref and the Plan 9 src-p9 (prep.sh) are exported
 # without .git and share one .ottdrev, so the two builds carry the same
 # version string and their saves can be compared byte for byte.
-. "$(dirname "$0")/ottddefs.sh"
+. "$(dirname "$0")/defs.sh"
 
 {
 	mkdir -p "$work" &&

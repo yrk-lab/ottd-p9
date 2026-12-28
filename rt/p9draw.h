@@ -1,10 +1,8 @@
 /*
  * The shim under OpenTTD's Plan 9 video driver (src/video/plan9_v.cpp,
- * the OpenTTD fork's plan9-video branch), shared by draw.c and its
- * system parts: the keyboard (kbd9f.c on 9front, kbdp9p.c on
- * plan9port) and the window's state (win9f.c, winp9p.c).  The
- * driver declares the same P9Event and calls; drawnone.c stands in
- * where there is no draw device.  Include after <u.h>, <libc.h>,
+ * the OpenTTD fork's plan9-video branch), shared by draw.c, win9f.c (the
+ * window's state) and the keyboard (kbd9f.c on 9front, kbdevent.c on
+ * 9legacy).  The driver declares the same P9Event and calls.  Include after <u.h>, <libc.h>,
  * <draw.h>, <cursor.h> (9front) and <event.h>.
  */
 
@@ -31,15 +29,15 @@ enum
 	P9Efocus,	/* the window became current (x 1) or not (x 0) */
 };
 
-/* kbd9f.c, kbdp9p.c */
+/* kbd9f.c, kbdevent.c */
 ulong	kbdevents(void);	/* einit's keyboard bit, if the events have it */
 void	kbdinit(void);
 int	kbdevent(P9Event*);
 
-/* thread9f.c, threadp9p.c: this process's children; name the new ones, oldest first */
+/* ottd9.c: this process's children; name the new ones, oldest first */
 int	p9children(int *pid, int max);
 void	p9namechildren(int *old, int nold, char **name, int nname);
 
-/* win9f.c, winp9p.c: the window's state, where the system tells it */
+/* win9f.c: the window's state, where the system tells it */
 void	wininit(void);
 int	winevent(P9Event*);

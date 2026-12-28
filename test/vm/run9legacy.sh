@@ -1,6 +1,6 @@
 #!/bin/bash
 # run9legacy: boot 9legacy under QEMU and run a script of this repository
-# usage: [script=path] [arch=386] [ticks=n] test/vm/run9legacy.sh
+# usage: [script=path] [ticks=n] test/vm/run9legacy.sh
 
 # It boots 9legacy (Plan 9 from Bell Labs, 4th edition, with the
 # 9legacy patches) on amd64, as run9front.sh boots 9front: instance
@@ -13,38 +13,18 @@
 # saves the script leaves in work/9legacy/out (build9legacy.rc: the
 # gate's) are compared with the reference build's.  Its output is
 # work/9legacy/out.txt; the console is p9vm's work/ottdl/console.
-# arch=386 boots the 386 terminal kernel instead (386/9pcf, 2 GB); the
-# tree and the rest are the same, and its compilers are 8c and 8l
-# ($objtype is 386).  rc is on host port 17020 (vmport=17020 vmsh),
-# OpenTTD's port 3979 on 13980.  repo runs another checkout's tree by
-# this one's scripts.
+# rc is on host port 17020 (vmport=17020 vmsh), OpenTTD's port 3979 on
+# 13980.  repo runs another checkout's tree by this one's scripts.
 here=$(cd "$(dirname "$0")" && pwd)
 . "$here/vmdefs.sh"
 . "$here/../../bin/defs.sh"
 w=$repo/work/9legacy
-arch=${arch:-amd64}
 test -d "$w/root/rc" || fatal "no $w/root: p9vm's setup (see above)"
 vm 9legacy ottdl "$w/root"
-# a 386 kernel maps less than 4 GB
-if [ "$arch" = 386 ]
-then
-	export kernel=386/9pcf.elf mem=2G
-fi
 script=${script:-test/vm/probe.rc}
-# what build.rc writes in: the translated tree's objects (FreeType's go
-# in its own tree; 9front builds in a copy, freetype9f)
-case $arch in
-amd64)
-	mkdir -p "$repo/work/tu/obj.9legacy" "$repo/work/out/tu/t2/obj.9legacy"
-	;;
-386)
-	mkdir -p "$repo/work/386/tu/obj.9legacy" \
-		"$repo/work/out/386/tu/t2/obj.9legacy"
-	;;
-*)
-	fatal "no architecture $arch: amd64 or 386"
-	;;
-esac || exit
+# 6l takes more than p9vm's 4G
+export mem=${mem:-6G}
+freetype 9legacy || exit
 # a save is this run's, or none (the gate below)
 rm -f "$w/out.txt" "$w"/out/*.sav
 rm -f "$w/out/gui/shot.ready" "$w/out/ded/ready" "$w/out/ded/done"
@@ -82,28 +62,23 @@ fi
 	cat "$w/out.txt"
 } || exit
 fail=0
-if ls "$w"/out/*.sav >/dev/null 2>&1
+# the build's script owes all three; another's are looked at if there
+all=
+if [[ $script == */build9legacy.rc ]]
+then
+	all=1
+fi
+if test -n "$all" || ls "$w"/out/*.sav >/dev/null 2>&1
 then
 	echo '== gate'
 	gate "$w/out" 9legacy || fail=1
 fi
-if test -n "$client"
+if test -n "$all$client"
 then
 	echo '== dedicated server'
 	ded "$w/out/ded/log" || fail=1
 fi
-if grep -q '^t2' "$w/out.txt"
-then
-	echo '== t2'
-	if grep -q '^t2: 10 of 10' "$w/out.txt"
-	then
-		echo 't2: 10 of 10 as expected: PASS'
-	else
-		echo 't2: FAILED'
-		fail=1
-	fi
-fi
-if grep -q 'quit on interrupt\|did not quit\|killed by' "$w/out.txt"
+if test -n "$all" || grep -q 'quit on interrupt\|did not quit\|killed by' "$w/out.txt"
 then
 	echo '== stops'
 	stops "$w/out.txt" || fail=1

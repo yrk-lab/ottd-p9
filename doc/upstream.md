@@ -58,7 +58,7 @@ The fork's topic branches against 15.3 (16 files, 887 lines added):
 	plan9-ci	.github/workflows/ci-plan9.yml, os/plan9/README.md
 
 That is all OpenTTD source the port changes.  The translated build
-compiles OpenTTD as a Unix program (glibc headers, a Linux target), so
+compiles OpenTTD as a Unix program (UNIX is set in CMake), so
 the rest of the game, its file, thread and network code included, is
 upstream's unchanged; Plan 9 is behind it, in the runtime.
 
@@ -71,14 +71,14 @@ with numbers from a mainstream driver).
 
 Never upstream, and not asked for: everything in this repository.  The
 bitcode toolchain (tr/plan9.cmake, bcc, bcxx), llvm-cbe and its fork,
-the unit-by-unit mk build, the runtime (rt/: libc, threads, sockets,
-exceptions, atomics), libc++ as IR, the EDG front end, goken, the VM
-gates and the image.  Upstream's equivalent for emscripten is "use the
+the mk build, the runtime (cxx9: what the C library lacks, threads,
+sockets, exceptions, atomics), libc++, the EDG front end, the VM gates
+and the image.  Upstream's equivalent for emscripten is "use the
 emsdk image"; for Plan 9 it would be "use the ottd-p9 image".
 
 The shims the drivers call (p9draw_*, p9audio_*, p9music_*, p9plumb,
 p9cmd*) are in rt/ and use the runtime's process model (audio9f.c starts
-its writer with thread9f.c's p9proc).  They are part of the platform
+its writer as one of cxx9's processes).  They are part of the platform
 here, not of OpenTTD, and stay in this repository.
 
 ## How upstream lays out a platform
@@ -116,7 +116,7 @@ here, not of OpenTTD, and stay in this repository.
    conditioned on it being found, not on the platform alone.  This also
    opens a test upstream can run with stock compilers: the drivers built
    natively on Linux against plan9port's libdraw through the same shim
-   (untried; today the plan9port build is the translated C).
+   (untried).
 3. Follow upstream's style in upstream files, not this repository's.
    The rule of no #ifdef and platform parts in files of their own holds
    for the new files (the drivers are files of their own, selected by

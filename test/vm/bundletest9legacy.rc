@@ -3,7 +3,7 @@
 # installed as its README says, in a fresh home in memory; the
 # installed game plays 100 ticks with the null video driver and saves
 # on exit, which says it found its data.  Run by run9legacy.sh
-# (script=test/vm/bundletest9legacy.rc; arch=386 for the 386 bundle)
+# (script=test/vm/bundletest9legacy.rc)
 rfork en
 ramfs
 w=/n/ottd/work/bundle

@@ -1,10 +1,10 @@
 #!/bin/rc
 # ft9.rc FREETYPE FT9: FreeType's public headers in 6c's data model,
-# for the translation, in FT9/include (sysroot/ft9.sh, on Plan 9).
+# for the translation, in FT9/include.
 # cpfe's long is 64 bits, 6c's (FreeType's library) 32: every long
 # that is not part of long long becomes int, size_t unsigned int,
 # FT_PtrDist int, FT_SIZEOF_LONG 4; zlib and LZW are off, as in the
-# native build.  On amd64 FT_Size_Metrics gets ft9.sh's explicit pad.
+# native build.  On amd64 FT_Size_Metrics gets an explicit pad.
 rfork e
 ft=$1
 o=$2.new
@@ -14,7 +14,8 @@ if(! test -f $ft/include/ft2build.h){
 }
 rm -rf $o
 mkdir -p $o/include
-dircp $ft/include $o/include || exit dircp
+@{cd $ft/include && tar c .} | @{cd $o/include && tar x}
+if(! test -f $o/include/ft2build.h) exit copy
 # no \b in Plan 9's regular expressions: the characters around the
 # word instead, twice for words that share one
 w='([^A-Za-z0-9_]|^|$)'
@@ -30,7 +31,7 @@ word ULONG_MAX UINT_MAX
 word LONG_MAX INT_MAX
 word LONG_MIN INT_MIN
 re=($re -e 's/(#define ft_ptrdiff_t +)ptrdiff_t/\1int/')
-for(f in `{walk -f $o/include | grep '\.h$'}){
+for(f in `{du -a $o/include | awk '/\.h$/ {print $2}'}){
 	sed $re $f >$f.x && mv $f.x $f || exit sed
 }
 # 6c rounds every struct up to a multiple of 8 bytes, clang does not
