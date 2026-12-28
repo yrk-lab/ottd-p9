@@ -178,6 +178,11 @@ stops()
 	then
 		return 1
 	fi
+	if ! grep -q 'quit on interrupt' "$1"
+	then
+		echo 'no program was stopped: FAILED'
+		return 1
+	fi
 	echo 'quit on interrupt, nothing left behind: PASS'
 }
 

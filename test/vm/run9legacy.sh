@@ -62,17 +62,23 @@ fi
 	cat "$w/out.txt"
 } || exit
 fail=0
-if ls "$w"/out/*.sav >/dev/null 2>&1
+# the build's script owes all three; another's are looked at if there
+all=
+if [[ $script == */build9legacy.rc ]]
+then
+	all=1
+fi
+if test -n "$all" || ls "$w"/out/*.sav >/dev/null 2>&1
 then
 	echo '== gate'
 	gate "$w/out" 9legacy || fail=1
 fi
-if test -n "$client"
+if test -n "$all$client"
 then
 	echo '== dedicated server'
 	ded "$w/out/ded/log" || fail=1
 fi
-if grep -q 'quit on interrupt\|did not quit\|killed by' "$w/out.txt"
+if test -n "$all" || grep -q 'quit on interrupt\|did not quit\|killed by' "$w/out.txt"
 then
 	echo '== stops'
 	stops "$w/out.txt" || fail=1
