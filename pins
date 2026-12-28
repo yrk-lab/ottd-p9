@@ -22,7 +22,7 @@ llvmrev=${llvmrev:-d85c97a8f3d01b8bd1d7644fd4dd564dd44bb978}
 
 # llvm-cbe: the fork's openttd branch
 cbegit=${cbegit:-https://github.com/yrk-lab/llvm-cbe}
-cberev=${cberev:-e23d25ed656eb7e503313deb4299e57a3399002c}
+cberev=${cberev:-d2bb051b87bb8275711d15699914db54af7a8c9e}
 
 # cxx9: the C library under libc++
 cxx9git=${cxx9git:-https://github.com/yrk-lab/cxx9}
