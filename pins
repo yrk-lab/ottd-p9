@@ -18,7 +18,7 @@ fttag=${fttag:-VER-2-15-0}
 
 # the llvm-project fork, branch plan9: clang for Plan 9 and libc++
 llvmgit=${llvmgit:-https://github.com/yrk-lab/llvm-project}
-llvmrev=${llvmrev:-1e61d16d4607818e230052c8da4c4347e17254e9}
+llvmrev=${llvmrev:-d85c97a8f3d01b8bd1d7644fd4dd564dd44bb978}
 
 # llvm-cbe: the fork's openttd branch
 cbegit=${cbegit:-https://github.com/yrk-lab/llvm-cbe}
