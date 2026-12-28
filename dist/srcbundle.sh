@@ -13,6 +13,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 . "$here/../bin/defs.sh"
 tu=$work/tu
 test -f "$tu/units.c" || fatal "no $tu: run tr/translate.sh"
+test -x "$clang/clang" || fatal "no $clang/clang: run bin/setup.sh"
 for s in opengfx opensfx openmsx
 do
 	test -d "$data/openttd/baseset/$s" || fatal "no $s: run bin/setupottd.sh"
