@@ -9,6 +9,10 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+# a push to a pull request stops the run of the one before
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     runs-on: ubuntu-24.04
