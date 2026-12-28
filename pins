@@ -26,7 +26,7 @@ cberev=${cberev:-e23d25ed656eb7e503313deb4299e57a3399002c}
 
 # cxx9: the C library under libc++
 cxx9git=${cxx9git:-https://github.com/yrk-lab/cxx9}
-cxx9rev=${cxx9rev:-21745be72fceec38093cf1bbf08d43e14c299795}
+cxx9rev=${cxx9rev:-104a1ea68a0260c59cd5d9bc227c4906ac40a59b}
 
 # 9front release for the VM
 rel=${rel:-11952}
@@ -41,7 +41,7 @@ p9vmrev=${p9vmrev:-92da1e722b6a3f96f170b18be3834f8203b6d183}
 # patches are for (its edg/mkfile); libc++ 17, changed for EDG, is the
 # llvm-project fork's branch plan9-libcxx17
 edg9git=${edg9git:-https://github.com/yrk-lab/edg9}
-edg9rev=${edg9rev:-721a3305a5684cb662779fb2af117ba60bb29bbc}
+edg9rev=${edg9rev:-5f59dd17475d52b139b0151ceca5e179b8d05bae}
 edgcppgit=${edgcppgit:-https://github.com/yrk-lab/edgcpp}
 edgcpprev=${edgcpprev:-afa3a1f45d6fbfcca1af048b466f46fd923ba70d}
 libcxx17rev=${libcxx17rev:-774a41657f4edfb9d3cdb4ce6cc7c4fd3a2b6cd7}
