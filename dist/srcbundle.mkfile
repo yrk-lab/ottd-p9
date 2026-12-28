@@ -1,19 +1,18 @@
 # Build OpenTTD from its generated C, and install it (README.Plan9).
-#	mk		build for $objtype (amd64, 386 or arm): FreeType
-#			(freetype), then the game (tu, with the system's
-#			configuration, the generated C in tu/$objtype),
-#			$O.openttd here, next to its data
+#	mk		build, for amd64: FreeType (freetype), 6c, 6l and
+#			ar with #pragma dupok (tools), then the game (tu),
+#			6.openttd here, next to its data
 #	mk install	for yourself: $home/bin/$objtype/openttd, the data
 #			in $home/lib/openttd
 #	mk BIN=/$objtype/bin install
 #			for everyone (as the host owner): the data in
 #			/sys/lib/openttd
 #	mk uninstall	the same, the other way
-#	mk clean	the objects, of every architecture
+#	mk clean	the objects
 # SYS is 9front where libc has atomic(2), else 9legacy; mk SYS=... to
-# say which.  objtype=386 mk builds for 386 elsewhere too, objtype=arm
-# mk for arm (5l's VFP floating point, -f, is arm's mkarch's).
+# say which.
 
+objtype=amd64
 </$objtype/mkfile
 
 SYS=`{grep -s acasl /sys/include/libc.h && echo 9front || echo 9legacy}
@@ -22,12 +21,18 @@ DATA=lang ai game media bin baseset
 
 all:V:	$O.openttd
 
-$O.openttd:V:
-	test -d tu/$objtype || {echo 'no generated C for '$objtype >[1=2]; exit noarch}
-	@{cd freetype && mk}
-	mkdir -p tu/obj.$SYS
-	@{cd tu && mk 'SYS='$SYS}
-	cp tu/obj.$SYS/$O.openttd $O.openttd
+tools/ar:
+	rc cxx9/cbe/dupok/build.rc `{pwd}^/tools
+
+$O.openttd:V:	tools/ar
+	rfork n
+	r=`{pwd}
+	for(i in 6c 6l ar)
+		bind $r/tools/$i /bin/$i
+	mkdir -p tu/obj
+	cd tu/obj
+	mk -f ../../plan9/mkfile 'SYS='$SYS 'R='$r 'TU='$r/tu 'X='$r/cxx9 'FT='$r/freetype
+	cp $O.openttd $r/$O.openttd
 
 install:V:	$O.openttd
 	lib=/sys/lib/openttd
@@ -50,4 +55,4 @@ uninstall:V:
 
 clean:V:
 	@{cd freetype && mk nuke}
-	rm -rf tu/obj.* [0-9].openttd
+	rm -rf tu/obj tools $O.openttd

@@ -1,19 +1,14 @@
 #!/bin/rc
-# build.rc - build the translated OpenTTD on 9front, in place, and run it
+# build9front.rc - build the translated OpenTTD on 9front, in place, and run it
 #	Run at boot by run9front.sh, with the repository mounted on
-#	/n/ottd.  Builds work/tu (../../tr/build.sh's tree, translated
-#	on Linux) with mk SYS=9front: only what changed since the last
-#	boot is compiled, objects in work/tu/obj.9front; first FreeType,
-#	which it links, by FreeType's own mkfile (in a copy of ../../work/freetype,
-#	freetype9f, which run9front.sh keeps: 9legacy builds in the tree itself,
-#	issue #20), and its structs' layout against the translation's
-#	(../../sysroot/layout9.c: "freetype: layout same").  Then, for what
+#	/n/ottd.  Makes 6c, 6l and ar with #pragma dupok (cxx9's
+#	cbe/dupok), once, in work/dupok.9front, and with them the game by
+#	../../plan9/mkfile, objects in work/tu/obj.9front: only what
+#	changed since the last boot is compiled.  Then, for what
 #	run9front.sh prepared in work/9f (the results go there too):
-#	- runs each socket test (work/nettest/name.c) against the
-#	  runtime's objects, output in 9f/name.out;
 #	- runs openttd -h;
-#	- plays the Phase 1 gate scenarios for $ticks ticks (default
-#	  100000): 9f/gate/world.sav, 9f/gate/regression.sav;
+#	- plays the gate's scenarios for $ticks ticks (default 100000):
+#	  9f/gate/world.sav, 9f/gate/regression.sav;
 #	- with 9f/gui/openttd.cfg, runs the game with the Plan 9 video
 #	  driver on the screen for $guitime seconds (default 120), the
 #	  draw shim saying when it is up (9f/gui/shot.ready), and the
@@ -25,77 +20,43 @@
 #	  done (9f/ded/done) or after $dedtime seconds (default 600).
 #	With frontend=edg (run9front.sh's cxx=edg), the build is
 #	../../edg/plan9/mkfile's of ../../edg/build.sh's translation,
-#	objects in work/edg/obj.9front, and the socket tests are left
-#	out (the cbe runtime's).  After each interrupt quit, any of the
-#	game's processes still there are listed.
+#	objects in work/edg/obj.9front.  After each interrupt quit, any of
+#	the game's processes still there are listed.
 rfork en
 r=/n/ottd
 # lists come on the boot line with commas (vmdefs.sh's vars)
 guishots=`{echo $guishots | tr , ' '}
 guifocus=`{echo $guifocus | tr , ' '}
-tu=$r/work/tu
-o=$tu/obj.9front
-if(~ $frontend edg)
+o=$r/work/tu/obj.9front
+mkfile=$r/plan9/mkfile
+if(~ $frontend edg){
 	o=$r/work/edg/obj.9front
+	mkfile=$r/edg/plan9/mkfile
+}
 out=$r/work/9f
 data=$r/work
 date
 
-# FreeType, natively (its own mkfile: libfreetype.a6 in its tree), and
-# its structs as 6c lays them out against what the translation was
-# compiled with (../../sysroot/ft9.sh, layout9.c: work/layout9.clang)
-ft=$data/freetype9f
-if(test -f $ft/mkfile){
-	if(! @{cd $ft && mk >$out/ft.log >[2=1]}){
-		echo freetype mk FAILED
-		grep -v '^warning' $out/ft.log | tail -20 | awk '{print substr($0, 1, 300)}'
-		exit freetype
-	}
-	ftflags=(-p -I$ft/builds/plan9 -I$ft/include '-DFT_CONFIG_OPTIONS_H=<p9ftopt.h>' '-DFT_CONFIG_STANDARD_LIBRARY_H=<p9lib.h>')
-	6c $ftflags -o /tmp/layout9.6 $r/sysroot/layout9.c >>$out/ft.log >[2=1] &&
-		6l -o /tmp/layout9 /tmp/layout9.6 >>$out/ft.log >[2=1] &&
-		/tmp/layout9 >$out/layout9.6c
-	if(cmp -s $out/layout9.6c $data/layout9.clang)
-		echo freetype: layout same
-	if not{
-		echo freetype: layout DIFFERENT
-		diff $data/layout9.clang $out/layout9.6c | sed 20q
-	}
+dupok=$r/work/dupok.9front
+if(! test -x $dupok/ar)
+	rc $r/work/cxx9/cbe/dupok/build.rc $dupok >$out/dupok.log >[2=1]
+if(! ~ $status ''){
+	echo dupok FAILED
+	tail -5 $out/dupok.log
+	exit dupok
 }
+for(i in 6c 6l ar)
+	bind $dupok/$i /bin/$i
 
-if(~ $frontend edg){
-	cd $o
-	mkargs=(-f $r/edg/plan9/mkfile R^'='^$r)
-}
-if not{
-	cd $tu
-	mkargs=('SYS=9front')
-}
-if(! mk $mkargs >$out/mk.log >[2=1]){
+mkdir -p $o
+cd $o
+if(! mk -f $mkfile 'R='^$r >$out/mk.log >[2=1]){
 	echo mk FAILED
 	grep -v '^warning' $out/mk.log | tail -20 | awk '{print substr($0, 1, 300)}'
 	exit mk
 }
 echo mk: `{grep -c '^6[cl] ' $out/mk.log} commands
 date
-
-# the socket tests, against the runtime
-rt=($o/rt.6 $o/libc.6 $o/os.6 $o/os9f.6 $o/sig9f.6 $o/thread.6 $o/thread9f.6 $o/atom.6 $o/atom9f.6 $o/net.6 $o/net9f.6 $o/cons9f.6)
-if(~ $frontend edg)
-	nettests=()
-if not
-	nettests=`{ls $r/work/nettest/*.c >[2]/dev/null}
-for(f in $nettests){
-	n=`{basename $f .c}
-	if(6c -w -I$r/rt/shim/$objtype -I$r/rt/shim -o $out/$n.6 $f >$out/$n.log >[2=1] && 6l -o $out/$n.x $out/$n.6 $rt >>$out/$n.log >[2=1]){
-		$out/$n.x >$out/$n.out >[2=1]
-		echo $n status $status
-	}
-	if not{
-		echo $n: BUILD FAILED
-		sed 5q $out/$n.log
-	}
-}
 
 # the data OpenTTD finds next to its executable
 for(d in lang ai game baseset media bin){
@@ -146,7 +107,7 @@ fn stop {
 	}
 }
 
-# play s: the Phase 1 gate scenario s (as test/gate/gate.sh); the exit
+# play s: the gate scenario s (as test/gate/gate.sh); the exit
 # save is gate/s.sav
 fn play {
 	s=$1
@@ -203,8 +164,8 @@ if(test -f $out/gui/openttd.cfg){
 		guitime=120
 	if(~ $#guishots 0)
 		guishots=20
-	# no rio, no /dev/screen: ../p9p/screenshot.c reads the screen
-	6c -o /tmp/screenshot.6 $r/test/p9p/screenshot.c && 6l -o /tmp/screenshot /tmp/screenshot.6
+	# no rio, no /dev/screen: screenshot.c reads the screen
+	6c -o /tmp/screenshot.6 $r/test/vm/screenshot.c && 6l -o /tmp/screenshot /tmp/screenshot.6
 	cp $d/openttd.cfg /tmp/gui.cfg
 	personal $d
 	mv /tmp/gui.cfg $d/openttd.cfg

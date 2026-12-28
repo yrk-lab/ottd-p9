@@ -7,7 +7,7 @@ ramfs
 w=/n/ottd/work/bundle
 t=/tmp/bt
 mkdir -p $t/home1 $t/home2
-6c -o /tmp/screenshot.6 /n/ottd/test/p9p/screenshot.c && 6l -o /tmp/screenshot /tmp/screenshot.6
+6c -o /tmp/screenshot.6 /n/ottd/test/vm/screenshot.c && 6l -o /tmp/screenshot /tmp/screenshot.6
 cd $t
 gunzip <$w/openttd-*-9front-amd64.tgz | tar x
 echo unpacked: `{ls $t/openttd}

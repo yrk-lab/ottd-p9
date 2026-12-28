@@ -1,11 +1,10 @@
 #!/bin/bash
 # bundle: OpenTTD for 9front (or 9legacy) as one file
-# usage: [sys=9legacy] [arch=386|arm] dist/bundle.sh
+# usage: [sys=9legacy] dist/bundle.sh
 
 # The file is work/bundle/openttd-<version>-9front-amd64.tgz, or
-# -plan9-amd64 for 9legacy (Plan 9 from Bell Labs carried on); arch=386
-# gives -386 with 8.openttd, arch=arm -arm with 5.openttd (the binary
-# test/arm/game.rc or legacy.rc built).  The version is the release's
+# -plan9-amd64 for 9legacy (Plan 9 from Bell Labs carried on).  The
+# version is the release's
 # (work/ottdrev).  It holds the directory openttd/ with the binary as
 # Plan 9 names it before it is installed (6.openttd), the data the game
 # finds next to it (lang, ai, game, media, bin, baseset with OpenGFX,
@@ -17,26 +16,10 @@
 # (work/tu/obj.9front), or test/vm/run9legacy.sh on 9legacy
 # (obj.9legacy): run that first.
 here=$(cd "$(dirname "$0")" && pwd)
-. "$here/../bin/ottddefs.sh"
+. "$here/../bin/defs.sh"
 sys=${sys:-9front}
-arch=${arch:-amd64}
-case $arch in
-amd64)
-	O=6
-	tu=$work/tu
-	;;
-386)
-	O=8
-	tu=$work/386/tu
-	;;
-arm)
-	O=5
-	tu=$work/arm/tu
-	;;
-*)
-	fatal "arch=$arch: amd64, 386 or arm"
-	;;
-esac
+arch=amd64
+O=6
 case $sys in
 9front)
 	name=9front
@@ -52,8 +35,8 @@ case $sys in
 	fatal "sys=$sys: 9front or 9legacy"
 	;;
 esac
-bin=$tu/obj.$sys/$O.openttd
-test -f "$bin" || fatal "no $bin: run arch=$arch $run"
+bin=$work/tu/obj.$sys/$O.openttd
+test -f "$bin" || fatal "no $bin: run $run"
 for s in opengfx opensfx openmsx
 do
 	test -d "$data/openttd/baseset/$s" || fatal "no $s: run bin/setupottd.sh"

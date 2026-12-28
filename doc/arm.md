@@ -1,5 +1,10 @@
 # The 32-bit ARM port: plan
 
+A record, of the 32-bit ARM port. Since then the translation moved to
+clang's own Plan 9 target and the C library to cxx9: the scripts and
+files of rt/ named here are in the history (tag v0.3), 386 and ARM are
+not built, and translator.md describes what there is now.
+
 Status (2026-12-09): started.  The 386 port (#30, cb24f6d) is
 merged and sets the pattern.  Issues: #31 (the
 parent), #32 (9front), #33 (9legacy).  The emulation findings behind

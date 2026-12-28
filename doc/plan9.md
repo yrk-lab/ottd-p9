@@ -1,5 +1,11 @@
 # Phase 2: the translated OpenTTD compiled on Plan 9
 
+A record, of how the first version was made to run. Since then the
+translation moved to clang's own Plan 9 target and the C library to
+cxx9: the scripts and files of rt/ named here are in the history (tag
+v0.3), 386 and ARM are not built, and translator.md describes what there
+is now.
+
 Input: phase 1's translated program (`../tr/translate.sh ir link lower` → `work/tr/eh.ll`, whose gcc build
 passes the phase 1 gate). Goal: the same program compiled by kencc and run on 9front amd64, with the phase 1
 gate's saves matching stock.

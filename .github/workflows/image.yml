@@ -1,9 +1,8 @@
 # The toolchain image (image/Dockerfile) and its per-system tags: built
-# on each pull request and run through bin/check.sh, goken's gate in
-# the toolchain (for amd64, 386 and arm), each system's VM gate in its
-# own tag (9legacy's for 386 too); on a tag v*,
-# published as ghcr.io/yrk-lab/ottd-p9:<tag>, :<tag>-9front,
-# :<tag>-9legacy (and latest).
+# on each pull request and run through bin/check.sh, each system's VM
+# gate in its own tag; on a tag v*, published as
+# ghcr.io/yrk-lab/ottd-p9:<tag>-9front and :<tag>-9legacy, and without
+# a system :<tag> (and latest).
 name: image
 on:
   pull_request:
@@ -20,43 +19,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - target: toolchain
-            sys: goken
-            arch: amd64
-            suffix: ''
-            cache: true
-          - target: toolchain
-            sys: goken
-            arch: '386'
-            suffix: ''
-          - target: toolchain
-            sys: goken
-            arch: arm
-            suffix: ''
-          - target: toolchain
-            sys: p9p
-            arch: amd64
-            suffix: ''
-          - target: vm
-            sys: 9front
-            arch: amd64
-            suffix: -9front
-            cache: true
-          - target: vm
-            sys: 9legacy
-            arch: amd64
-            suffix: -9legacy
-            cache: true
-          - target: vm
-            sys: 9legacy
-            arch: '386'
-            suffix: -9legacy
+        sys: [9front, 9legacy]
     env:
-      target: ${{ matrix.target }}
       sys: ${{ matrix.sys }}
-      arch: ${{ matrix.arch }}
-      image: ottd-p9:check${{ matrix.suffix }}
+      image: ottd-p9:check-${{ matrix.sys }}
     steps:
       - uses: actions/checkout@v7
       - name: kvm
@@ -71,39 +37,54 @@ jobs:
         with:
           context: .
           file: image/Dockerfile
-          target: ${{ matrix.target }}
+          target: vm
           build-args: sys=${{ matrix.sys }}
           tags: ${{ env.image }}
           load: true
-          # legs of one image share its cache; one of them writes it
-          # (two writing the same scope at once fail: blob not_found)
-          cache-from: type=gha,scope=${{ matrix.target }}${{ matrix.suffix }}
-          cache-to: ${{ matrix.cache && format('type=gha,mode=max,scope={0}{1}', matrix.target, matrix.suffix) || '' }}
+          # both systems' images start with the toolchain's layers
+          cache-from: |
+            type=gha,scope=9front
+            type=gha,scope=9legacy
+          cache-to: type=gha,mode=max,scope=${{ matrix.sys }}
       - name: check
         run: |
-          docker run --rm --device /dev/kvm --shm-size=2g -e sys -e arch \
+          docker run --rm --device /dev/kvm --shm-size=2g -e sys \
             -v ottdwork:/ottd-p9/work "$image" bin/check.sh
       - if: always()
         name: results
         run: |
           mkdir -p results
           docker run --rm -v ottdwork:/ottd-p9/work -v "$PWD/results:/out" "$image" sh -c \
-            'cp -r work/gate work/9f/results.txt work/9legacy/out.txt work/p9p/shot.*.png /out/ 2>/dev/null; true'
+            'cp -r work/gate work/9f/results.txt work/9legacy/out.txt /out/ 2>/dev/null; true'
       - if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: results-${{ matrix.sys }}-${{ matrix.arch }}
+          name: results-${{ matrix.sys }}
           path: results/
+      - name: toolchain
+        if: startsWith(github.ref, 'refs/tags/v') && matrix.sys == '9front'
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: image/Dockerfile
+          target: toolchain
+          tags: ottd-p9:check
+          load: true
+          cache-from: type=gha,scope=9front
       - name: publish
-        if: startsWith(github.ref, 'refs/tags/v') && matrix.arch == 'amd64' && matrix.sys != 'p9p'
+        if: startsWith(github.ref, 'refs/tags/v')
         env:
           token: ${{ secrets.GITHUB_TOKEN }}
           tag: ${{ github.ref_name }}
-          suffix: ${{ matrix.suffix }}
         run: |
           echo "$token" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          for t in "$tag$suffix" "latest$suffix"
-          do
-            docker tag "$image" "ghcr.io/yrk-lab/ottd-p9:$t"
-            docker push "ghcr.io/yrk-lab/ottd-p9:$t"
-          done
+          push()
+          {
+            docker tag "$1" "ghcr.io/yrk-lab/ottd-p9:$2" &&
+            docker push "ghcr.io/yrk-lab/ottd-p9:$2"
+          }
+          push "$image" "$tag-$sys" && push "$image" "latest-$sys" || exit
+          if [ "$sys" = 9front ]
+          then
+            push ottd-p9:check "$tag" && push ottd-p9:check latest
+          fi

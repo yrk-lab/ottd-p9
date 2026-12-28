@@ -1,5 +1,10 @@
 # Phase 1: OpenTTD dedicated server under the translator's constraints
 
+A record, of the first phase. Since then the translation moved to
+clang's own Plan 9 target and the C library to cxx9: the scripts and
+files of rt/ named here are in the history (tag v0.3), 386 and ARM are
+not built, and translator.md describes what there is now.
+
 Goal: OpenTTD (pinned release, `tag` in `../pins`, now 15.3) built with clang 17 + libc++, no threads,
 dedicated server only (exceptions and RTTI stay: the translator lowers them, see plan.md), kept as topic branches of the OpenTTD fork
 (plan9-video, plan9-audio, plan9-paths, plan9-plumb, plan9-console), merged into plan9-<tag>, so that a new

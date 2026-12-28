@@ -2,7 +2,7 @@
  * The 9front part of the sound and music drivers' shim (p9audio.h).
  *
  * Sound: the game mixes in its own process, a little ahead, into a
- * ring; a helper process (sharing memory: thread9f.c's p9proc) writes the ring
+ * ring; a helper process (sharing memory: ottd9.c's p9proc) writes the ring
  * to /dev/audio, whose writes block at the device's pace, so the game
  * never waits on the device.  The game's mixer must stay in the game's
  * process: the runtime's mutexes are no-ops.
@@ -100,7 +100,7 @@ finish(Ring *g)
 	unlock(g);
 }
 
-int	p9proc(void (*)(void*), void*);	/* thread9f.c */
+int	p9proc(void (*)(void*), void*);	/* ottd9.c */
 void	tsetname(char*);
 
 static void
@@ -112,7 +112,7 @@ ringrun(void *a)
 	g->run(g);
 }
 
-/* start fn in a process sharing memory (thread9f.c's p9proc: on a stack in it) */
+/* start fn in a process sharing memory (ottd9.c's p9proc: on a stack in it) */
 static int
 helper(void (*fn)(Ring*), Ring *g)
 {

@@ -6,9 +6,7 @@
 #			/sys/lib/openttd
 #	mk uninstall	the same, the other way
 # The game finds its data in either place; its own files (configuration,
-# saves) are always in $home/lib/openttd.  The binary is $O.openttd
-# (6.openttd for amd64, 8.openttd for 386, 5.openttd for arm), as
-# $objtype names it.
+# saves) are always in $home/lib/openttd.
 
 </$objtype/mkfile
 

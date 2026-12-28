@@ -2,28 +2,31 @@
 # usage: cd $R/work/edg/obj.$SYS; mk -f $R/edg/plan9/mkfile R=$R
 
 # The translation (work/edg/out/$objtype: the game, EDG's runtime,
-# libc++, zlib and liblzma, edg/stage.py's lists) compiled by the
-# native compiler, objects beside the C, and linked with edg9's
-# runtime glue ($E9/rt), ours (../rt), the Plan 9 glue the cbe build
-# has too ($R/rt: network, draw, sound, console, plumbing) and
-# FreeType (work/freetype9f, built by its own mkfile, as
-# test/vm/build9front.rc does first).  R is the repository's root.
+# libc++, zlib and liblzma, translate.mk's lists) compiled by the
+# native compiler, objects beside the C, and linked with the C library
+# under it (cxx9), the Plan 9 glue the cbe build has too (../../rt) and
+# FreeType, built by its own mkfile in a copy a system.  6c, 6l and ar
+# must know #pragma dupok (cxx9's cbe/dupok).  R is the repository's
+# root.
 
 </$objtype/mkfile
 
 R=/n/ottd
-CFLAGS=-FV
+CFLAGS=-FVw
 SYS=9front
-OUT=$R/work/edg/out/$objtype
-E9=$R/work/edg9
-P9=$R/rt
-FT=$R/work/freetype9f
+W=$R/work
+OUT=$W/edg/out/$objtype
+E9=$W/edg9
+X=$W/cxx9
+FT=$W/freetype.$SYS
 GAME=`{cat $OUT/units.game}
 RT=`{cat $OUT/units.rt}
 LIB=`{cat $OUT/units.lib}
 C=`{cat $OUT/units.clib}
-GLUE=stdio exit memalign builtin stdlib string ctype math time locale misc strto posix wchar proc thread atomic tm$SYS
-P9GLUE=net net9f cons9f draw kbd9f win9f audio9f plumb9f
+KBD=`{~ $SYS 9legacy && echo kbdevent || echo kbd9f}
+P9GLUE=ottd9 cons9f draw $KBD win9f audio9f plumb9f
+<$X/files.mk
+GLUE=${CXXRT:%=rt.%.$O} rt.tm$SYS.$O edg.cas$SYS.$O ${CXXEDG:%=edg.%.$O}
 
 all:V: $O.openttd
 
@@ -31,49 +34,48 @@ all:V: $O.openttd
 $OUT/%.$O: $OUT/%.c
 	$CC $CFLAGS -o $target $prereq
 
-rt.%.$O: $E9/rt/%.c
+rt.%.$O: $X/rt/%.c
 	$CC $CFLAGS -o $target $prereq
+
+edg.%.$O: $X/edg/%.c
+	$CC $CFLAGS -I$X/rt -o $target $prereq
 
 # its macros paste names, which only cpp does
-rt.atomic.$O: $E9/rt/atomic.c
+edg.atomic.$O: $X/edg/atomic.c
 	$CC $CFLAGS -p -o $target $prereq
 
-# where longjmp leaves the stack pointer, in words (edg9's plan9/mkfile)
-LJSP=`{~ $objtype 386 amd64 && echo 2 || echo 1}
-rt.proc.$O: $E9/rt/proc.c
-	$CC $CFLAGS -DLJSP'='$LJSP -o $target $prereq
+p9.%.$O: $R/rt/%.c
+	$CC -w -I$R/rt -o $target $prereq
 
-ottd.%.$O: $R/edg/rt/%.c
-	$CC $CFLAGS -o $target $prereq
-
-p9.%.$O: $P9/%.c
-	$CC -w -I$P9 -I$P9/$objtype -o $target $prereq
-
-librt.a$O: ${RT:%=$OUT/%.$O} ${GLUE:%=rt.%.$O} ottd.ottd9.$O
-	ar vu $target $prereq
+librt.a$O: ${RT:%=$OUT/%.$O} $GLUE
+	ar vu $target $newprereq
 
 libcxx.a$O: ${LIB:%=$OUT/%.$O}
-	ar vu $target $prereq
+	ar vu $target $newprereq
 
 libc.a$O: ${C:%=$OUT/%.$O}
-	ar vu $target $prereq
+	ar vu $target $newprereq
 
 libp9.a$O: ${P9GLUE:%=p9.%.$O}
-	ar vu $target $prereq
+	ar vu $target $newprereq
 
 $FT/libfreetype.a$O:
 	@{cd $FT && mk}
 
-# static constructors: every __sti__ function of the program, and
-# ours (ottd9.c: notes as signals)
-ctors.$O: ${GAME:%=$OUT/%.$O} libcxx.a$O libc.a$O ottd.ottd9.$O
-	rc $E9/plan9/munch $prereq >ctors.c
+# mk puts $prereq in the environment, where 9legacy takes 16K: the
+# game's objects, 20K of names, come by a virtual target and by $OUT
+game:V: ${GAME:%=$OUT/%.$O}
+
+# static constructors: every __sti__ function of the program
+ctors.$O: game libcxx.a$O libc.a$O
+	rc $E9/plan9/munch `{sed 's,.*,'$OUT/'&.'$O',' $OUT/units.game} libcxx.a$O libc.a$O >ctors.c
 	$CC $CFLAGS ctors.c
 
 # main goes in as an object: libc's _main needs it only after the
 # libraries have been searched
-$O.openttd: rt.main.$O ${GAME:%=$OUT/%.$O} ctors.$O libcxx.a$O libc.a$O $FT/libfreetype.a$O libp9.a$O librt.a$O
-	$LD $LDFLAGS -o $target $prereq
+$O.openttd: edg.main.$O ctors.$O libcxx.a$O libc.a$O $FT/libfreetype.a$O libp9.a$O librt.a$O
+	$LD $LDFLAGS -o $target edg.main.$O `{sed 's,.*,'$OUT/'&.'$O',' $OUT/units.game}\
+		ctors.$O libcxx.a$O libc.a$O $FT/libfreetype.a$O libp9.a$O librt.a$O
 
 # mk install: the game as $BIN/openttd, by default in the user's home
 # (mk 'BIN=/'$objtype/bin/games install for every user).  It finds its

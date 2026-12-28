@@ -4,8 +4,8 @@
  * the mouse, resizes, and
  * the cursor (Plan 9's is hidden: the game draws its own).  The game's
  * pixels are little-endian B G R x words, which is XRGB32.  The
- * keyboard is a system part: kbd9f.c on 9front, kbdp9p.c on
- * plan9port; so is the window's state (win9f.c, winp9p.c): while the
+ * keyboard is a system part: kbd9f.c on 9front, kbdevent.c on
+ * 9legacy.  While the
  * window is not current (rio sends it no mouse), Plan 9's cursor is
  * shown over it, and the game is told so that it takes its own away.
  * See p9draw.h.

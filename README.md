@@ -2,11 +2,12 @@
 
 Makes the wonderful classic game, OpenTTD, run natively on Plan 9.
 
-OpenTTD's C++ is compiled to LLVM bitcode with a CMake toolchain
-(bin/p9cmake, as emcmake is for emscripten), translated to Plan 9 C
-unit by unit (llvm-cbe, our fork) and built with the system's own
-compilers and mk, on 9front and 9legacy (amd64; 386 and ARM in
-progress).  A runtime in rt/ gives it POSIX and the C++ ABI on Plan 9.
+OpenTTD's C++ is translated to Plan 9 C unit by unit (clang for Plan 9,
+then llvm-cbe, both our forks) and built with the system's own compilers
+and mk, on 9front and 9legacy, amd64.  The C library under it, POSIX and
+C++'s support on Plan 9, is cxx9 (https://github.com/yrk-lab/cxx9),
+which other C++ programs share.  (386 and 32-bit ARM worked up to tag
+v0.3.)
 
 The quickest way to build and check it is the toolchain image:
 
@@ -23,21 +24,22 @@ Build instructions without Docker, step by step, in BUILDING.md.
 
 Where things are:
 
-	tr/	the translator: bitcode toolchain, units, C
-	rt/	the runtime, per system and architecture
-	sysroot/	libc++ as IR, FreeType's headers for Plan 9
+	tr/	the translator: OpenTTD's build as LLVM IR, then C
+	plan9/	the mkfile that builds the C on Plan 9
+	rt/	the game's own glue: window, keyboard, sound, console
+	edg/	the second translator, EDG's front end
 	bin/	setup, prep, check
-	test/	the gate, unit tests, VM scripts, GUI input
+	test/	the gate, VM scripts, GUI input
 	dist/	binary and source bundles
 	image/	the toolchain image
-	doc/	how each part works: translator.md, plan9.md,
-		drivers.md, server.md, 9legacy.md, arm.md, image.md,
-		srcbundle.md, upstream.md; plan.md is the original
-		plan
+	doc/	how each part works: translator.md, drivers.md,
+		9legacy.md, image.md, srcbundle.md, upstream.md; the
+		others are a record of how it came to be
 
 The patches to OpenTTD are topic branches of the fork
 https://github.com/yrk-lab/OpenTTD (plan9-<release> merges them), the
-translator's of llvm-cbe's fork https://github.com/yrk-lab/llvm-cbe;
+translator's of llvm-cbe's fork https://github.com/yrk-lab/llvm-cbe,
+clang's of https://github.com/yrk-lab/llvm-project;
 pins names every version used.
 
 ____

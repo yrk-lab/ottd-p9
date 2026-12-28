@@ -25,6 +25,17 @@ vmrun()
 	sys=$vmsys vols="ottd=$repo" "$p9vm/bin/run" "$vmname" "$@"
 }
 
+# freetype sys: FreeType's sources for plan9/mkfile, in a copy a system:
+# their objects are its compiler's
+freetype()
+{
+	local d=$repo/work/freetype.$1
+	test -f "$d/mkfile" || {
+		mkdir -p "$d" &&
+		tar -c -C "$repo/work/freetype" --exclude .git . | tar -x -C "$d"
+	}
+}
+
 # the variables on the boot line, for build.rc: each of the names set
 # here, a list's spaces as commas (build.rc splits them)
 vars()
@@ -172,7 +183,6 @@ stops()
 
 # gate saves sys: the gate's saves in saves, normalized, against the
 # reference build's (../gate/gate.sh); its output is work/gate/sys.
-# The reference is the native amd64 build's for either arch.
 gate()
 {
 	local o=$repo/work/gate/$2 s
@@ -187,5 +197,5 @@ gate()
 			python3 "$repo/test/gate/savenorm.py" "$1/$s.sav" "$o/$s.sav" || return
 		fi
 	done
-	arch=amd64 out=$repo/work/gate "$repo/test/gate/gate.sh" cmp ref $2
+	out=$repo/work/gate "$repo/test/gate/gate.sh" cmp ref $2
 }

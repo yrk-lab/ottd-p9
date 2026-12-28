@@ -1,7 +1,7 @@
 #!/bin/bash
 # ref: build the reference, stock OpenTTD (src-ref) as upstream builds it on Linux
 # usage: test/gate/ref.sh
-. "$(dirname "$0")/../../bin/ottddefs.sh"
+. "$(dirname "$0")/../../bin/defs.sh"
 
 # System compiler, libstdc++, exceptions, threads; the game with its
 # GUI, which draws to the null driver for the gate (-D runs a

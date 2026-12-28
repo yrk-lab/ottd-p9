@@ -1,8 +1,8 @@
-# The ottd-p9 toolchain as an image, as emscripten/emsdk is one: clang 17,
-# the llvm-cbe fork, goken9cc, plan9port, libc++ as IR for amd64, 386
-# and arm, the libraries' sources and the base sets, all at ../pins.  The
-# checkout is /ottd-p9, its work/ prefilled; OpenTTD itself is fetched
-# at run time (bin/setupottd.sh), or mounted.
+# The ottd-p9 toolchain as an image, as emscripten/emsdk is one: clang,
+# opt and llvm-cbe from the forks, cxx9, libc++, the libraries' sources
+# and the base sets, all at ../pins.  The checkout is /ottd-p9, its
+# work/ prefilled; OpenTTD itself is fetched at run time
+# (bin/setupottd.sh), or mounted.
 #
 #	docker build -f image/Dockerfile --target toolchain -t ottd-p9 .
 #	docker build -f image/Dockerfile --target vm --build-arg sys=9front -t ottd-p9:9front .
@@ -14,7 +14,7 @@
 # between runs (doc/image.md).
 ARG sys=9front
 FROM ubuntu:24.04 AS toolchain
-ENV DEBIAN_FRONTEND=noninteractive PLAN9=/plan9 nine=/9front p9vm=/p9vm
+ENV DEBIAN_FRONTEND=noninteractive nine=/9front p9vm=/p9vm
 # the setup scripts call sudo apt-get, as on a workstation
 RUN apt-get update -qq && \
 	apt-get install -y -qq --no-install-recommends sudo ca-certificates git curl
@@ -22,28 +22,26 @@ WORKDIR /ottd-p9
 # the setup layers, slowest-changing first: each needs only pins and
 # its script
 COPY pins ./
-COPY bin/defs.sh bin/ottddefs.sh bin/setup.sh bin/
-# llvm-cbe: only the binary is kept
+COPY bin/defs.sh bin/setup.sh bin/
+# of LLVM only the programs and clang's own headers are kept, and the
+# sources that are translated
 RUN bin/setup.sh && \
-	cd work/llvm-cbe/build/tools/llvm-cbe && \
-	mv llvm-cbe /tmp/ && \
-	cd /ottd-p9 && \
-	rm -rf work/llvm-cbe/* work/llvm-cbe/.git && \
-	mkdir -p work/llvm-cbe/build/tools/llvm-cbe && \
-	mv /tmp/llvm-cbe work/llvm-cbe/build/tools/llvm-cbe/
-COPY bin/setupgoken.sh bin/
-RUN bin/setupgoken.sh && rm -rf work/goken9cc/.git
-COPY bin/setupp9p.sh bin/
-RUN bin/setupp9p.sh && rm -rf /plan9/.git
+	cd work && \
+	mv llvm llvm.all && \
+	mkdir -p llvm/bin llvm/lib && \
+	cd llvm.all/bin && \
+	mv clang clang++ clang-[0-9]* opt llvm-ar llvm-ranlib llvm-nm llvm-cbe elf2obj ../../llvm/bin/ && \
+	mv ../lib/clang ../../llvm/lib/ && \
+	cd ../.. && \
+	strip llvm/bin/* && \
+	rm -rf llvm.all llvm-cbe llvm-project/.git llvm-project/llvm llvm-project/clang
 # the libraries and base sets; OpenTTD's clone and src-ref are made
 # again by setupottd.sh at run time, for the tag asked for
 COPY bin/setupottd.sh bin/
 RUN bin/setupottd.sh && \
 	rm -rf work/openttd work/src-ref work/*.zip work/opengfx work/opensfx work/openmsx
 COPY . ./
-# libc++ as IR, for each architecture
-RUN sysroot/libcxx.sh && arch=386 sysroot/libcxx.sh && arch=arm sysroot/libcxx.sh && \
-	rm -rf /var/lib/apt/lists/*
+RUN rm -rf /var/lib/apt/lists/*
 LABEL org.opencontainers.image.source=https://github.com/yrk-lab/ottd-p9
 
 # a system's root, from p9vm's image of it
