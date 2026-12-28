@@ -172,9 +172,12 @@ lists:V:
 # (static_init.c), as edg9's munch makes it, but from the C: nm takes
 # many minutes over the game's objects
 ctors:V:	game lib clib
-	fns=`{grep -h 'void __sti__[A-Za-z0-9_]*.void. {' $OUT/^$GAME^.c $OUT/libcxx/^($LIB edg9)^.c |\
-		awk 'match($0, /void __sti__[A-Za-z0-9_]*.void. [{]/) {
-			print substr($0, RSTART+5, RLENGTH-13)
+	fns=`{grep -h __sti__ $OUT/^$GAME^.c $OUT/libcxx/^($LIB edg9)^.c |\
+		awk '{
+			while(match($0, /__sti__[A-Za-z0-9_]*/)){
+				print substr($0, RSTART, RLENGTH)
+				$0 = substr($0, RSTART+RLENGTH)
+			}
 		}' | sort -u}
 	{
 		echo 'typedef void (*PFV)(void);'
