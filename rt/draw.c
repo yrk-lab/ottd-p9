@@ -31,7 +31,8 @@ static Image	*img;		/* the game's screen, window-sized, if the window's pixels a
 static uchar	*pack;		/* a rectangle's rows, together */
 static int	npack;
 static int	resized;
-static int	gone;
+static int	gone;		/* the window: 1, 2 once the game was told */
+static jmp_buf	lost;		/* out of event(2) when the window goes */
 static Cursor	blank;
 static char	*shot;		/* $p9drawshot */
 static int	shotat[Nshot];	/* $p9drawshotat, ascending */
@@ -47,6 +48,18 @@ eresized(int new)
 		return;
 	}
 	resized = 1;
+}
+
+/*
+ * event(2)'s error, which must not return: its readers end when the
+ * window is closed.  Without it libdraw exits while the game's thread
+ * runs, and the game crashes in its destructors.
+ */
+static void
+drawgone(Display*, char*)
+{
+	gone = 1;
+	longjmp(lost, 1);
 }
 
 static int
@@ -117,7 +130,8 @@ p9draw_init(char *label, int *w, int *h)
 void
 p9draw_exit(void)
 {
-	esetcursor(nil);
+	if(!gone)
+		esetcursor(nil);
 	if(img != nil)
 		freeimage(img);
 	img = nil;
@@ -184,7 +198,7 @@ p9draw_rect(u32int *buf, int pitch, int x, int y, int w, int h)
 	uchar *p;
 	int i, n;
 
-	if(pitch != Dx(screen->r) || w <= 0 || h <= 0)
+	if(gone || pitch != Dx(screen->r) || w <= 0 || h <= 0)
 		return;
 	n = w*h*4;
 	p = (uchar*)(buf + y*pitch + x);
@@ -216,21 +230,18 @@ p9draw_rect(u32int *buf, int pitch, int x, int y, int w, int h)
 void
 p9draw_flush(void)
 {
+	if(gone)
+		return;
 	flushimage(display, 1);
 	if(shot != nil && shotnext < nshot && nsec() - t0 >= shotat[shotnext]*1000000000LL)
 		writeshot(shotat[shotnext++]);
 }
 
-int
-p9draw_event(P9Event *e)
+static int
+nextevent(P9Event *e)
 {
 	Mouse m;
 
-	memset(e, 0, sizeof *e);
-	if(gone){
-		e->type = P9Eexit;
-		return 1;
-	}
 	if(!resized && ecanmouse()){
 		m = emouse();	/* may resize */
 		if(!resized){
@@ -257,6 +268,27 @@ p9draw_event(P9Event *e)
 		return 1;
 	}
 	return kbdevent(e);
+}
+
+int
+p9draw_event(P9Event *e)
+{
+	int r;
+
+	memset(e, 0, sizeof *e);
+	if(!gone){
+		display->error = drawgone;
+		r = setjmp(lost) == 0 ? nextevent(e) : 0;
+		display->error = nil;
+		if(!gone)
+			return r;
+	}
+	if(gone == 2)
+		return 0;
+	gone = 2;
+	memset(e, 0, sizeof *e);
+	e->type = P9Eexit;
+	return 1;
 }
 
 void
