@@ -26,7 +26,7 @@ cberev=${cberev:-d2bb051b87bb8275711d15699914db54af7a8c9e}
 
 # cxx9: the C library under libc++
 cxx9git=${cxx9git:-https://github.com/yrk-lab/cxx9}
-cxx9rev=${cxx9rev:-d81b169f4e6c791d2bcd3a6f85acc81d4cc008bc}
+cxx9rev=${cxx9rev:-9be5f48b84df17b1d690166e3c47c20893066b1a}
 
 # 9front release for the VM
 rel=${rel:-11952}
