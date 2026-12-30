@@ -14,6 +14,7 @@
 # - the gate scenarios: their saves, normalized, go to work/gate/9front
 #   and are compared with the reference build's (ref: the stock build,
 #   ../gate/ref.sh);
+# - FreeType loads every glyph of the game's fonts (fttest.rc);
 # - with gui=1, the Plan 9 video driver on the bare screen (VGA, no
 #   rio) for $guitime seconds (default 120): the screen (topng) is
 #   work/9front-screen.t.png $guishots seconds after the draw shim's
@@ -158,6 +159,12 @@ then
 	fi
 fi
 
+# the build's script loads them
+if test -z "${script-}"
+then
+	echo '== fonts'
+	fonts "$f9/results.txt" || fail=1
+fi
 echo '== dedicated server'
 ded "$f9/ded/log" || fail=1
 echo '== stops'

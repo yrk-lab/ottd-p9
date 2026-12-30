@@ -1,0 +1,28 @@
+#!/bin/rc
+# fttest.rc - the gate's font test: fttest.c with the build's FreeType and cxx9
+# usage: rc fttest.rc obj freetype font...
+#	obj is the game's object directory (cxx9 is in its libc++.a, or
+#	librt.a6 with cxx=edg), freetype the built FreeType.  Says fonts:
+#	PASS or fonts: FAILED, which run9front.sh and run9legacy.sh look for.
+rfork en
+o=$1
+ft=$2
+shift 2
+src=/n/ottd/test/vm/fttest.c
+lib=()
+for(i in $o/libc++.a $o/librt.a6)
+	if(test -f $i)
+		lib=($lib $i)
+rm -f /tmp/fttest /tmp/fttest.6
+6c -p -w -I$ft/builds/plan9 -I$ft/include \
+	'-DFT_CONFIG_OPTIONS_H=<p9ftopt.h>' \
+	'-DFT_CONFIG_STANDARD_LIBRARY_H=<p9lib.h>' \
+	-o /tmp/fttest.6 $src &&
+6l -o /tmp/fttest /tmp/fttest.6 $ft/libfreetype.a6 $lib &&
+/tmp/fttest $* >[2=1]
+st=$status
+if(~ $st '')
+	echo fonts: PASS
+if(! ~ $st '')
+	echo fonts: FAILED $st
+exit $st

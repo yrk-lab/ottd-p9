@@ -4,7 +4,7 @@
 #	repository on /n/ottd, as build9front.rc on 9front: 6c, 6l and ar
 #	with #pragma dupok in work/dupok.9legacy, the game by
 #	../../plan9/mkfile (objects in work/tu/obj.9legacy), then openttd
-#	-h and the gate's scenarios (world, regression) for $ticks ticks
+#	-h, the font test (fttest.rc) and the gate's scenarios (world, regression) for $ticks ticks
 #	(default 100000, as the reference's), their saves in
 #	../../work/9legacy/out (run9legacy.sh compares them).  Output:
 #	what each step says.
@@ -52,6 +52,7 @@ for(d in lang ai game baseset media bin){
 $o/$O.openttd -h >$out/h.txt >[2=1]
 echo openttd -h status $status
 sed 1q $out/h.txt
+rc $r/test/vm/fttest.rc $o $r/work/freetype.9legacy $o/baseset/OpenTTD-^(Sans Serif Mono)^.ttf
 
 # the gate's scenarios, as build.rc plays them: their saves in $out
 fn play {

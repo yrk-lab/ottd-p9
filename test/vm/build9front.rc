@@ -7,6 +7,7 @@
 #	changed since the last boot is compiled.  Then, for what
 #	run9front.sh prepared in work/9f (the results go there too):
 #	- runs openttd -h;
+#	- loads the game's fonts with FreeType (fttest.rc);
 #	- plays the gate's scenarios for $ticks ticks (default 100000):
 #	  9f/gate/world.sav, 9f/gate/regression.sav;
 #	- with 9f/gui/openttd.cfg, runs the game with the Plan 9 video
@@ -67,6 +68,7 @@ for(d in lang ai game baseset media bin){
 $o/6.openttd -h >$out/h.txt >[2=1]
 echo openttd -h status $status
 sed 3q $out/h.txt
+rc $r/test/vm/fttest.rc $o $r/work/freetype.9front $o/baseset/OpenTTD-^(Sans Serif Mono)^.ttf
 
 # a fresh home d with the gate's base set: the game's data and
 # personal directory is $home/lib/openttd
