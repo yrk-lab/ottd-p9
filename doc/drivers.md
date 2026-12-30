@@ -265,6 +265,10 @@ the base set directory, in the bundle) unless sprite fonts are preferred. FreeTy
 it builds on Plan 9 with its own mkfile (`builds/plan9`), and build9front.rc makes `libfreetype.a6` in
 `../work/freetype.9front` (setup.sh fetches the release), which 9front's link takes.
 
+FreeType reads fonts with fopen, fread and fseek, which at the link are cxx9's, not libstdio's. The mkfiles give it
+`rt/freetype/stdio.h`, which declares them as cxx9 has them: with /sys/include's stdio.h, fread's counts were passed
+as 32 bits where 64 are read, and the game died when the stack had something in the upper half.
+
 The translated code meets it only at FreeType's calls and structs. clang
 translates for a target with Plan 9's data model (`long` is 32 bits), so
 FreeType's own headers say the same to it as to 6c, and nothing is adapted.

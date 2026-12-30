@@ -63,8 +63,9 @@ libc++.a: ${LIB:%=%.$O} ${LIB:%=%.i.$O} $RT
 libc.a$O: ${C:%=%.$O} ${C:%=%.i.$O}
 	ar vu $target $newprereq
 
+# with stdio.h as cxx9's stdio is ($R/rt/freetype), not libstdio's
 $FT/libfreetype.a$O:V:
-	@{cd $FT && mk}
+	@{cd $FT && mk 'CC='$CC' -I'$R/rt/freetype}
 
 # mk puts $prereq in the environment, where 9legacy takes 16K: the
 # game's objects, 20K of names, come by two virtual targets, and by $TU
