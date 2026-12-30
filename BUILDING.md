@@ -136,6 +136,8 @@ It boots 9front diskless under QEMU with this repository mounted on
 
 - makes the compilers (work/dupok.9front) and runs mk with plan9/mkfile
   in work/tu/obj.9front;
+- loads every glyph of the game's fonts with FreeType, linked as the game
+  is (test/vm/fttest.rc);
 - runs openttd -h, the gate, and a dedicated server that the stock Linux
   build joins as a client, and checks that the game quits on an
   interrupt and leaves nothing behind.

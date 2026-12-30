@@ -62,7 +62,7 @@ fi
 	cat "$w/out.txt"
 } || exit
 fail=0
-# the build's script owes all three; another's are looked at if there
+# the build's script owes all of these; another's are looked at if there
 all=
 if [[ $script == */build9legacy.rc ]]
 then
@@ -72,6 +72,11 @@ if test -n "$all" || ls "$w"/out/*.sav >/dev/null 2>&1
 then
 	echo '== gate'
 	gate "$w/out" 9legacy || fail=1
+fi
+if test -n "$all"
+then
+	echo '== fonts'
+	fonts "$w/out.txt" || fail=1
 fi
 if test -n "$all$client"
 then

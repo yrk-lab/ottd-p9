@@ -186,6 +186,18 @@ stops()
 	echo 'quit on interrupt, nothing left behind: PASS'
 }
 
+# fonts results: fttest.rc's verdict, that FreeType loads the game's fonts
+fonts()
+{
+	if grep -q '^fonts: PASS$' "$1"
+	then
+		echo 'fonts load: PASS'
+		return
+	fi
+	echo 'fonts load: FAILED'
+	return 1
+}
+
 # gate saves sys: the gate's saves in saves, normalized, against the
 # reference build's (../gate/gate.sh); its output is work/gate/sys.
 gate()
